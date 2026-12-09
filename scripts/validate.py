@@ -52,7 +52,10 @@ samples = run_script("generate_samples.py")
 
 # Compare against the checked-out artifacts, including intentional uncommitted
 # updates, rather than HEAD. A clean Git diff is not evidence of reproducibility.
-sample_diff = subprocess.CompletedProcess([], 0 if samples_before == sample_hashes() else 1, "", "")
+samples_after = sample_hashes()
+sample_changes = sorted(path for path in samples_before.keys() | samples_after.keys()
+                        if samples_before.get(path) != samples_after.get(path))
+sample_diff = subprocess.CompletedProcess([], 0 if not sample_changes else 1, "\n".join(sample_changes), "")
 
 guard = run_script("repository_guard.py")
 site = run_script("validate_site.py")
@@ -82,6 +85,17 @@ lines = [
     f"- Streamlit page smoke status: {'PASS' if smoke.returncode == 0 else 'FAIL'}",
     "",
 ]
+print("\n".join(lines))
+if sample_changes:
+    print("Golden-case files changed during regeneration:")
+    for relative in sample_changes:
+        print(f"- {relative}: {samples_before.get(relative)} -> {samples_after.get(relative)}")
+        if Path(relative).suffix in {".json", ".jsonld", ".ttl", ".md", ".csv"}:
+            import difflib
+            original = subprocess.run(["git", "show", f"HEAD:{relative}"], cwd=ROOT, capture_output=True, text=True)
+            if original.returncode == 0:
+                difference = difflib.unified_diff(original.stdout.splitlines(), (ROOT / relative).read_text().splitlines(), n=1)
+                print("\n".join(list(difference)[:22]))
 
 for title, proc in [
     ("Golden-case generation output", samples),
