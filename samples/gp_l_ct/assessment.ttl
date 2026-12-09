@@ -84,7 +84,7 @@
     ntr:qcRationale "입력 카드: 양성대조군=유효; 음성대조군=유효; 프로토콜=부분적; 실행 결과=음성" ;
     ntr:studyExposure <urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:experimental-exposure> ;
     ntr:testArticle <urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:test-article> ;
-    ntr:validityStatus "pass" .
+    ntr:validityStatus "unknown" .
 
 <urn:toxiguard:export:529c936f052e6d395e8afa53> a assessment:EvidenceRoleAssessment ;
     assessment:hasAICredibilityProfile <urn:toxiguard:export:1e53c1eba5b7cca64d89a743> ;
