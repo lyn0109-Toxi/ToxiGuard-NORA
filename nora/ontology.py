@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 import re
+from hashlib import sha256
 from datetime import datetime, timezone
 from typing import Any, Iterable
 
-from rdflib import Graph
+from rdflib import Graph, Namespace, RDF
 
 from .evidence import DocumentRecord, EvidenceAssertion
 from .models import AssessmentInput, AssessmentResult
@@ -23,6 +24,7 @@ CONTEXT = {
     "assessment": "https://toxiguard.ai/ontology/earlytox/assessment#",
     "action": "https://toxiguard.ai/ontology/earlytox/action#",
     "governance": "https://toxiguard.ai/ontology/earlytox/governance#",
+    "ntr": "https://toxiguard.ai/ontology/ntr#",
 }
 
 
@@ -51,6 +53,8 @@ def build_jsonld(
             "@id": f"tg:evidence/{document.document_id}",
             "@type": "evidence:EvidenceItem",
             "core:hasIdentifier": document.document_id,
+            "ntr:identifier": document.document_id,
+            "ntr:checksum": document.sha256,
             "core:hasName": document.name,
             "evidence:hasMediaType": document.media_type,
             "evidence:hasSHA256": document.sha256,
@@ -64,6 +68,7 @@ def build_jsonld(
             "@id": f"tg:assertion/{item.assertion_id}",
             "@type": "evidence:EvidenceAssertion",
             "core:hasIdentifier": item.assertion_id,
+            "ntr:statement": f"{item.field_path} = {item.proposed_value}",
             "evidence:hasCategory": item.category,
             "evidence:hasFieldPath": item.field_path,
             "evidence:hasLabel": item.label_ko,
@@ -224,8 +229,29 @@ def build_jsonld(
             "assessment:hasRecommendations": result.recommendations,
         },
         "governance:hasAudit": result.audit,
-        "@graph": [*evidence_nodes, *assertion_nodes],
+        "@included": [*evidence_nodes, *assertion_nodes],
     }
+    from .ntr_ontology import build_review_graph
+
+    review_graph = build_review_graph(inp, result, assertions, documents, project_id, project_name)
+    ntr = Namespace(CONTEXT["ntr"])
+    review_case = next(review_graph.subjects(RDF.type, ntr.ReviewCase))
+    payload["@id"] = str(review_case)
+    payload["@type"] = ["assessment:AssessmentRun", "ntr:ReviewCase"]
+    for field, predicate in [
+        ("core:isPartOfProject", ntr.program),
+        ("decision:hasQuestionOfInterest", ntr.hasQuestion),
+        ("assessment:evaluatesProduct", ntr.evaluatesProduct),
+    ]:
+        payload[field]["@id"] = str(review_graph.value(review_case, predicate))
+    def ordered(value):
+        if isinstance(value, dict):
+            return {key: ordered(value[key]) for key in sorted(value)}
+        if isinstance(value, list):
+            return sorted((ordered(item) for item in value), key=lambda item: json.dumps(item, ensure_ascii=False, sort_keys=True))
+        return value
+
+    payload["@included"].extend(ordered(json.loads(review_graph.serialize(format="json-ld"))))
     return payload
 
 
@@ -238,6 +264,21 @@ def build_turtle(
     project_name: str = "",
 ) -> str:
     payload = build_jsonld(inp, result, assertions, documents, project_id, project_name)
+    # Deterministic node IDs avoid expensive graph-isomorphism canonicalization
+    # for symmetric audit/gate nodes while preserving all JSON-LD relationships.
+    def identify(value, path="root"):
+        if isinstance(value, dict):
+            if "@value" not in value and "@id" not in value:
+                digest = sha256(f"{payload['@id']}:{path}".encode()).hexdigest()[:24]
+                value["@id"] = f"urn:toxiguard:export:{digest}"
+            for key, child in list(value.items()):
+                if key != "@context":
+                    identify(child, f"{path}/{key}")
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                identify(child, f"{path}/{index}")
+
+    identify(payload)
     graph = Graph()
     graph.parse(data=json.dumps(payload, ensure_ascii=False), format="json-ld")
     serialized = graph.serialize(format="turtle")

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
-from typing import Any
+import types
+from typing import Any, Union, get_args, get_origin, get_type_hints
 
 
 @dataclass
@@ -158,25 +159,90 @@ class SupportingEvidence:
 
 
 @dataclass
+class ReviewMetadata:
+    """Identity, independence and scoped expert review for the strict pipeline."""
+
+    sponsor_name: str = ""
+    product_version: str = ""
+    test_article_batch: str = ""
+    population: str = ""
+    nam_method_id: str = ""
+    nam_method_version: str = ""
+    nam_protocol_id: str = ""
+    nam_protocol_version: str = ""
+    nam_exposure_duration: str = ""
+    nam_exposure_schedule: str = ""
+    nam_exposure_route: str = ""
+    nam_external_validation: bool = False
+    nam_false_negative_characterized: bool = False
+    narrow_cou: bool = False
+    replacement_target: str = ""
+    independence_groups: dict[str, str] = field(default_factory=dict)
+    expert_reviewer: str = ""
+    expert_reviewed_at: str = ""
+    expert_review_scope: str = ""
+    expert_review_snapshot: str = ""
+
+
+@dataclass
 class AssessmentInput:
     context_of_use: ContextOfUse = field(default_factory=ContextOfUse)
     product: ProductContext = field(default_factory=ProductContext)
     ai_model: AIModelCard = field(default_factory=AIModelCard)
     nam_assay: NAMAssayCard = field(default_factory=NAMAssayCard)
     supporting_evidence: SupportingEvidence = field(default_factory=SupportingEvidence)
+    review_metadata: ReviewMetadata = field(default_factory=ReviewMetadata)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> "AssessmentInput":
-        return cls(
+        if not isinstance(payload, dict):
+            raise ValueError("assessment_input must be an object.")
+        for section in ("context_of_use", "product", "ai_model", "nam_assay", "supporting_evidence", "review_metadata"):
+            if section in payload and not isinstance(payload[section], dict):
+                raise ValueError(f"{section} must be an object.")
+        instance = cls(
             context_of_use=ContextOfUse(**payload.get("context_of_use", {})),
             product=ProductContext(**payload.get("product", {})),
             ai_model=AIModelCard(**payload.get("ai_model", {})),
             nam_assay=NAMAssayCard(**payload.get("nam_assay", {})),
             supporting_evidence=SupportingEvidence(**payload.get("supporting_evidence", {})),
+            review_metadata=ReviewMetadata(**payload.get("review_metadata", {})),
         )
+        issues = input_type_issues(instance)
+        if issues:
+            raise ValueError("Invalid assessment field types: " + ", ".join(issues))
+        return instance
+
+
+def input_type_issues(inp: AssessmentInput) -> list[str]:
+    """Reject JSON nulls, boolean strings and malformed collection values."""
+    def matches(value: Any, expected: Any) -> bool:
+        origin, arguments = get_origin(expected), get_args(expected)
+        if origin in (Union, types.UnionType):
+            return any(matches(value, option) for option in arguments)
+        if origin is list:
+            return isinstance(value, list) and all(matches(item, arguments[0]) for item in value)
+        if origin is dict:
+            return isinstance(value, dict) and all(matches(key, arguments[0]) and matches(item, arguments[1]) for key, item in value.items())
+        if expected is float:
+            return type(value) in {int, float}
+        if expected in (str, int, bool, type(None)):
+            return type(value) is expected
+        return isinstance(value, expected)
+
+    issues = []
+    for section in ("context_of_use", "product", "ai_model", "nam_assay", "supporting_evidence", "review_metadata"):
+        value = getattr(inp, section)
+        if not isinstance(value, get_type_hints(AssessmentInput)[section]):
+            issues.append(section)
+            continue
+        for name, annotation in get_type_hints(type(value)).items():
+            if not matches(getattr(value, name), annotation):
+                issues.append(f"{section}.{name}")
+    return issues
 
 
 @dataclass(frozen=True)
@@ -228,6 +294,10 @@ class AssessmentResult:
     development_relevance: list[str]
     recommendations: list[str]
     audit: dict[str, Any]
+    candidate_role: int = 0
+    conclusion_state: str = ""
+    rule_trace: list[dict[str, Any]] = field(default_factory=list)
+    ontology_validation: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -253,4 +323,8 @@ class AssessmentResult:
             "development_relevance": self.development_relevance,
             "recommendations": self.recommendations,
             "audit": self.audit,
+            "candidate_role": self.candidate_role,
+            "conclusion_state": self.conclusion_state,
+            "rule_trace": self.rule_trace,
+            "ontology_validation": self.ontology_validation,
         }

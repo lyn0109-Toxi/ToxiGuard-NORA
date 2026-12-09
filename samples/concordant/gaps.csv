@@ -1,1 +1,2 @@
 ﻿Gap Code,제목,설명,중요도,Rule ID,판정 영향,권고
+POL-R5_REPLACEMENT_CEILING,R5_replacement_ceiling,R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.,주요 보완,ET-R015,현재 정책의 역할 상한 R4,해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.

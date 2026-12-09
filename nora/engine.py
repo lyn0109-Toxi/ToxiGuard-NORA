@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import asdict
+from copy import deepcopy
 from datetime import datetime, timezone
 from hashlib import sha256
 from typing import Iterable
@@ -8,6 +8,7 @@ from typing import Iterable
 from . import __ontology_version__, __rule_set_version__
 from .ai_credibility import assess_ai_credibility
 from .models import AssessmentInput, AssessmentResult, DataGap, GateResult
+from .role_policy import POLICY_VERSION, apply_role_policy, nam_run_is_valid, numeric_input_issues
 
 
 ROLE_DEFINITIONS = {
@@ -272,6 +273,8 @@ def _candidate_applicability(inp: AssessmentInput, gaps: list[DataGap]) -> float
         if inp.context_of_use.target_endpoint != "초기 간독성":
             score = 1.3
         if inp.nam_assay.system_origin == "사람 유래":
+            score += 0.5
+        if inp.product.test_article_representativeness == "임상제품 대표성 확인":
             score += 0.5
         if "나노의약품" in inp.product.modality and inp.nam_assay.measured_exposure == "측정 안 됨":
             score -= 0.7
@@ -625,7 +628,33 @@ def _animal_use_text(role: int, direction: str, concern: str) -> tuple[str, str]
     }[role]
 
 
-def evaluate(inp: AssessmentInput) -> AssessmentResult:
+def evaluate(inp: AssessmentInput, *, assurance: dict | None = None) -> AssessmentResult:
+    if assurance is not None:
+        issues = numeric_input_issues(inp, assurance)
+        if issues:
+            reason = "유한값·허용 범위·정수 형식 검증 실패: " + ", ".join(issues)
+            trace = [{"rule_id": "ET-R005", "gate": "numeric_input_integrity", "status": "FAIL", "maximum_role": 0, "reason": reason}]
+            gap = DataGap("POL-NUMERIC_INPUT_INTEGRITY", "숫자 입력 형식 오류", reason, "결정 제한", "ET-R005", "Evidence Role R0", "원문과 단위·수치 유형을 확인하고 올바른 유한값으로 수정하십시오.")
+            return AssessmentResult(
+                evidence_role=0, evidence_role_code="R0", evidence_role_name=ROLE_DEFINITIONS[0][1],
+                evidence_role_description=ROLE_DEFINITIONS[0][2], animal_use_status="평가 불가",
+                animal_use_description="숫자 입력을 수정하기 전에는 평가를 실행할 수 없습니다.",
+                model_risk="평가 불가", residual_uncertainty="매우 높음", evidence_stream_count=0,
+                evidence_confidence="평가 불가", toxicity_direction="평가 불가", prediction_reliability="평가 불가",
+                development_concern="평가 불가", ai_credibility_profile={}, scores={},
+                gates=[GateResult("numeric_input_integrity", "FAIL", reason, "R0")], data_gaps=[gap],
+                observations=[], interpretations=[reason], development_relevance=["잘못된 숫자 입력으로 역할 계산을 중단했습니다."],
+                recommendations=[gap.recommendation],
+                audit={"assessment_id": f"NORA-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}",
+                       "assessment_timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                       "ontology_version": __ontology_version__, "rule_set_version": __rule_set_version__,
+                       "input_hash": sha256(repr(inp.to_dict()).encode("utf-8")).hexdigest()[:16],
+                       "role_policy_version": POLICY_VERSION, "legacy_attestation_mode": False,
+                       "invalid_numeric_fields": issues, "evidence_snapshot_hash": assurance.get("snapshot_hash", "")},
+                candidate_role=0, conclusion_state="NotReviewed", rule_trace=trace,
+                ontology_validation={"mode": "strict", "schema_conforms": assurance.get("schema_conforms"),
+                                     "schema_issues": assurance.get("schema_issues", []), "numeric_issues": issues},
+            )
     gaps: list[DataGap] = []
     gates: list[GateResult] = []
     cou = inp.context_of_use
@@ -679,91 +708,61 @@ def evaluate(inp: AssessmentInput) -> AssessmentResult:
     applicability = _candidate_applicability(inp, gaps)
     human = _human_relevance(inp, gaps)
     exposure = _exposure_relevance(inp, gaps)
-    concordance, streams, conflict = _evidence_concordance(inp, gaps)
-    ai_assessment = assess_ai_credibility(inp, applicability)
+    # Retain the entered run's gaps, but never average an invalid NAM into the
+    # usable AI package or count it as a confirming/contradicting evidence stream.
+    effective_input = inp
+    if nam.use_nam and not nam_run_is_valid(inp):
+        effective_input = deepcopy(inp)
+        effective_input.nam_assay.use_nam = False
+        method = _method_credibility(effective_input, [])
+        applicability = _candidate_applicability(effective_input, [])
+        human = _human_relevance(effective_input, [])
+        exposure = _exposure_relevance(effective_input, [])
+    concordance, streams, conflict = _evidence_concordance(effective_input, gaps)
+    ai_assessment = assess_ai_credibility(effective_input, applicability)
     for item in ai_assessment.gaps:
         if not any(existing.code == item.code for existing in gaps):
             gaps.append(item)
     gates.extend(ai_assessment.gates)
 
     critical = [g for g in gaps if g.criticality == "결정 제한"]
-    role = 0
-    if cou.question_of_interest.strip() and product.product_name.strip() and (ai.use_ai or nam.use_nam):
-        role = 1
-    if method >= 2.0 and applicability >= 2.0:
-        role = 2
-    if method >= 2.5 and applicability >= 2.5 and human >= 2.0 and exposure >= 2.0 and concordance >= 2.0 and not conflict:
-        role = 3
-    if (
-        method >= 3.0 and applicability >= 3.0 and human >= 3.0 and exposure >= 3.0
-        and concordance >= 3.0 and not critical and support.expert_reviewed and streams >= 2
-        and (not ai.use_ai or ai_assessment.prediction_reliability_score >= 3.0)
-        and (not ai.use_ai or ai_assessment.lifecycle_governance >= 2.5)
-    ):
-        role = 4
-    if (
-        role >= 4 and cou.objective == "특정 독성시험 대체 후보 평가"
-        and method >= 3.5 and applicability >= 3.5 and human >= 3.5 and exposure >= 3.5
-        and concordance >= 3.5 and ai.external_validation == "확인됨"
-        and ai.false_negative_rate_percent is not None and support.evidence_traceable
-        and support.assertions_reviewed and support.expert_reviewed and support.version_locked
-        and ai_assessment.prediction_reliability_score >= 3.5
-        and ai_assessment.lifecycle_governance >= 3.0
-    ):
-        role = 5
-
     domain = _domain_status(inp)
-    if ai.use_ai and ai.result == "음성 / 낮은 위험 예측" and domain == "Out-of-domain":
-        role = min(role, 1)
-    if ai.use_ai and ai.result == "음성 / 낮은 위험 예측" and ai.false_negative_rate_percent is None and cou.decision_consequence >= 3:
-        role = min(role, 2)
-    if nam.use_nam and (nam.positive_control != "유효" or nam.negative_control != "유효" or nam.result == "시험 무효") and not ai.use_ai:
-        role = min(role, 1)
-    if nam.use_nam and nam.result == "음성" and nam.measured_exposure == "측정 안 됨":
-        role = min(role, 2)
-    if nam.use_nam and product.exposure_pattern in {"반복 노출", "지속 노출"} and nam.exposure_design == "단회/급성 노출":
-        role = min(role, 2)
-    if conflict:
-        role = min(role, 2)
-    if not support.evidence_traceable:
-        role = min(role, 2)
-    if not support.expert_reviewed:
-        role = min(role, 3)
-    if streams < 2:
-        role = min(role, 3)
-
-    # AI-specific conservative role caps.
-    if ai.use_ai:
-        if ai.test_set_independence == "비독립 / 중복 확인" or ai.leakage_assessment == "누수 확인":
-            role = min(role, 1)
-        elif ai.leakage_assessment in {"누수 가능성", "미평가"} and cou.model_influence >= 3:
-            role = min(role, 2)
-        if ai_assessment.ground_truth_adequacy < 2.0 or ai_assessment.performance_adequacy < 2.0:
-            role = min(role, 2)
-        if ai_assessment.prediction_reliability_score < 1.0:
-            role = min(role, 1)
-        elif ai_assessment.prediction_reliability_score < 2.0:
-            role = min(role, 2)
-        if ai.probability_percent is not None and isinstance(ai_assessment.calibration_adequacy, float) and ai_assessment.calibration_adequacy < 2.0:
-            role = min(role, 3)
-        if ai_assessment.lifecycle_governance < 2.0:
-            role = min(role, 3)
-
-    if not cou.question_of_interest.strip() or not product.product_name.strip() or cou.target_endpoint != "초기 간독성":
-        role = 0
-
+    toxicity_direction = _toxicity_direction(effective_input, conflict)
+    decision = apply_role_policy(
+        inp,
+        diagnostics={"method": method, "applicability": applicability, "human": human,
+                     "exposure": exposure, "concordance": concordance},
+        domain_status=domain,
+        conflict=conflict,
+        stream_count=streams,
+        critical_gap_count=len(critical),
+        ai_profile=ai_assessment.profile(),
+        toxicity_direction=toxicity_direction,
+        assurance=assurance,
+    )
+    role = decision.assigned_role
+    for row in decision.trace:
+        if row["status"] not in {"FAIL", "UNKNOWN"}:
+            continue
+        _add_gap(
+            gaps, "POL-" + row["gate"].upper(), row["gate"], row["reason"],
+            "결정 제한" if row["maximum_role"] <= 2 else "주요 보완",
+            row["rule_id"], f"현재 정책의 역할 상한 R{row['maximum_role']}",
+            "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.",
+        )
+    # Legacy diagnostics remain stable for existing manually attested examples;
+    # strict policy gaps are included in the application path's uncertainty.
+    if assurance is not None:
+        critical = [g for g in gaps if g.criticality == "결정 제한"]
     uncertainty = "낮음"
+    diagnostic_gap_count = len(gaps) if assurance is not None else len([g for g in gaps if not g.code.startswith("POL-")])
     if len(critical) >= 3:
         uncertainty = "매우 높음"
-    elif critical or len(gaps) >= 5:
+    elif critical or diagnostic_gap_count >= 5:
         uncertainty = "높음"
-    elif len(gaps) >= 2:
+    elif diagnostic_gap_count >= 2:
         uncertainty = "중간"
 
-    toxicity_direction = _toxicity_direction(inp, conflict)
-    # A credible positive signal is useful evidence, but it is not reduction-supporting evidence.
-    if toxicity_direction in {"일관된 양성 신호", "양성 신호"}:
-        role = min(role, 3)
     evidence_confidence = _evidence_confidence(
         inp,
         method,
@@ -783,21 +782,32 @@ def evaluate(inp: AssessmentInput) -> AssessmentResult:
         uncertainty,
     )
 
+    if assurance is None:
+        gates.extend(
+            [
+                GateResult("독성 질문·COU", "통과" if cou.question_of_interest and product.product_name else "미통과", "질문과 제품이 정의되어야 합니다.", "미통과 시 R0"),
+                GateResult("방법 식별·버전", "통과" if (not ai.use_ai or (ai.model_name and ai.model_version)) else "미통과", "정확한 모델/시험법 버전이 필요합니다.", "미통과 시 R0 또는 R1"),
+                GateResult("Endpoint 일치", "통과" if (not ai.use_ai or ai.endpoint == cou.target_endpoint) and cou.target_endpoint == "초기 간독성" else "미통과", "방법 endpoint와 독성질문이 일치해야 합니다.", "미통과 시 R0"),
+                GateResult("후보 적용범위", "통과" if not ai.use_ai or domain in {"In-domain", "Borderline"} else "미통과", f"AI domain status: {domain}", "Out-of-domain 음성은 최대 R1"),
+                GateResult("NAM 실행 유효성", "통과" if not nam.use_nam or nam_run_is_valid(inp) else "미통과", "대조군·프로토콜과 실행상태가 유효해야 합니다.", "무효 실행은 근거 제외"),
+                GateResult("사람 관련성", "통과" if human >= 2.5 else "조건부", "관련 세포·대사·면역기능을 확인합니다.", "낮으면 R3 이상 제한"),
+                GateResult("노출 번역", "통과" if exposure >= 2.5 else "조건부", "실제 노출 및 사람노출 연결이 필요합니다.", "낮으면 R3 이상 제한"),
+                GateResult("독립 근거", "통과" if streams >= 2 else "미통과", f"독립 근거 흐름 {streams}개", "R4/R5에 최소 2개 필요"),
+                GateResult("근거 추적성", "통과" if support.evidence_traceable else "미통과", "문서·페이지·표·원자료로 추적되어야 합니다.", "미통과 시 최대 R2"),
+                GateResult("전문가 검토", "통과" if support.expert_reviewed else "미통과", "R4/R5에는 독성전문가 승인이 필수입니다.", "미검토 시 최대 R3"),
+            ]
+        )
     gates.extend(
-        [
-            GateResult("독성 질문·COU", "통과" if cou.question_of_interest and product.product_name else "미통과", "질문과 제품이 정의되어야 합니다.", "미통과 시 R0"),
-            GateResult("방법 식별·버전", "통과" if (not ai.use_ai or (ai.model_name and ai.model_version)) else "미통과", "정확한 모델/시험법 버전이 필요합니다.", "미통과 시 R0 또는 R1"),
-            GateResult("Endpoint 일치", "통과" if (not ai.use_ai or ai.endpoint == cou.target_endpoint) and cou.target_endpoint == "초기 간독성" else "미통과", "방법 endpoint와 독성질문이 일치해야 합니다.", "미통과 시 R0"),
-            GateResult("후보 적용범위", "통과" if not ai.use_ai or domain in {"In-domain", "Borderline"} else "미통과", f"AI domain status: {domain}", "Out-of-domain 음성은 최대 R1"),
-            GateResult("NAM 실행 유효성", "통과" if not nam.use_nam or (nam.positive_control == "유효" and nam.negative_control == "유효" and nam.result != "시험 무효") else "미통과", "대조군과 실행상태가 유효해야 합니다.", "무효 실행은 근거 제외"),
-            GateResult("사람 관련성", "통과" if human >= 2.5 else "조건부", "관련 세포·대사·면역기능을 확인합니다.", "낮으면 R3 이상 제한"),
-            GateResult("노출 번역", "통과" if exposure >= 2.5 else "조건부", "실제 노출 및 사람노출 연결이 필요합니다.", "낮으면 R3 이상 제한"),
-            GateResult("독립 근거", "통과" if streams >= 2 else "미통과", f"독립 근거 흐름 {streams}개", "R4/R5에 최소 2개 필요"),
-            GateResult("근거 추적성", "통과" if support.evidence_traceable else "미통과", "문서·페이지·표·원자료로 추적되어야 합니다.", "미통과 시 최대 R2"),
-            GateResult("전문가 검토", "통과" if support.expert_reviewed else "미통과", "R4/R5에는 독성전문가 승인이 필수입니다.", "미검토 시 최대 R3"),
-        ]
+        GateResult(row["gate"], row["status"], row["reason"], f"현재 정책의 역할 상한 R{row['maximum_role']}")
+        for row in decision.trace
     )
 
+    displayed_stream_count = streams
+    if assurance is not None:
+        verified_count = assurance.get("independent_group_count")
+        declared_groups = getattr(getattr(inp, "review_metadata", None), "independence_groups", {})
+        declared_count = len({value.strip() for value in declared_groups.values() if isinstance(value, str) and value.strip()}) if isinstance(declared_groups, dict) else 0
+        displayed_stream_count = min(verified_count, declared_count) if type(verified_count) is int and verified_count >= 0 else 0
     role_code, role_name, role_desc = ROLE_DEFINITIONS[role]
     animal_status, animal_desc = _animal_use_text(role, toxicity_direction, development_concern)
 
@@ -817,6 +827,10 @@ def evaluate(inp: AssessmentInput) -> AssessmentResult:
         interpretations.append("AI 모델의 일반적 성능과 별개로 현재 후보는 적용범위 밖이므로 음성예측을 낮은 독성우려로 해석할 수 없습니다.")
     if ai.use_ai and ai.probability_percent is not None and ai.probability_type != "보정된 확률":
         interpretations.append("표시된 퍼센트는 calibrated probability로 확인되지 않았으므로 실제 독성 발생확률로 표현할 수 없습니다.")
+    if ai.use_ai and ai.probability_percent is not None:
+        interpretations.append("모델 출력과 calibration은 해당 모델·검증집단의 속성입니다. 이 퍼센트를 개별 환자의 실제 독성 발생확률 또는 FDA 수용 확률로 해석하지 않습니다.")
+    if nam.use_nam and not nam_run_is_valid(inp):
+        interpretations.append("이번 NAM 실행은 대조군·프로토콜·결과 해석 요건을 충족하지 못하여 점수, 근거 일치성 및 독성 방향 집계에서 제외했습니다. 입력된 한계는 데이터 갭에 보존했습니다.")
     if ai.use_ai and ai.leakage_assessment in {"누수 확인", "누수 가능성"}:
         interpretations.append("Data leakage 가능성 때문에 보고된 검증성능이 과대평가됐을 수 있습니다.")
     if nam.use_nam and nam.result == "음성" and nam.measured_exposure == "측정 안 됨":
@@ -861,6 +875,13 @@ def evaluate(inp: AssessmentInput) -> AssessmentResult:
         "version_locked": support.version_locked,
         "expert_review_note": support.expert_review_note,
         "prototype_boundary": "초기 간독성 vertical slice; 연구 및 의사결정 지원용",
+        "role_policy_version": POLICY_VERSION,
+        "legacy_attestation_mode": assurance is None,
+        "candidate_role": decision.candidate_role,
+        "diagnostic_stream_count": streams,
+        "verified_independent_group_count": displayed_stream_count if assurance is not None else None,
+        "assigned_role": role,
+        "evidence_snapshot_hash": (assurance or {}).get("snapshot_hash", ""),
     }
 
     scores: dict[str, float | str] = {
@@ -887,7 +908,7 @@ def evaluate(inp: AssessmentInput) -> AssessmentResult:
         animal_use_description=animal_desc,
         model_risk=_model_risk(inp),
         residual_uncertainty=uncertainty,
-        evidence_stream_count=streams,
+        evidence_stream_count=displayed_stream_count,
         evidence_confidence=evidence_confidence,
         toxicity_direction=toxicity_direction,
         prediction_reliability=ai_assessment.prediction_reliability_label,
@@ -901,4 +922,14 @@ def evaluate(inp: AssessmentInput) -> AssessmentResult:
         development_relevance=development_relevance,
         recommendations=recommendations,
         audit=audit,
+        candidate_role=decision.candidate_role,
+        conclusion_state=decision.conclusion_state,
+        rule_trace=decision.trace,
+        ontology_validation={
+            "mode": "strict" if assurance is not None else "legacy_attestation",
+            "schema_conforms": (assurance or {}).get("schema_conforms"),
+            "schema_issues": (assurance or {}).get("schema_issues", []),
+            "provenance_verified": (assurance or {}).get("provenance_verified"),
+            "snapshot_hash": (assurance or {}).get("snapshot_hash", ""),
+        },
     )

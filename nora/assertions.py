@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+from datetime import datetime, timezone
 import re
 import uuid
 from dataclasses import fields, is_dataclass
@@ -367,7 +368,9 @@ def assertion_table_rows(assertions: Iterable[EvidenceAssertion]) -> list[dict[s
     ]
 
 
-def assertions_from_table_rows(rows: Iterable[dict[str, Any]], existing: Iterable[EvidenceAssertion]) -> list[EvidenceAssertion]:
+def assertions_from_table_rows(
+    rows: Iterable[dict[str, Any]], existing: Iterable[EvidenceAssertion], *, reviewer: str = ""
+) -> list[EvidenceAssertion]:
     existing_by_id = {item.assertion_id: item for item in existing}
     output: list[EvidenceAssertion] = []
     for row in rows:
@@ -375,8 +378,22 @@ def assertions_from_table_rows(rows: Iterable[dict[str, Any]], existing: Iterabl
         base = existing_by_id.get(assertion_id)
         if not base:
             continue
-        base.proposed_value = str(row.get("제안/수정 값", base.proposed_value))
-        base.review_status = str(row.get("검토 상태", base.review_status))
-        base.reviewer_note = str(row.get("검토 메모", base.reviewer_note))
+        value = str(row.get("제안/수정 값", base.proposed_value))
+        status = str(row.get("검토 상태", base.review_status))
+        note = str(row.get("검토 메모", base.reviewer_note))
+        changed = (value, status, note) != (base.proposed_value, base.review_status, base.reviewer_note)
+        if changed:
+            base.review_history.append({
+                "proposed_value": base.proposed_value, "review_status": base.review_status,
+                "reviewer_note": base.reviewer_note, "reviewed_by": base.reviewed_by,
+                "reviewed_at_utc": base.reviewed_at_utc,
+            })
+        base.proposed_value, base.review_status, base.reviewer_note = value, status, note
+        if status in REVIEWED_STATUSES and reviewer.strip() and (changed or not base.reviewed_by or not base.reviewed_at_utc):
+            base.reviewed_by = reviewer.strip()
+            base.reviewed_at_utc = datetime.now(timezone.utc).isoformat()
+        elif changed:
+            base.reviewed_by = ""
+            base.reviewed_at_utc = ""
         output.append(base)
     return output

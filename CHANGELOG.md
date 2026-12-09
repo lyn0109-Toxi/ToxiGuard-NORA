@@ -2,6 +2,16 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.10.0] - 2026-12-09
+
+- Connected NTR ontology and local SHACL validation to the Streamlit assessment pipeline.
+- Added a versioned R0–R5 hard-gate policy, technical ceiling, explicit rule trace and source-based high-impact conditions.
+- Bound expert review to the current input, source, COU, ontology and policy snapshot.
+- Added named assertion review records, prior review/result history, source-field coverage and original-data group deduplication.
+- Excluded invalid NAM runs from diagnostic contributions and enabled a scoped NAM-only R5 evaluation path.
+- Added a fully synthetic source-linked R4 example, import/type boundaries and JSON-LD/Turtle validation round-trip tests.
+- Preserved the legacy `evaluate(input)` attestation API for existing diagnostic fixtures. The application uses `assess_project` for strict assessment.
+
 ## [0.4.0] - 2026-08-26
 
 ### Added

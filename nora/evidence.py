@@ -85,6 +85,9 @@ class EvidenceAssertion:
     confidence: float
     review_status: str = "제안됨"
     reviewer_note: str = ""
+    reviewed_by: str = ""
+    reviewed_at_utc: str = ""
+    review_history: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -105,6 +108,9 @@ class EvidenceAssertion:
             confidence=float(payload.get("confidence", 0.0) or 0.0),
             review_status=str(payload.get("review_status", "제안됨")),
             reviewer_note=str(payload.get("reviewer_note", "")),
+            reviewed_by=str(payload.get("reviewed_by", "")),
+            reviewed_at_utc=str(payload.get("reviewed_at_utc", "")),
+            review_history=[dict(item) for item in payload.get("review_history", [])],
         )
 
 

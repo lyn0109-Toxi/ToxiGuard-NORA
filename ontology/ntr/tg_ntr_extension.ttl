@@ -1,0 +1,260 @@
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix core: <https://toxiguard.ai/ontology/earlytox/core#> .
+@prefix decision: <https://toxiguard.ai/ontology/earlytox/decision#> .
+@prefix product: <https://toxiguard.ai/ontology/earlytox/product#> .
+@prefix ai: <https://toxiguard.ai/ontology/earlytox/ai#> .
+@prefix nam: <https://toxiguard.ai/ontology/earlytox/nam#> .
+@prefix evidence: <https://toxiguard.ai/ontology/earlytox/evidence#> .
+@prefix assessment: <https://toxiguard.ai/ontology/earlytox/assessment#> .
+@prefix ntr: <https://toxiguard.ai/ontology/ntr#> .
+
+ntr:Ontology a owl:Ontology ;
+  rdfs:label "ToxiGuard NTR evidence review extension"@en,
+    "ToxiGuard NTR 근거 검토 확장 온톨로지"@ko ;
+  owl:versionInfo "0.9.0-draft" ;
+  rdfs:comment "Load as a local union with the preserved EarlyTox 0.8.0 baseline and the NTR controlled vocabulary. No network imports are required. This draft models context-bound evidence review; it does not certify scientific validity, regulatory acceptance, or product safety."@en ;
+  rdfs:comment "프레임 수준 데이터 검증과 과학적 타당성 검토는 별개이다. 모델명, NAM 유형, 문서 제출, 내부 근거 역할에서 규제 수용 또는 품목 허가를 추론하지 않는다. 통제어는 별도 SKOS 어휘 파일에서 정의한다."@ko .
+
+# Classes. Legacy DevelopmentProgram, QuestionOfInterest, ContextOfUse,
+# EvidenceItem, EvidenceAssertion and DataGap are reused without renaming.
+ntr:Organization a owl:Class ;
+  rdfs:label "Organization"@en, "기관·업체"@ko .
+ntr:ProductVersion a owl:Class ;
+  rdfs:subClassOf product:InvestigationalProduct ;
+  rdfs:label "Investigational product version"@en, "개발 제품 버전"@ko ;
+  rdfs:comment "A version of the investigational product, including its relevant composition and formulation. A physical test article and its batch are represented separately."@en .
+ntr:TestArticle a owl:Class ;
+  rdfs:label "Test article"@en, "시험물질"@ko ;
+  rdfs:comment "The material actually tested, with its identity, batch and relationship to a product version. Equivalence across batches must be assessed rather than inferred from a shared name."@en .
+ntr:ProductComponent a owl:Class ;
+  rdfs:label "Product component"@en, "제품 구성요소"@ko .
+ntr:ReviewCase a owl:Class ;
+  rdfs:subClassOf assessment:AssessmentRun ;
+  rdfs:label "Context-bound evidence review case"@en, "사용 맥락별 근거 검토 건"@ko ;
+  rdfs:comment "A review of a specific product version, question, context of use and evidence snapshot under an identified review policy. Internal conclusions do not constitute regulatory decisions."@en .
+ntr:MethodVersion a owl:Class ;
+  rdfs:label "Method version"@en, "시험 방법 버전"@ko ;
+  rdfs:comment "An identified method or model version, distinct from its protocol and execution. Naming a NAM technology does not establish its validity for a context of use."@en .
+ntr:ProtocolVersion a owl:Class ;
+  rdfs:label "Protocol version"@en, "시험계획서 버전"@ko .
+ntr:BiologicalModel a owl:Class ;
+  rdfs:label "Biological model"@en, "생물학적 모델"@ko ;
+  rdfs:comment "The biological system used by a study, such as its cells, tissue architecture, origin, donor and metabolic characteristics. Human origin alone does not establish human predictivity."@en .
+ntr:StudyRun a owl:Class ;
+  rdfs:label "Study execution"@en, "시험 수행"@ko ;
+  rdfs:comment "An actual execution linking method, protocol, biological model, test article, exposure and observations. Run QC is distinct from predictive performance and regulatory suitability."@en .
+ntr:Observation a owl:Class ;
+  rdfs:label "Observation"@en, "관찰 결과"@ko ;
+  rdfs:comment "An endpoint-specific observation under stated study conditions. Negative, not measured, not reported, below detection and inconclusive states must remain distinct in the vocabulary."@en .
+ntr:QuantityValue a owl:Class ;
+  rdfs:label "Quantity value"@en, "측정량 값"@ko ;
+  rdfs:comment "A numerical value together with quantity kind, unit and qualifier. Equal units alone do not establish biological comparability."@en .
+ntr:ExposureScenario a owl:Class ;
+  rdfs:label "Exposure scenario"@en, "노출 시나리오"@ko ;
+  rdfs:comment "An exposure with its quantitative basis, duration, schedule, route and population. Nominal, measured, free, total, peak and integrated exposure are not interchangeable."@en .
+ntr:ExposureComparison a owl:Class ;
+  rdfs:label "Exposure comparison"@en, "노출 비교"@ko ;
+  rdfs:comment "A justified comparison between clinical and experimental exposures. The comparison requires compatible quantity kinds and a documented exposure basis; no automatic safety-margin conclusion is defined here."@en .
+ntr:EvidenceLink a owl:Class ;
+  rdfs:label "Contextual evidence link"@en, "맥락별 근거 연결"@ko ;
+  rdfs:comment "A review-local connection to an assertion with controlled polarity such as supports, contradicts or contextualizes. Polarity is not a truth value or a regulatory acceptance status."@en .
+ntr:SourceLocator a owl:Class ;
+  rdfs:label "Source locator"@en, "원문 위치"@ko ;
+  rdfs:comment "An auditable location in an identified EvidenceItem, such as a page, table, figure, paragraph, dataset row or document section. Preserve a document version or checksum when available."@en .
+ntr:AssertionReview a owl:Class ;
+  rdfs:label "Assertion review"@en, "주장 검토"@ko ;
+  rdfs:comment "A review record for an extracted or authored assertion. Internal review status is separate from scientific confidence, method qualification and agency acceptance."@en .
+ntr:DimensionAssessment a owl:Class ;
+  rdfs:label "Evidence dimension assessment"@en, "근거 평가 차원별 판단"@ko ;
+  rdfs:comment "A documented assessment of an evidence link along one controlled dimension, such as technical validity, biological relevance, exposure relevance or applicability. A schema validation result is not a scientific assessment result."@en .
+ntr:Conclusion a owl:Class ;
+  rdfs:label "Review conclusion"@en, "검토 결론"@ko ;
+  rdfs:comment "A context-bound internal conclusion with rationale, policy version and data snapshot. Evidence role and conclusion state are separate controlled concepts. Missing evidence must not be interpreted as absence of risk."@en .
+ntr:RegulatoryInstrument a owl:Class ;
+  rdfs:label "Regulatory instrument"@en, "법령·규제 문서"@ko ;
+  rdfs:comment "A separately identified bill, enacted statute, regulation, guidance or other instrument. Its type, status history, publication date and verified effective date must not be conflated."@en .
+ntr:InstrumentStatusRecord a owl:Class ;
+  rdfs:label "Instrument status record"@en, "규제 문서 상태 기록"@ko ;
+  rdfs:comment "A sourced status assertion as of a specified date. A scheduled effective date is not a verified effective date; publication does not by itself establish current legal effect."@en .
+ntr:Submission a owl:Class ;
+  rdfs:label "Regulatory submission"@en, "규제 제출"@ko ;
+  rdfs:comment "A submission concerning a product version and development program. Submission alone does not imply acceptance, qualification, authorization or marketing approval."@en .
+ntr:RegulatoryInteraction a owl:Class ;
+  rdfs:label "Regulatory interaction"@en, "규제기관 협의"@ko ;
+  rdfs:comment "A documented interaction with an authority, whose scope and statements must be preserved. Advice or meeting discussion does not automatically establish a formal regulatory decision."@en .
+ntr:RegulatoryDecision a owl:Class ;
+  rdfs:label "Regulatory decision"@en, "규제기관 결정"@ko ;
+  rdfs:comment "A sourced decision by an identified authority for a submission and context. Method qualification, individual data acceptance, permission to proceed and marketing authorization are distinct decision types."@en .
+
+# Object properties. Shared properties deliberately omit rdfs:domain to avoid
+# accidentally inferring intersections of unrelated subject classes.
+ntr:sponsor a owl:ObjectProperty ;
+  rdfs:label "sponsor"@en, "개발 의뢰자"@ko ;
+  rdfs:domain core:DevelopmentProgram ; rdfs:range ntr:Organization .
+ntr:program a owl:ObjectProperty ;
+  rdfs:domain ntr:ReviewCase ; rdfs:range core:DevelopmentProgram .
+ntr:evaluatesProduct a owl:ObjectProperty ;
+  rdfs:subPropertyOf assessment:evaluatesProduct ;
+  rdfs:domain ntr:ReviewCase ; rdfs:range ntr:ProductVersion .
+ntr:hasQuestion a owl:ObjectProperty ;
+  rdfs:subPropertyOf decision:hasQuestionOfInterest ;
+  rdfs:domain ntr:ReviewCase ; rdfs:range decision:QuestionOfInterest .
+ntr:hasContext a owl:ObjectProperty ;
+  rdfs:domain ntr:ReviewCase ; rdfs:range decision:ContextOfUse .
+ntr:intendedExposure a owl:ObjectProperty ;
+  rdfs:domain decision:ContextOfUse ; rdfs:range ntr:ExposureScenario .
+ntr:hasComponent a owl:ObjectProperty ;
+  rdfs:domain ntr:ProductVersion ; rdfs:range ntr:ProductComponent .
+ntr:instanceOfProduct a owl:ObjectProperty ;
+  rdfs:domain ntr:TestArticle ; rdfs:range ntr:ProductVersion .
+ntr:method a owl:ObjectProperty ;
+  rdfs:domain ntr:StudyRun ; rdfs:range ntr:MethodVersion .
+ntr:protocol a owl:ObjectProperty ;
+  rdfs:domain ntr:StudyRun ; rdfs:range ntr:ProtocolVersion .
+ntr:biologicalModel a owl:ObjectProperty ;
+  rdfs:domain ntr:StudyRun ; rdfs:range ntr:BiologicalModel .
+ntr:testArticle a owl:ObjectProperty ;
+  rdfs:domain ntr:StudyRun ; rdfs:range ntr:TestArticle .
+ntr:studyExposure a owl:ObjectProperty ;
+  rdfs:domain ntr:StudyRun ; rdfs:range ntr:ExposureScenario .
+ntr:hasObservation a owl:ObjectProperty ;
+  rdfs:domain ntr:StudyRun ; rdfs:range ntr:Observation .
+ntr:endpoint a owl:ObjectProperty ;
+  rdfs:label "endpoint"@en, "평가변수"@ko ;
+  rdfs:range skos:Concept ;
+  rdfs:comment "Shared by QuestionOfInterest, ContextOfUse and Observation; no global domain is asserted."@en .
+ntr:observationValue a owl:ObjectProperty ;
+  rdfs:domain ntr:Observation ; rdfs:range ntr:QuantityValue .
+ntr:observationState a owl:ObjectProperty ;
+  rdfs:domain ntr:Observation ; rdfs:range skos:Concept .
+ntr:exposureValue a owl:ObjectProperty ;
+  rdfs:domain ntr:ExposureScenario ; rdfs:range ntr:QuantityValue .
+ntr:quantityKind a owl:ObjectProperty ;
+  rdfs:domain ntr:QuantityValue ; rdfs:range skos:Concept .
+ntr:unit a owl:ObjectProperty ;
+  rdfs:domain ntr:QuantityValue ;
+  rdfs:comment "The object is a unit IRI from a selected unit vocabulary. No global range class is imposed by this extension."@en .
+ntr:clinicalExposure a owl:ObjectProperty ;
+  rdfs:domain ntr:ExposureComparison ; rdfs:range ntr:ExposureScenario .
+ntr:experimentalExposure a owl:ObjectProperty ;
+  rdfs:domain ntr:ExposureComparison ; rdfs:range ntr:ExposureScenario .
+ntr:exposureComparison a owl:ObjectProperty ;
+  rdfs:domain ntr:ReviewCase ; rdfs:range ntr:ExposureComparison .
+ntr:comparisonState a owl:ObjectProperty ;
+  rdfs:domain ntr:ExposureComparison ; rdfs:range skos:Concept .
+ntr:derivedFromObservation a owl:ObjectProperty ;
+  rdfs:domain evidence:EvidenceAssertion ; rdfs:range ntr:Observation .
+ntr:assertedInContext a owl:ObjectProperty ;
+  rdfs:domain evidence:EvidenceAssertion ; rdfs:range decision:ContextOfUse .
+ntr:sourceLocator a owl:ObjectProperty ;
+  rdfs:range ntr:SourceLocator ;
+  rdfs:comment "Shared by EvidenceAssertion, InstrumentStatusRecord and RegulatoryDecision; no global domain is asserted."@en .
+ntr:sourceDocument a owl:ObjectProperty ;
+  rdfs:domain ntr:SourceLocator ; rdfs:range evidence:EvidenceItem .
+ntr:hasEvidenceLink a owl:ObjectProperty ;
+  rdfs:domain ntr:ReviewCase ; rdfs:range ntr:EvidenceLink .
+ntr:assertion a owl:ObjectProperty ;
+  rdfs:domain ntr:EvidenceLink ; rdfs:range evidence:EvidenceAssertion .
+ntr:polarity a owl:ObjectProperty ;
+  rdfs:domain ntr:EvidenceLink ; rdfs:range skos:Concept .
+ntr:hasReview a owl:ObjectProperty ;
+  rdfs:domain evidence:EvidenceAssertion ; rdfs:range ntr:AssertionReview .
+ntr:usesReview a owl:ObjectProperty ;
+  rdfs:domain ntr:EvidenceLink ; rdfs:range ntr:AssertionReview ;
+  rdfs:comment "The particular assertion-review snapshot used by this evidence link. Its reviewed assertion must match the link's assertion, as checked by the application validation profile. Draft assertions remain storable."@en .
+ntr:reviewedAssertion a owl:ObjectProperty ;
+  rdfs:domain ntr:AssertionReview ; rdfs:range evidence:EvidenceAssertion .
+ntr:reviewStatus a owl:ObjectProperty ;
+  rdfs:domain ntr:AssertionReview ; rdfs:range skos:Concept .
+ntr:assessesLink a owl:ObjectProperty ;
+  rdfs:domain ntr:DimensionAssessment ; rdfs:range ntr:EvidenceLink .
+ntr:dimension a owl:ObjectProperty ;
+  rdfs:domain ntr:DimensionAssessment ; rdfs:range skos:Concept .
+ntr:assessmentState a owl:ObjectProperty ;
+  rdfs:domain ntr:DimensionAssessment ; rdfs:range skos:Concept .
+ntr:hasDimensionAssessment a owl:ObjectProperty ;
+  rdfs:domain ntr:ReviewCase ; rdfs:range ntr:DimensionAssessment .
+ntr:hasConclusion a owl:ObjectProperty ;
+  rdfs:domain ntr:ReviewCase ; rdfs:range ntr:Conclusion .
+ntr:evidenceRole a owl:ObjectProperty ;
+  rdfs:domain ntr:Conclusion ; rdfs:range skos:Concept ;
+  rdfs:comment "An internal NORA evidence role from the controlled vocabulary, not an FDA classification or regulatory decision."@en .
+ntr:conclusionState a owl:ObjectProperty ;
+  rdfs:domain ntr:Conclusion ; rdfs:range skos:Concept .
+ntr:hasDataGap a owl:ObjectProperty ;
+  rdfs:domain ntr:ReviewCase ; rdfs:range assessment:DataGap .
+ntr:gapAbout a owl:ObjectProperty ;
+  rdfs:domain assessment:DataGap ;
+  rdfs:comment "Points to the IRI of the entity or concept about which evidence is missing. No global range class is imposed."@en .
+ntr:instrumentStatus a owl:ObjectProperty ;
+  rdfs:domain ntr:RegulatoryInstrument ; rdfs:range ntr:InstrumentStatusRecord .
+ntr:instrumentType a owl:ObjectProperty ;
+  rdfs:domain ntr:RegulatoryInstrument ; rdfs:range skos:Concept .
+ntr:status a owl:ObjectProperty ;
+  rdfs:domain ntr:InstrumentStatusRecord ; rdfs:range skos:Concept .
+ntr:submissionProduct a owl:ObjectProperty ;
+  rdfs:domain ntr:Submission ; rdfs:range ntr:ProductVersion .
+ntr:submissionProgram a owl:ObjectProperty ;
+  rdfs:domain ntr:Submission ; rdfs:range core:DevelopmentProgram .
+ntr:decisionForSubmission a owl:ObjectProperty ;
+  rdfs:domain ntr:RegulatoryDecision ; rdfs:range ntr:Submission .
+ntr:decisionContext a owl:ObjectProperty ;
+  rdfs:domain ntr:RegulatoryDecision ; rdfs:range decision:ContextOfUse .
+ntr:authority a owl:ObjectProperty ;
+  rdfs:range ntr:Organization ;
+  rdfs:comment "Shared by RegulatoryDecision and RegulatoryInteraction; no global domain is asserted."@en .
+ntr:decisionType a owl:ObjectProperty ;
+  rdfs:domain ntr:RegulatoryDecision ; rdfs:range skos:Concept .
+ntr:decisionOutcome a owl:ObjectProperty ;
+  rdfs:domain ntr:RegulatoryDecision ; rdfs:range skos:Concept .
+ntr:predictionMethod a owl:ObjectProperty ;
+  rdfs:domain ai:PredictionResult ; rdfs:range ntr:MethodVersion ;
+  rdfs:comment "Identifies the model version producing an AI output; it does not classify the prediction as a physical StudyRun."@en .
+ntr:predictionObservation a owl:ObjectProperty ;
+  rdfs:domain ai:PredictionResult ; rdfs:range ntr:Observation ;
+  rdfs:comment "Records a model output category separately from an experimental observation. Model scores are not measured toxicity quantities."@en .
+ntr:decisionMethod a owl:ObjectProperty ;
+  rdfs:domain ntr:RegulatoryDecision ; rdfs:range ntr:MethodVersion .
+ntr:candidateRole a owl:ObjectProperty ; rdfs:domain ntr:Conclusion ; rdfs:range skos:Concept .
+ntr:policyTrace a owl:DatatypeProperty ; rdfs:domain ntr:Conclusion ; rdfs:range rdf:JSON .
+
+# Datatype properties have no global domain. SHACL profiles may impose
+# context-specific presence, datatype and cardinality requirements.
+ntr:version a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:identifier a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:batchIdentifier a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:statement a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:locatorText a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:checksum a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:uri a owl:DatatypeProperty ; rdfs:range xsd:anyURI .
+ntr:numericValue a owl:DatatypeProperty ; rdfs:range xsd:decimal .
+ntr:qualifier a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:exposureBasis a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:schedule a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:duration a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:route a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:population a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:targetDecision a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:stage a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:scope a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:validityStatus a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:qcRationale a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:measuredAt a owl:DatatypeProperty ; rdfs:range xsd:dateTime .
+ntr:reviewedBy a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:reviewedAt a owl:DatatypeProperty ; rdfs:range xsd:dateTime .
+ntr:asOf a owl:DatatypeProperty ; rdfs:range xsd:date .
+ntr:decisionDate a owl:DatatypeProperty ; rdfs:range xsd:date .
+ntr:publicationDate a owl:DatatypeProperty ; rdfs:range xsd:date .
+ntr:scheduledEffectiveDate a owl:DatatypeProperty ; rdfs:range xsd:date .
+ntr:verifiedEffectiveDate a owl:DatatypeProperty ; rdfs:range xsd:date .
+ntr:rationale a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:transferRationale a owl:DatatypeProperty ; rdfs:range xsd:string ;
+  rdfs:comment "Explicit justification for interpreting evidence from another product version or context. This records a reviewed transfer argument, not automatic scientific equivalence."@en .
+ntr:policyVersion a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:dataSnapshot a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:isSynthetic a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+ntr:regulatoryNote a owl:DatatypeProperty ; rdfs:range xsd:string .
