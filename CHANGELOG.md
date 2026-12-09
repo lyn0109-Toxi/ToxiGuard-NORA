@@ -2,6 +2,13 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.10.1] - 2026-12-09
+
+- Added twelve original transparent PNG illustrations and a visual preclinical domain atlas with grouped navigation and PNG downloads.
+- Made overview, assessment context and results lead with graphics; detailed interpretation and metrics remain available in expanders.
+- Preserved visible toxicity direction and development concern alongside the R0–R5 evidence-use track.
+- Kept domain exploration independent of saved inputs and scoped automated assessment to early liver toxicity.
+
 ## [0.10.0] - 2026-12-09
 
 - Connected NTR ontology and local SHACL validation to the Streamlit assessment pipeline.

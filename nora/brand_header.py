@@ -17,10 +17,11 @@ def render_brand_header(
     rule_version: str,
     eyebrow: str = "Nonclinical evidence assurance",
     project_name: str = "",
+    compact: bool = False,
 ) -> None:
     st.markdown(
         f"""
-<div class="nora-shell-header">
+<div class="nora-shell-header{' nora-shell-header-compact' if compact else ''}">
   <div class="nora-brand-lockup">
     <div class="nora-brand-mark">N</div>
     <div class="nora-brand-copy">
