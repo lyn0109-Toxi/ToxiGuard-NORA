@@ -64,6 +64,7 @@ class ProjectBundle:
     assertions: list[EvidenceAssertion] = field(default_factory=list)
     audit_events: list[AuditEvent] = field(default_factory=list)
     last_result: dict[str, Any] | None = None
+    assessment_history: list[dict[str, Any]] = field(default_factory=list)
 
     @classmethod
     def new(cls, name: str = "새 NTR 프로젝트", owner: str = "") -> "ProjectBundle":
@@ -81,6 +82,11 @@ class ProjectBundle:
 
     def touch(self) -> None:
         self.updated_at_utc = utc_now()
+
+    def archive_last_result(self) -> None:
+        if self.last_result is not None:
+            self.assessment_history.append(self.last_result)
+            self.last_result = None
 
     def add_event(self, action: str, detail: str, actor: str | None = None) -> None:
         self.audit_events.append(AuditEvent.create(action, detail, actor or self.owner or "현재 사용자"))
@@ -100,6 +106,7 @@ class ProjectBundle:
             "assertions": [item.to_dict() for item in self.assertions],
             "audit_events": [item.to_dict() for item in self.audit_events],
             "last_result": self.last_result,
+            "assessment_history": self.assessment_history,
         }
 
     @classmethod
@@ -116,6 +123,7 @@ class ProjectBundle:
             assertions=[EvidenceAssertion.from_dict(item) for item in payload.get("assertions", [])],
             audit_events=[AuditEvent.from_dict(item) for item in payload.get("audit_events", [])],
             last_result=payload.get("last_result"),
+            assessment_history=list(payload.get("assessment_history", [])),
         )
 
 

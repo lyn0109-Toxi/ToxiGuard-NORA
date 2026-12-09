@@ -1,0 +1,174 @@
+{
+  "generation_method": "built-in image_gen",
+  "purpose": "Conceptual review-domain illustrations; no toxicity verdict is encoded",
+  "assets": [
+    {
+      "id": "carcinogenic",
+      "file": "carcinogenic.png",
+      "prompt": "carcinogenic.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "8f3225ea28b1d54e84e825d65c25e71096902d5dbbc97a14bd7a5d5cad5aa8f2",
+      "bytes": 1280703
+    },
+    {
+      "id": "cardiac",
+      "file": "cardiac.png",
+      "prompt": "cardiac.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "114b3fbf4688b11b33b2100ebf939ff3c7e36b8c323e6b3eeb7b00fe4bd5c375",
+      "bytes": 1627877
+    },
+    {
+      "id": "exposure",
+      "file": "exposure.png",
+      "prompt": "exposure.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "a982938402634f51ba57779235cfd8c0f9daf5fc92efd8d11866b3c1b7338c27",
+      "bytes": 757952
+    },
+    {
+      "id": "general_toxicity",
+      "file": "general_toxicity.png",
+      "prompt": "general_toxicity.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "e5d11e4a89d20fce64467ad0712ccc9138709bf338584b259bec046723822dac",
+      "bytes": 962134
+    },
+    {
+      "id": "genetic",
+      "file": "genetic.png",
+      "prompt": "genetic.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "159436b86493d7a2294637406800005dea6e414a9e16b6a0e7f7b9b43c45e5fc",
+      "bytes": 1225493
+    },
+    {
+      "id": "immune",
+      "file": "immune.png",
+      "prompt": "immune.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "cbccd85d9fb9fc0b500bd9fb909c38b84b27625ca44d8900e2ca51b5f29670a1",
+      "bytes": 1201967
+    },
+    {
+      "id": "kidney",
+      "file": "kidney.png",
+      "prompt": "kidney.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "466f0825980b7c7151f95e419f8f4957fb1a4a30731eced70e6a010e8f1b8ec3",
+      "bytes": 1698331
+    },
+    {
+      "id": "liver",
+      "file": "liver.png",
+      "prompt": "liver.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "121b1400fd31e0489102a78aaaf48f44a18d20ce479efbd58cade3220115a63d",
+      "bytes": 1206650
+    },
+    {
+      "id": "local_tolerance",
+      "file": "local_tolerance.png",
+      "prompt": "local_tolerance.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "cc1d39f40deb9a7d9df9a8b1bea5395b7ad44f04d318442274a2eff9d334fc22",
+      "bytes": 1452419
+    },
+    {
+      "id": "neural",
+      "file": "neural.png",
+      "prompt": "neural.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "87c740ca4d8ee3f0ffebb7805246630cc29e864ce2f4da8ed0c444f3c20abcdc",
+      "bytes": 1616276
+    },
+    {
+      "id": "reproductive",
+      "file": "reproductive.png",
+      "prompt": "reproductive.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "37456a1aff09f111c52f4d2a6dc7bb9d6c1c9186ce0ccc0501378486d41ba575",
+      "bytes": 519997
+    },
+    {
+      "id": "respiratory",
+      "file": "respiratory.png",
+      "prompt": "respiratory.prompt.txt",
+      "width": 1254,
+      "height": 1254,
+      "mode": "RGBA",
+      "alpha_extrema": [
+        0,
+        255
+      ],
+      "sha256": "378e8ea8a08b91238bba45b227e2c47c167b597b4518eab98bc8e036172d23af",
+      "bytes": 1574807
+    }
+  ]
+}

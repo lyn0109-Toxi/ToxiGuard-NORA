@@ -196,6 +196,11 @@ def build_markdown_report(
         f"- {item.name} ({item.extension or item.media_type}) — {len(item.segments)} {labels['evidence_segments']}, SHA-256 {item.sha256[:16]}"
         for item in documents
     ) or f"- {labels['no_documents']}"
+    trace_lines = "\n".join(
+        f"- **{row['rule_id']} · {row['gate']} · {row['status']}** — {row['reason']} (maximum R{row['maximum_role']})"
+        for row in result.rule_trace
+    )
+    validation_status = "PASS" if result.ontology_validation.get("conforms") else "FAIL" if result.ontology_validation else "NOT RUN (legacy attestation)"
 
     return f"""# {labels['title']}
 
@@ -231,6 +236,15 @@ def build_markdown_report(
 ## 4. {labels['hard_gate']}
 
 {gate_lines}
+
+### {"온톨로지 검증과 역할 판정 추적" if language == "ko" else "Ontology validation and role decision trace"}
+
+- **SHACL:** {validation_status}
+- **Evidence ceiling:** R{result.candidate_role}
+- **Conclusion state:** {result.conclusion_state}
+- **Snapshot:** {result.audit.get('snapshot_hash', 'legacy attestation')}
+
+{trace_lines}
 
 ## 5. {labels['advisory']}
 

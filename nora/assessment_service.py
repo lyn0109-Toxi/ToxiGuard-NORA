@@ -1,0 +1,214 @@
+"""Project assessment boundary: source checks, snapshots, SHACL and role policy."""
+from __future__ import annotations
+
+import copy
+import json
+from datetime import datetime, timezone
+from hashlib import sha256
+from typing import Any
+
+from . import __ontology_version__, __rule_set_version__
+from .assertions import _coerce, reviewed_assertion_conflicts
+from .engine import evaluate
+from .evidence_review import application_blockers
+from .models import AssessmentInput, AssessmentResult, input_type_issues
+from .role_policy import nam_run_is_valid
+from .ntr_ontology import build_review_graph, validate_review_graph
+from .projects import ProjectBundle
+
+REVIEW_FIELDS = ("expert_reviewer", "expert_reviewed_at", "expert_review_scope", "expert_review_snapshot")
+
+
+def project_snapshot(project: ProjectBundle) -> str:
+    """Content hash independent of row order, result timestamps and attestation."""
+    inp = project.assessment_input.to_dict()
+    for field in REVIEW_FIELDS:
+        inp["review_metadata"].pop(field, None)
+    payload = {
+        "project_id": project.project_id,
+        "input": inp,
+        "documents": sorted((d.to_dict() for d in project.documents), key=lambda d: (d["document_id"], d["sha256"])),
+        "assertions": sorted((a.to_dict() for a in project.assertions), key=lambda a: (a["assertion_id"], a["field_path"], a["proposed_value"])),
+        "ontology": __ontology_version__,
+        "policy": __rule_set_version__,
+    }
+    encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def _valid_timestamp(value: str) -> bool:
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed.tzinfo is not None and parsed <= datetime.now(timezone.utc)
+    except (TypeError, ValueError):
+        return False
+
+
+def record_expert_review(project: ProjectBundle, reviewer: str, scope: str) -> str:
+    """Record an explicit review of this content; never raise its technical ceiling."""
+    if not reviewer.strip() or not scope.strip():
+        raise ValueError("검토자 이름과 검토 범위를 입력하십시오.")
+    inp = project.assessment_input
+    inp.supporting_evidence.expert_reviewed = True
+    metadata = inp.review_metadata
+    metadata.expert_reviewer = reviewer.strip()
+    metadata.expert_review_scope = scope.strip()
+    metadata.expert_reviewed_at = datetime.now(timezone.utc).isoformat()
+    metadata.expert_review_snapshot = project_snapshot(project)
+    project.archive_last_result()
+    project.add_event("현재 근거·COU 전문가 검토 기록", scope.strip(), reviewer.strip())
+    return metadata.expert_review_snapshot
+
+
+def critical_source_fields(inp: AssessmentInput) -> list[str]:
+    """Facts that must be source-backed before high-impact use under this profile."""
+    paths = [f"product.{field}" for field in (
+        "product_name", "modality", "route", "exposure_pattern", "frequency", "treatment_duration",
+        "test_article_representativeness", "distribution_status",
+    )]
+    paths += ["review_metadata.product_version", "review_metadata.test_article_batch"]
+    if inp.ai_model.use_ai:
+        paths += [f"ai_model.{field}" for field in inp.ai_model.__dataclass_fields__
+                  if field not in {"use_ai", "known_limitations"}]
+    if inp.nam_assay.use_nam:
+        paths += [f"nam_assay.{field}" for field in inp.nam_assay.__dataclass_fields__ if field != "use_nam"]
+        paths += [f"review_metadata.{field}" for field in (
+            "nam_method_id", "nam_method_version", "nam_protocol_id", "nam_protocol_version",
+            "nam_exposure_duration", "nam_exposure_schedule", "nam_exposure_route",
+        )]
+        if inp.review_metadata.narrow_cou:
+            paths += ["review_metadata.nam_external_validation", "review_metadata.nam_false_negative_characterized"]
+    paths += [f"supporting_evidence.{field}" for field in (
+        "mechanistic_evidence", "class_or_clinical_evidence", "quantitative_biodistribution", "pk_tk_evidence",
+        "existing_in_vivo_evidence", "human_evidence",
+    ) if getattr(inp.supporting_evidence, field)]
+    paths += [f"product.{field}" for field in ("human_cmax", "human_auc") if getattr(inp.product, field)]
+    # Blank optional fields are not claims. Required completeness is checked by
+    # SHACL and the policy; unknown values are never silently replaced.
+    return [path for path in paths if _field_value(inp, path) not in (None, "", [])]
+
+
+def _field_value(inp: AssessmentInput, path: str) -> Any:
+    parent, field = path.split(".", 1)
+    return getattr(getattr(inp, parent), field)
+
+
+def missing_source_fields(project: ProjectBundle) -> list[str]:
+    reviewed = [a for a in project.assertions if a.review_status in {"승인", "수정"}]
+    missing = []
+    for path in critical_source_fields(project.assessment_input):
+        actual = _field_value(project.assessment_input, path)
+        candidates = [a for a in reviewed if a.field_path == path]
+        if isinstance(actual, list):
+            values = set()
+            for assertion in candidates:
+                converted = _coerce(assertion.proposed_value, assertion.value_type)
+                if isinstance(converted, list):
+                    values.update(converted)
+            matches = set(actual) == values
+        else:
+            matches = any(_coerce(a.proposed_value, a.value_type) == actual for a in candidates)
+        if not matches:
+            missing.append(path)
+    return sorted(set(missing))
+
+
+def independent_group_count(project: ProjectBundle) -> int:
+    """Merge explicitly shared original-data groups and duplicate document hashes."""
+    inp = project.assessment_input
+    scientific_fields = set()
+    if inp.ai_model.use_ai:
+        scientific_fields.add("ai_model.result")
+    if nam_run_is_valid(inp):
+        scientific_fields.add("nam_assay.result")
+    scientific_fields.update(f"supporting_evidence.{key}" for key in (
+        "mechanistic_evidence", "class_or_clinical_evidence", "quantitative_biodistribution",
+        "pk_tk_evidence", "existing_in_vivo_evidence", "human_evidence",
+    ) if getattr(inp.supporting_evidence, key))
+    selected_ids = {
+        a.source_document_id for a in project.assertions
+        if a.review_status in {"승인", "수정"} and a.field_path in scientific_fields
+        and _coerce(a.proposed_value, a.value_type) == _field_value(inp, a.field_path)
+    }
+    labels = project.assessment_input.review_metadata.independence_groups
+    docs = [d for d in project.documents if d.document_id in selected_ids and labels.get(d.document_id, "").strip()]
+    parent = {d.document_id: d.document_id for d in docs}
+
+    def find(key):
+        while parent[key] != key:
+            parent[key] = parent[parent[key]]
+            key = parent[key]
+        return key
+
+    for index, left in enumerate(docs):
+        for right in docs[index + 1:]:
+            if left.sha256 == right.sha256 or labels[left.document_id].strip() == labels[right.document_id].strip():
+                parent[find(left.document_id)] = find(right.document_id)
+    return len({find(key) for key in parent})
+
+
+def assess_project(project: ProjectBundle) -> AssessmentResult:
+    """The UI must use this strict path, never the legacy attestation evaluator."""
+    inp = copy.deepcopy(project.assessment_input)
+    type_issues = input_type_issues(inp)
+    if type_issues:
+        issues = [{"focus_node": project.project_id, "path": path,
+                   "message": "입력 필드의 값 형식이 맞지 않습니다.", "severity": "Violation"} for path in type_issues]
+        rejected = evaluate(AssessmentInput(), assurance={"schema_conforms": False, "schema_issues": issues,
+            "provenance_verified": False, "accepted_assertion_count": 0, "independent_group_count": 0,
+            "snapshot_hash": "invalid-input-types", "expert_review_valid": False,
+            "high_impact_coverage_complete": False, "missing_source_fields": type_issues})
+        rejected.ontology_validation = {"conforms": False, "issues": issues, "report_turtle": "", "ontology_version": __ontology_version__}
+        rejected.audit["input_type_errors"] = type_issues
+        return rejected
+    try:
+        snapshot = project_snapshot(project)
+    except (ValueError, TypeError):
+        # Preserve invalid numeric input for the engine's rejection trace.
+        snapshot = "invalid-noncanonical-input"
+    selected = [a for a in project.assertions if a.review_status in {"승인", "수정"}]
+    blockers = application_blockers(project.assertions, project.documents)
+    conflicts = reviewed_assertion_conflicts(project.assertions)
+    review_missing = [a.assertion_id for a in selected
+                      if not a.reviewed_by.strip() or not _valid_timestamp(a.reviewed_at_utc)]
+    graph = build_review_graph(inp, assertions=project.assertions, documents=project.documents,
+                               project_id=project.project_id, project_name=project.project_name)
+    validation = validate_review_graph(graph)
+    metadata = inp.review_metadata
+    expert_valid = bool(
+        snapshot != "invalid-noncanonical-input" and metadata.expert_review_snapshot == snapshot
+        and metadata.expert_reviewer.strip() and metadata.expert_review_scope.strip()
+        and _valid_timestamp(metadata.expert_reviewed_at) and inp.supporting_evidence.expert_reviewed
+    )
+    missing = missing_source_fields(project)
+    assurance = {
+        "schema_conforms": validation["conforms"], "schema_issues": validation["issues"],
+        "provenance_verified": bool(selected) and not blockers and not review_missing and not conflicts,
+        "accepted_assertion_count": len(selected), "independent_group_count": independent_group_count(project),
+        "snapshot_hash": snapshot, "expert_review_valid": expert_valid,
+        "high_impact_coverage_complete": not missing, "missing_source_fields": missing,
+    }
+    # These facts come from the selected project evidence. Legacy checkboxes
+    # cannot certify a source or an expert review in the application pipeline.
+    inp.supporting_evidence.evidence_traceable = assurance["provenance_verified"]
+    inp.supporting_evidence.assertions_reviewed = assurance["provenance_verified"]
+    inp.supporting_evidence.expert_reviewed = expert_valid
+    assessed = evaluate(inp, assurance=assurance)
+    assessed.audit.update({
+        "snapshot_hash": snapshot, "expert_review_valid": expert_valid,
+        "source_blockers": blockers, "review_metadata_missing": review_missing,
+        "assertion_conflicts": conflicts, "missing_source_fields": missing,
+        "provenance_verified": assurance["provenance_verified"],
+        "accepted_assertion_ids": sorted(a.assertion_id for a in selected),
+    })
+    final_graph = build_review_graph(inp, result=assessed, assertions=project.assertions, documents=project.documents,
+                                     project_id=project.project_id, project_name=project.project_name)
+    assessed.ontology_validation = validate_review_graph(final_graph)
+    if validation["conforms"] and not assessed.ontology_validation["conforms"]:
+        assurance["schema_conforms"] = False
+        assurance["schema_issues"] = assessed.ontology_validation["issues"]
+        rejected = evaluate(inp, assurance=assurance)
+        rejected.audit.update(assessed.audit)
+        rejected.ontology_validation = assessed.ontology_validation
+        return rejected
+    return assessed

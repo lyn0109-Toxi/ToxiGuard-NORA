@@ -10,14 +10,18 @@
     "evidence": "https://toxiguard.ai/ontology/earlytox/evidence#",
     "assessment": "https://toxiguard.ai/ontology/earlytox/assessment#",
     "action": "https://toxiguard.ai/ontology/earlytox/action#",
-    "governance": "https://toxiguard.ai/ontology/earlytox/governance#"
+    "governance": "https://toxiguard.ai/ontology/earlytox/governance#",
+    "ntr": "https://toxiguard.ai/ontology/ntr#"
   },
-  "@id": "tg:assessment/NORA-SAMPLE-GP-L-CT",
-  "@type": "assessment:AssessmentRun",
+  "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:case",
+  "@type": [
+    "assessment:AssessmentRun",
+    "ntr:ReviewCase"
+  ],
   "core:hasIdentifier": "NORA-SAMPLE-GP-L-CT",
   "core:hasTimestamp": "2026-08-26T00:00:00+00:00",
   "core:isPartOfProject": {
-    "@id": "tg:project/PRJ-GPLCT-EARLYTOX",
+    "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:program",
     "@type": "core:DevelopmentProgram",
     "core:hasName": "GP-L-CT NTR"
   },
@@ -31,10 +35,11 @@
     "decision:hasJurisdiction": "연구용 / 내부 의사결정",
     "decision:hasModelInfluence": 3,
     "decision:hasDecisionConsequence": 3,
-    "decision:hasDecisionOwner": "독성책임자"
+    "decision:hasDecisionOwner": "독성책임자",
+    "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:question"
   },
   "assessment:evaluatesProduct": {
-    "@id": "tg:product/GP-L-CT",
+    "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:product",
     "@type": [
       "product:InvestigationalProduct",
       "product:siRNANanomedicine"
@@ -155,30 +160,30 @@
     "assessment:hasAnimalUseRecommendation": "축소·대체 근거 불충분",
     "assessment:hasModelRisk": "중간",
     "assessment:hasResidualUncertainty": "매우 높음",
-    "assessment:hasEvidenceStreamCount": 4,
+    "assessment:hasEvidenceStreamCount": 3,
     "assessment:hasEvidenceConfidence": "낮음",
-    "assessment:hasToxicityDirection": "일관된 음성 신호",
-    "assessment:hasPredictionReliability": "낮음",
+    "assessment:hasToxicityDirection": "음성 신호",
+    "assessment:hasPredictionReliability": "평가 불가",
     "assessment:hasDevelopmentConcern": "미정 — 음성결과만으로 낮게 분류할 수 없음",
     "assessment:hasAICredibilityProfile": {
       "데이터 신뢰성": 1.8,
       "Endpoint·Ground Truth 적절성": 1.5,
       "예측성능 적절성": 1.4,
       "Calibration 적절성": 0.0,
-      "개별 예측 신뢰성": 1.1,
+      "개별 예측 신뢰성": 0.5,
       "Lifecycle·Governance": 0.4
     },
     "assessment:hasScores": {
-      "방법 신뢰성": 2.7,
+      "방법 신뢰성": 2.8,
       "데이터 신뢰성": 1.8,
       "Endpoint·Ground Truth 적절성": 1.5,
       "예측성능 적절성": 1.4,
       "Calibration 적절성": 0.0,
-      "후보 적용성": 1.4,
-      "개별 예측 신뢰성": 1.1,
-      "사람 생물학적 관련성": 2.5,
+      "후보 적용성": 0.5,
+      "개별 예측 신뢰성": 0.5,
+      "사람 생물학적 관련성": 0.6,
       "노출 관련성": 0.2,
-      "근거 일치성": 2.7,
+      "근거 일치성": 2.4,
       "Lifecycle·Governance": 0.4,
       "잔여 불확실성": "매우 높음"
     },
@@ -245,13 +250,13 @@
       },
       {
         "gate": "NAM 실행 유효성",
-        "status": "통과",
-        "rationale": "대조군과 실행상태가 유효해야 합니다.",
+        "status": "미통과",
+        "rationale": "대조군·프로토콜과 실행상태가 유효해야 합니다.",
         "effect": "무효 실행은 근거 제외"
       },
       {
         "gate": "사람 관련성",
-        "status": "통과",
+        "status": "조건부",
         "rationale": "관련 세포·대사·면역기능을 확인합니다.",
         "effect": "낮으면 R3 이상 제한"
       },
@@ -264,7 +269,7 @@
       {
         "gate": "독립 근거",
         "status": "통과",
-        "rationale": "독립 근거 흐름 4개",
+        "rationale": "독립 근거 흐름 3개",
         "effect": "R4/R5에 최소 2개 필요"
       },
       {
@@ -278,6 +283,168 @@
         "status": "미통과",
         "rationale": "R4/R5에는 독성전문가 승인이 필수입니다.",
         "effect": "미검토 시 최대 R3"
+      },
+      {
+        "gate": "defined_context",
+        "status": "PASS",
+        "rationale": "제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "usable_primary_method",
+        "status": "PASS",
+        "rationale": "무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "nam_run_validity",
+        "status": "FAIL",
+        "rationale": "NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "ai_identity",
+        "status": "PASS",
+        "rationale": "사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "endpoint_match",
+        "status": "PASS",
+        "rationale": "AI endpoint와 현재 독성질문이 일치해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "R2_screening_ceiling",
+        "status": "FAIL",
+        "rationale": "R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R1"
+      },
+      {
+        "gate": "R3_supporting_ceiling",
+        "status": "FAIL",
+        "rationale": "R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R2"
+      },
+      {
+        "gate": "R4_reduction_ceiling",
+        "status": "FAIL",
+        "rationale": "R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "R5_replacement_ceiling",
+        "status": "FAIL",
+        "rationale": "R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.",
+        "effect": "현재 정책의 역할 상한 R4"
+      },
+      {
+        "gate": "ai_applicability",
+        "status": "FAIL",
+        "rationale": "Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R1"
+      },
+      {
+        "gate": "ai_negative_characterization",
+        "status": "FAIL",
+        "rationale": "고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다.",
+        "effect": "현재 정책의 역할 상한 R2"
+      },
+      {
+        "gate": "ai_numeric_integrity",
+        "status": "PASS",
+        "rationale": "모델 퍼센트는 유한한 0–100 값이어야 하며 입력된 확률은 임상 독성 발생확률을 뜻하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "ai_no_confirmed_leakage",
+        "status": "PASS",
+        "rationale": "학습·시험 비독립 또는 누수 확인 시 보고 성능에 의한 승격을 제한합니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "ai_leakage_review",
+        "status": "UNKNOWN",
+        "rationale": "영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R2"
+      },
+      {
+        "gate": "ai_ground_truth_performance",
+        "status": "FAIL",
+        "rationale": "모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R2"
+      },
+      {
+        "gate": "ai_individual_prediction",
+        "status": "FAIL",
+        "rationale": "모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다.",
+        "effect": "현재 정책의 역할 상한 R1"
+      },
+      {
+        "gate": "ai_probability_interpretation",
+        "status": "FAIL",
+        "rationale": "모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "ai_lifecycle",
+        "status": "FAIL",
+        "rationale": "고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "unresolved_conflict",
+        "status": "PASS",
+        "rationale": "유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "determinate_result",
+        "status": "PASS",
+        "rationale": "경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "positive_signal_action",
+        "status": "PASS",
+        "rationale": "양성신호의 높은 신뢰성은 안전성 또는 시험 축소 근거가 아닙니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "version_lock",
+        "status": "PASS",
+        "rationale": "고영향 사용에는 방법·규칙 버전과 snapshot이 고정되어야 합니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "legacy_attestation_mode",
+        "status": "PASS",
+        "rationale": "호환 경로: 수동 확인값만 사용하며 원문·승인·독립성을 검증한 실행이 아닙니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "manual_provenance",
+        "status": "PASS",
+        "rationale": "호환 경로의 수동 추적성 확인이며 실제 원문 검증을 대체하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "manual_evidence_streams",
+        "status": "PASS",
+        "rationale": "호환 경로의 흐름 수는 독립성을 입증한 집단 수가 아닙니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "manual_assertion_review",
+        "status": "FAIL",
+        "rationale": "미검토 assertion은 고영향 역할에 사용할 수 없습니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "manual_expert_review",
+        "status": "FAIL",
+        "rationale": "호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R3"
       }
     ],
     "assessment:hasDataGaps": [
@@ -532,6 +699,132 @@
         "rule_id": "AI-R015",
         "effect": "기전적 해석과 후속시험 설계 제한",
         "recommendation": "Prediction explanation을 알려진 독성기전 및 orthogonal NAM endpoint와 연결하십시오."
+      },
+      {
+        "code": "POL-NAM_RUN_VALIDITY",
+        "title": "nam_run_validity",
+        "description": "NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R006",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-R2_SCREENING_CEILING",
+        "title": "R2_screening_ceiling",
+        "description": "R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R001",
+        "effect": "현재 정책의 역할 상한 R1",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-R3_SUPPORTING_CEILING",
+        "title": "R3_supporting_ceiling",
+        "description": "R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R010",
+        "effect": "현재 정책의 역할 상한 R2",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-R4_REDUCTION_CEILING",
+        "title": "R4_reduction_ceiling",
+        "description": "R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R015",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-R5_REPLACEMENT_CEILING",
+        "title": "R5_replacement_ceiling",
+        "description": "R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R015",
+        "effect": "현재 정책의 역할 상한 R4",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_APPLICABILITY",
+        "title": "ai_applicability",
+        "description": "Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R003",
+        "effect": "현재 정책의 역할 상한 R1",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_NEGATIVE_CHARACTERIZATION",
+        "title": "ai_negative_characterization",
+        "description": "고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R005",
+        "effect": "현재 정책의 역할 상한 R2",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_LEAKAGE_REVIEW",
+        "title": "ai_leakage_review",
+        "description": "영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R003",
+        "effect": "현재 정책의 역할 상한 R2",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_GROUND_TRUTH_PERFORMANCE",
+        "title": "ai_ground_truth_performance",
+        "description": "모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R005",
+        "effect": "현재 정책의 역할 상한 R2",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_INDIVIDUAL_PREDICTION",
+        "title": "ai_individual_prediction",
+        "description": "모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R003",
+        "effect": "현재 정책의 역할 상한 R1",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_PROBABILITY_INTERPRETATION",
+        "title": "ai_probability_interpretation",
+        "description": "모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R005",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_LIFECYCLE",
+        "title": "ai_lifecycle",
+        "description": "고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R014",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-MANUAL_ASSERTION_REVIEW",
+        "title": "manual_assertion_review",
+        "description": "미검토 assertion은 고영향 역할에 사용할 수 없습니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R014",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-MANUAL_EXPERT_REVIEW",
+        "title": "manual_expert_review",
+        "description": "호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R014",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
       }
     ],
     "assessment:hasRecommendations": [
@@ -562,26 +855,1437 @@
       "Drift trigger, change control, 재검증 기준 및 과거 평가 재실행 절차를 정의하십시오.",
       "예측 입력의 identity, structure/sequence normalization 및 batch/formulation 정보를 확인하십시오.",
       "Nearest-neighbor distance, leverage, domain density 또는 별도 OOD detector를 보고하십시오.",
-      "Prediction explanation을 알려진 독성기전 및 orthogonal NAM endpoint와 연결하십시오."
+      "Prediction explanation을 알려진 독성기전 및 orthogonal NAM endpoint와 연결하십시오.",
+      "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
     ]
   },
   "governance:hasAudit": {
     "assessment_id": "NORA-SAMPLE-GP-L-CT",
     "assessment_timestamp_utc": "2026-08-26T00:00:00+00:00",
-    "ontology_version": "TG-PTO-ET v0.8",
-    "rule_set_version": "ET + AI Credibility Rules v0.8",
-    "input_hash": "868be8d7fe5c09e7",
+    "ontology_version": "TG-PTO-ET v0.9 + NTR 0.9.0-draft",
+    "rule_set_version": "ET + AI Credibility + NTR Hard Gates 1.0.0",
+    "input_hash": "4b6adc33788adc40",
     "ai_domain_status": "Out-of-domain",
-    "ai_prediction_reliability": "낮음",
+    "ai_prediction_reliability": "평가 불가",
     "evidence_confidence": "낮음",
-    "toxicity_direction": "일관된 음성 신호",
+    "toxicity_direction": "음성 신호",
     "development_concern": "미정 — 음성결과만으로 낮게 분류할 수 없음",
     "assertions_reviewed": false,
     "expert_reviewed": false,
     "evidence_traceable": true,
     "version_locked": true,
     "expert_review_note": "",
-    "prototype_boundary": "초기 간독성 vertical slice; 연구 및 의사결정 지원용"
+    "prototype_boundary": "초기 간독성 vertical slice; 연구 및 의사결정 지원용",
+    "role_policy_version": "ntr-hard-gates-1.0.0",
+    "legacy_attestation_mode": true,
+    "candidate_role": 1,
+    "diagnostic_stream_count": 3,
+    "verified_independent_group_count": null,
+    "assigned_role": 1,
+    "evidence_snapshot_hash": ""
   },
-  "@graph": []
+  "@included": [
+    {
+      "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831",
+      "@type": [
+        "http://www.w3.org/2004/02/skos/core#Concept"
+      ],
+      "http://www.w3.org/2004/02/skos/core#prefLabel": [
+        {
+          "@language": "ko",
+          "@value": "초기 간독성"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-method",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#MethodVersion"
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "Small-Molecule Hepato Classifier"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#version": [
+        {
+          "@value": "v3.0"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-output-observation",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#Observation"
+      ],
+      "https://toxiguard.ai/ontology/ntr#endpoint": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#observationState": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#NotDetected"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "AI 모델 출력(실험 측정값이 아님): 음성 / 낮은 위험 예측"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-prediction",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/ai#PredictionResult"
+      ],
+      "https://toxiguard.ai/ontology/ntr#predictionMethod": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-method"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#predictionObservation": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-output-observation"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:biological-model",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#BiologicalModel"
+      ],
+      "http://www.w3.org/2000/01/rdf-schema#label": [
+        {
+          "@value": "사람 유래"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#scope": [
+        {
+          "@value": "간세포(Hepatocyte)"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:case",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#ReviewCase"
+      ],
+      "https://toxiguard.ai/ontology/ntr#dataSnapshot": [
+        {
+          "@value": "aebb29b4b9ab52ce938722700debb79df90f773b81c866e0f511080ed1059b4d"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#evaluatesProduct": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:product"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#hasConclusion": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:conclusion"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#hasContext": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#hasDataGap": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-0-93937771b85b"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-1-3e7af72a719c"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-10-e45d7141004c"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-11-336dd1889927"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-12-8bccc4f2940f"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-13-5e8b485e4e94"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-14-0c79a635f829"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-15-a3a3677fdfd8"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-16-007a78979d6a"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-17-4d1c419b148e"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-18-72fafd0c1e7a"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-19-37b6612c484a"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-2-a06abcc3d38a"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-20-077429c044f8"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-21-30598b219b57"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-22-2e6b2087bcb8"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-23-b5dfea80b26e"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-24-d113c5a8cb89"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-25-6f6859c0a7e4"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-26-dab7a4db97b0"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-27-b0c30d516ac5"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-28-d4bbddf252f2"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-29-0deaff384cf8"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-3-bf18d4009d9d"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-30-39c457e812bc"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-31-b6c626811d9b"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-32-fc235e936c52"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-33-8540283b99d3"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-34-7b7f4700e6cb"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-35-bb0186ef0dbb"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-36-085d0e4578cb"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-37-b768dd8bfde3"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-38-a6acb919c0f4"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-39-50039fb1700a"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-4-b8bca17add45"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-40-b01aefa7b38d"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-41-ae97618bb5ee"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-5-c1c69c0873ce"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-6-7650ab8eda2f"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-7-3c04ff4a09ab"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-8-11d4817808e5"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-9-0b780adbb982"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#hasQuestion": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:question"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#policyVersion": [
+        {
+          "@value": "ET + AI Credibility + NTR Hard Gates 1.0.0"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#program": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:program"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:component-active",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#ProductComponent"
+      ],
+      "http://www.w3.org/2000/01/rdf-schema#label": [
+        {
+          "@value": "Survivin siRNA"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:component-carrier",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#ProductComponent"
+      ],
+      "http://www.w3.org/2000/01/rdf-schema#label": [
+        {
+          "@value": "Chitosan–Protamine–Lecithin–TPP hybrid nanocomplex"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:conclusion",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#Conclusion"
+      ],
+      "https://toxiguard.ai/ontology/ntr#candidateRole": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#R1"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#conclusionState": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#InsufficientEvidence"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#evidenceRole": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#R1"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#policyTrace": [
+        {
+          "@type": "http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON",
+          "@value": "[{\"gate\": \"defined_context\", \"maximum_role\": 5, \"reason\": \"제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"usable_primary_method\", \"maximum_role\": 5, \"reason\": \"무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.\", \"rule_id\": \"ET-R006\", \"status\": \"PASS\"}, {\"gate\": \"nam_run_validity\", \"maximum_role\": 3, \"reason\": \"NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.\", \"rule_id\": \"ET-R006\", \"status\": \"FAIL\"}, {\"gate\": \"ai_identity\", \"maximum_role\": 5, \"reason\": \"사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"endpoint_match\", \"maximum_role\": 5, \"reason\": \"AI endpoint와 현재 독성질문이 일치해야 합니다.\", \"rule_id\": \"ET-R002\", \"status\": \"PASS\"}, {\"gate\": \"R2_screening_ceiling\", \"maximum_role\": 1, \"reason\": \"R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"FAIL\"}, {\"gate\": \"R3_supporting_ceiling\", \"maximum_role\": 2, \"reason\": \"R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.\", \"rule_id\": \"ET-R010\", \"status\": \"FAIL\"}, {\"gate\": \"R4_reduction_ceiling\", \"maximum_role\": 3, \"reason\": \"R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"R5_replacement_ceiling\", \"maximum_role\": 4, \"reason\": \"R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"ai_applicability\", \"maximum_role\": 1, \"reason\": \"Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"FAIL\"}, {\"gate\": \"ai_negative_characterization\", \"maximum_role\": 2, \"reason\": \"고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"FAIL\"}, {\"gate\": \"ai_numeric_integrity\", \"maximum_role\": 5, \"reason\": \"모델 퍼센트는 유한한 0–100 값이어야 하며 입력된 확률은 임상 독성 발생확률을 뜻하지 않습니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_no_confirmed_leakage\", \"maximum_role\": 5, \"reason\": \"학습·시험 비독립 또는 누수 확인 시 보고 성능에 의한 승격을 제한합니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_leakage_review\", \"maximum_role\": 2, \"reason\": \"영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"UNKNOWN\"}, {\"gate\": \"ai_ground_truth_performance\", \"maximum_role\": 2, \"reason\": \"모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"FAIL\"}, {\"gate\": \"ai_individual_prediction\", \"maximum_role\": 1, \"reason\": \"모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다.\", \"rule_id\": \"ET-R003\", \"status\": \"FAIL\"}, {\"gate\": \"ai_probability_interpretation\", \"maximum_role\": 3, \"reason\": \"모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다.\", \"rule_id\": \"ET-R005\", \"status\": \"FAIL\"}, {\"gate\": \"ai_lifecycle\", \"maximum_role\": 3, \"reason\": \"고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}, {\"gate\": \"unresolved_conflict\", \"maximum_role\": 5, \"reason\": \"유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"PASS\"}, {\"gate\": \"determinate_result\", \"maximum_role\": 5, \"reason\": \"경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"PASS\"}, {\"gate\": \"positive_signal_action\", \"maximum_role\": 5, \"reason\": \"양성신호의 높은 신뢰성은 안전성 또는 시험 축소 근거가 아닙니다.\", \"rule_id\": \"ET-R010\", \"status\": \"PASS\"}, {\"gate\": \"version_lock\", \"maximum_role\": 5, \"reason\": \"고영향 사용에는 방법·규칙 버전과 snapshot이 고정되어야 합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"legacy_attestation_mode\", \"maximum_role\": 5, \"reason\": \"호환 경로: 수동 확인값만 사용하며 원문·승인·독립성을 검증한 실행이 아닙니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_provenance\", \"maximum_role\": 5, \"reason\": \"호환 경로의 수동 추적성 확인이며 실제 원문 검증을 대체하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_evidence_streams\", \"maximum_role\": 5, \"reason\": \"호환 경로의 흐름 수는 독립성을 입증한 집단 수가 아닙니다.\", \"rule_id\": \"ET-R012\", \"status\": \"PASS\"}, {\"gate\": \"manual_assertion_review\", \"maximum_role\": 3, \"reason\": \"미검토 assertion은 고영향 역할에 사용할 수 없습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}, {\"gate\": \"manual_expert_review\", \"maximum_role\": 3, \"reason\": \"호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}]"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#rationale": [
+        {
+          "@value": "잠재 독성위험 또는 기전을 제안하는 수준입니다. 안전성 결론이나 동물시험 축소 근거로 사용할 수 없습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/decision#ContextOfUse"
+      ],
+      "https://toxiguard.ai/ontology/ntr#endpoint": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#intendedExposure": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:intended-exposure"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#scope": [
+        {
+          "@value": "현재 AI와 사람 기반 NAM 근거가 GP-L-CT의 초기 간독성 위험을 평가하고 후속 동물시험 범위를 줄이는 데 충분한가?"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#stage": [
+        {
+          "@value": "후보물질 선정"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#targetDecision": [
+        {
+          "@value": "동물시험 범위 축소 가능성 평가"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:experimental-exposure",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#ExposureScenario"
+      ],
+      "https://toxiguard.ai/ontology/ntr#exposureBasis": [
+        {
+          "@value": "입력된 명목 노출: 0.1–100 µg/mL; 실제 노출 상태: 측정 안 됨"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-0-93937771b85b",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "ET-G025"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "Carrier-only 대조군 누락: 전달체 자체의 독성기여를 분리할 수 없습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-1-3e7af72a719c",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "ET-G028"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "구조화 근거 미검토: AI가 추출한 Evidence Assertion을 전문가가 아직 승인하지 않았습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-10-e45d7141004c",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G006"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "시험세트 독립성 불충분: 학습·튜닝·시험 자료의 독립성과 유사체 중복 여부가 충분히 확인되지 않았습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-11-336dd1889927",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G008"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "Data leakage 평가 불충분: 전처리, feature selection, 유사체 중복 및 target-derived feature를 포함한 누수평가가 충분하지 않습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-12-8bccc4f2940f",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G009"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "중복·유사체 평가 불충분: 동일 화합물, 염, 이성질체 또는 근접 scaffold의 세트 간 중복을 배제하지 못했습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-13-5e8b485e4e94",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G012"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "Label 품질 제한: 독성 label이 전문가 합의 또는 독립검토를 거쳤다는 근거가 부족합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-14-0c79a635f829",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G014"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "Missing-label 정책 불충분: 미평가, 결측, 비보고와 실제 음성을 어떻게 구분했는지 충분히 확인되지 않았습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-15-a3a3677fdfd8",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G015"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "독성 관찰기간 미정의: 급성, 반복, 지연성 또는 누적 독성 중 어떤 시간범위를 예측하는지 불명확합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-16-007a78979d6a",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G016"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "중증도 기준 미정의: 경미한 변화와 adverse 또는 임상적으로 중대한 독성을 구분하는 기준이 없습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-17-4d1c419b148e",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G018"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "음성예측 성능 불충분: 현재 음성예측을 해석하는 데 필요한 false-negative rate 또는 NPV가 부족합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-18-72fafd0c1e7a",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G021"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "성능 신뢰구간 미보고: Point estimate만으로는 모델성능의 통계적 불확실성을 판단할 수 없습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-19-37b6612c484a",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G022"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "Decision threshold 미보고: 양성·음성을 구분한 threshold와 선택근거가 확인되지 않았습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-2-a06abcc3d38a",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "ET-G005"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "False-negative 성능 미상: 음성예측을 고영향 의사결정에 사용하려면 false-negative 특성이 필요합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-20-077429c044f8",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G023"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "외부검증 집단 대표성 불충분: 외부검증 자료가 현재 modality, endpoint, 노출범위 또는 intended population을 대표하는지 불명확합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-21-30598b219b57",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G026"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "출력확률의 의미 불명확: 화면에 표시된 퍼센트가 calibrated probability인지 원시 score 또는 ensemble agreement인지 불명확합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-22-2e6b2087bcb8",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G027"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "Calibration 불충분: 모델 output과 실제 발생률의 일치가 검증되지 않았습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-23-b5dfea80b26e",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G028"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "재현성 메타데이터 불완전: Code commit, software environment 또는 training-data hash 중 하나 이상이 없습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-24-d113c5a8cb89",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G029"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "Lifecycle·Drift 관리 불충분: 모델 성능저하, data/concept drift, threshold 변경 및 재검증을 관리하는 절차가 충분하지 않습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-25-6f6859c0a7e4",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G030"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "개별 예측 입력 품질 미검증: 구조, 염형, 이성질체, 서열, 제형 또는 입력 feature가 현재 후보를 정확히 표현하는지 확인되지 않았습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-26-dab7a4db97b0",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G031"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "OOD 탐지 근거 부족: 개별 후보가 학습분포 밖에 있는지 탐지하는 정량적 근거가 부족합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-27-b0c30d516ac5",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G032"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "생물학적 설명가능성 제한: 모델이 강조한 feature가 알려진 독성기전, 제품 특성 및 관찰 가능한 endpoint와 충분히 연결되지 않았습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-28-d4bbddf252f2",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-NAM_RUN_VALIDITY"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "nam_run_validity: NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-29-0deaff384cf8",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-R2_SCREENING_CEILING"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "R2_screening_ceiling: R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-3-bf18d4009d9d",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "ET-G006"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "AI 적용범위 밖: 현재 후보의 modality 또는 특성이 모델 학습·검증범위에 포함되지 않습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-30-39c457e812bc",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-R3_SUPPORTING_CEILING"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "R3_supporting_ceiling: R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-31-b6c626811d9b",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-R4_REDUCTION_CEILING"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "R4_reduction_ceiling: R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-32-fc235e936c52",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-R5_REPLACEMENT_CEILING"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "R5_replacement_ceiling: R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-33-8540283b99d3",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-AI_APPLICABILITY"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "ai_applicability: Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-34-7b7f4700e6cb",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-AI_NEGATIVE_CHARACTERIZATION"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "ai_negative_characterization: 고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-35-bb0186ef0dbb",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-AI_LEAKAGE_REVIEW"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "ai_leakage_review: 영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-36-085d0e4578cb",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-AI_GROUND_TRUTH_PERFORMANCE"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "ai_ground_truth_performance: 모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-37-b768dd8bfde3",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-AI_INDIVIDUAL_PREDICTION"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "ai_individual_prediction: 모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-38-a6acb919c0f4",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-AI_PROBABILITY_INTERPRETATION"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "ai_probability_interpretation: 모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-39-50039fb1700a",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-AI_LIFECYCLE"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "ai_lifecycle: 고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-4-b8bca17add45",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "ET-G016"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "면역·Kupffer cell 반응 미평가: 나노입자 또는 올리고뉴클레오타이드에서는 간 면역반응의 불확실성이 큽니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-40-b01aefa7b38d",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-MANUAL_ASSERTION_REVIEW"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "manual_assertion_review: 미검토 assertion은 고영향 역할에 사용할 수 없습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-41-ae97618bb5ee",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "POL-MANUAL_EXPERT_REVIEW"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "manual_expert_review: 호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-5-c1c69c0873ce",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "ET-G018"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "사람 예상노출 정보 부족: Cmax 또는 AUC가 없어 시험노출과 사람노출을 직접 비교할 수 없습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-6-7650ab8eda2f",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "ET-G019"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "실제 Free/세포내 노출 미측정: 명목 농도만으로는 세포 또는 표적조직의 실제 노출을 확인할 수 없습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-7-3c04ff4a09ab",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "ET-G020"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "QIVIVE/PBPK 연결 없음: NAM 결과가 계획된 사람노출로 정량 번역되지 않았습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-8-11d4817808e5",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "ET-G021"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "단회·반복노출 불일치: 계획된 반복 또는 지속 노출을 급성 단회시험만으로 지원하고 있습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-9-0b780adbb982",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
+      ],
+      "https://toxiguard.ai/ontology/ntr#gapAbout": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "AI-G003"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "Class balance 미확인: 독성 양성 비율과 class imbalance가 보고되지 않았습니다."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:intended-exposure",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#ExposureScenario"
+      ],
+      "https://toxiguard.ai/ontology/ntr#duration": [
+        {
+          "@value": "4주"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#exposureBasis": [
+        {
+          "@value": "계획 용량: 0.1–1.0 mg/kg"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#route": [
+        {
+          "@value": "정맥투여"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#schedule": [
+        {
+          "@value": "주 1회"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-method",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#MethodVersion"
+      ],
+      "http://www.w3.org/2000/01/rdf-schema#label": [
+        {
+          "@value": "2D 세포시험"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-overall-observation",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#Observation"
+      ],
+      "https://toxiguard.ai/ontology/ntr#endpoint": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#observationState": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#NotDetected"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "NAM 카드 총괄 판정: 음성; 입력된 시험 endpoint: Cell viability / ATP. 개별 endpoint의 실측값을 생성하지 않음."
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-protocol",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#ProtocolVersion"
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-study",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#StudyRun"
+      ],
+      "https://toxiguard.ai/ontology/ntr#biologicalModel": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:biological-model"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#hasObservation": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-overall-observation"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#method": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-method"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#protocol": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-protocol"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#qcRationale": [
+        {
+          "@value": "입력 카드: 양성대조군=유효; 음성대조군=유효; 프로토콜=부분적; 실행 결과=음성"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#studyExposure": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:experimental-exposure"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#testArticle": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:test-article"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#validityStatus": [
+        {
+          "@value": "unknown"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:product",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/product#Nanomedicine",
+        "https://toxiguard.ai/ontology/earlytox/product#siRNAProduct",
+        "https://toxiguard.ai/ontology/ntr#ProductVersion"
+      ],
+      "https://toxiguard.ai/ontology/ntr#hasComponent": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:component-active"
+        },
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:component-carrier"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "GP-L-CT"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:program",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/core#DevelopmentProgram"
+      ],
+      "http://www.w3.org/2000/01/rdf-schema#label": [
+        {
+          "@value": "GP-L-CT NTR"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#identifier": [
+        {
+          "@value": "PRJ-GPLCT-EARLYTOX"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:question",
+      "@type": [
+        "https://toxiguard.ai/ontology/earlytox/decision#QuestionOfInterest"
+      ],
+      "https://toxiguard.ai/ontology/ntr#endpoint": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#statement": [
+        {
+          "@value": "현재 AI와 사람 기반 NAM 근거가 GP-L-CT의 초기 간독성 위험을 평가하고 후속 동물시험 범위를 줄이는 데 충분한가?"
+        }
+      ]
+    },
+    {
+      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:test-article",
+      "@type": [
+        "https://toxiguard.ai/ontology/ntr#TestArticle"
+      ],
+      "https://toxiguard.ai/ontology/ntr#instanceOfProduct": [
+        {
+          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:product"
+        }
+      ]
+    }
+  ]
 }

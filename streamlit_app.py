@@ -3,6 +3,8 @@ from __future__ import annotations
 import html
 import json
 import os
+import uuid
+from dataclasses import fields, replace
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +25,9 @@ from nora.assertions import (
 )
 from nora.cases import CASE_BUILDERS, load_case
 from nora.consulting_cases import CONSULTING_CASES, load_consulting_assessment
-from nora.engine import ROLE_DEFINITIONS, evaluate
+from nora.assessment_service import assess_project, project_snapshot, record_expert_review
+from nora.assurance_demo import build_demo_project
+from nora.preclinical_visuals import render_current_domain, render_preclinical_explorer, render_visual_result
 from nora.guideline_references import (
     load_guideline_references,
     references_for_context,
@@ -86,6 +90,7 @@ AI_RULE_CATALOG_PATH = APP_ROOT / "data" / "ai_credibility_rule_catalog.json"
 FLAGSHIP_REFERENCE_PATH = APP_ROOT / "data" / "flagship_reference_registry.json"
 ONTOLOGY_CORE_PATH = APP_ROOT / "ontology" / "tg_pto_et_core.ttl"
 ONTOLOGY_SHAPES_PATH = APP_ROOT / "ontology" / "tg_pto_et_shapes.ttl"
+NTR_ONTOLOGY_PATH = APP_ROOT / "ontology" / "ntr"
 
 st.set_page_config(
     page_title=__app_name__,
@@ -250,12 +255,19 @@ def set_project(value: ProjectBundle, page: str = "overview") -> None:
 
 
 def result():
-    return st.session_state.get("assessment_result")
+    current = st.session_state.get("assessment_result")
+    if current and current.audit.get("snapshot_hash"):
+        try:
+            if current.audit["snapshot_hash"] != project_snapshot(project()):
+                return None
+        except (ValueError, TypeError):
+            return None
+    return current
 
 
 def invalidate_result() -> None:
     st.session_state.assessment_result = None
-    project().last_result = None
+    project().archive_last_result()
 
 
 def add_event(action: str, detail: str) -> None:
@@ -299,15 +311,16 @@ def _status_counts() -> dict[str, int]:
 
 
 def header() -> None:
-    left, right = st.columns([8.25, 1.75], gap="medium")
+    left, right = st.columns([7, 3], gap="medium")
     with left:
         render_brand_header(
-            subtitle=T("header_description"),
+            subtitle=L("전임상 근거 검토", "Nonclinical evidence review"),
             version=__version__,
             ontology_version=__ontology_version__,
             rule_version=__rule_set_version__,
             eyebrow=__app_full_name__,
             project_name=project().project_name,
+            compact=True,
         )
     with right:
         st.markdown(
@@ -325,7 +338,7 @@ def header() -> None:
         )
     st.markdown(
         f'<div class="nora-trust-line"><strong>{safe_html(T("tagline"))}</strong>'
-        f'<span>{safe_html(T("header_principle"))}</span></div>',
+        '</div>',
         unsafe_allow_html=True,
     )
 
@@ -487,6 +500,10 @@ def sidebar() -> str:
         )
 
         with st.expander(T("golden_case"), expanded=False):
+            if st.button(L("온톨로지 연동 가상 R4 사례", "Synthetic source-linked R4 example"), key=f"strict_demo_{p.project_id}", use_container_width=True):
+                set_project(build_demo_project(), "results")
+                st.rerun()
+            st.caption(L("모든 자료와 검토자가 가상인 소프트웨어 검증 사례입니다.", "Software validation example with entirely fictional evidence and reviewers."))
             demo = st.selectbox(
                 T("synthetic_case"),
                 list(CASE_BUILDERS),
@@ -749,54 +766,51 @@ def page_consulting_studio() -> None:
 
 def page_project_overview() -> None:
     p = project()
-    render_page_header(
-        L("01 · 프로젝트 개요", "01 · Project overview"),
-        T("project_overview"),
-        T("overview_text"),
-    )
-    render_guideline_library()
 
     cou = p.assessment_input.context_of_use
     product = p.assessment_input.product
     current = result()
+    render_preclinical_explorer(p.assessment_input, current, language())
+    render_guideline_library()
     next_title, next_description, next_page = _next_action_state()
     render_next_action(next_title, next_description, T("next_best_action"))
     if st.button(L("권장 작업으로 이동", "Go to Recommended Workspace"), type="primary", key=f"next_action_{p.project_id}"):
         queue_navigation(next_page)
         st.rerun()
 
-    left, right = st.columns([1.18, 0.82], gap="large")
-    with left:
-        qoi = cou.question_of_interest or T("qoi_missing")
-        st.markdown(
-            f"""
-<div class="nora-decision-card">
-  <div class="nora-card-label">{safe_html(T('current_question'))}</div>
-  <h3>{safe_html(qoi)}</h3>
-  <div class="nora-tag-row">
-    <span class="nora-tag">{safe_html(T('assessment_objective'))} · {safe_html(fmt(cou.objective))}</span>
-    <span class="nora-tag">{safe_html(T('development_stage'))} · {safe_html(fmt(cou.development_stage))}</span>
-    <span class="nora-tag">Endpoint · {safe_html(fmt(cou.target_endpoint))}</span>
-    <span class="nora-tag">{safe_html(T('intended_role'))} · {safe_html(fmt(cou.intended_evidence_role))}</span>
-  </div>
-</div>
-<div class="nora-context-grid">
-  <div class="nora-context-card"><span>{safe_html(T('candidate'))}</span><strong>{safe_html(product.product_name or T('not_entered'))}</strong><small>{safe_html(fmt(product.modality))}</small></div>
-  <div class="nora-context-card"><span>{safe_html(T('target_mechanism'))}</span><strong>{safe_html(product.target_mechanism or T('not_entered'))}</strong><small>{safe_html(fmt(cou.target_endpoint))}</small></div>
-  <div class="nora-context-card"><span>{safe_html(T('carrier_formulation'))}</span><strong>{safe_html(product.carrier_formulation or T('not_entered'))}</strong><small>{safe_html(fmt(product.route))}</small></div>
-  <div class="nora-context-card"><span>{safe_html(T('route_exposure'))}</span><strong>{safe_html(fmt(product.route))}</strong><small>{safe_html(fmt(product.exposure_pattern))}</small></div>
-</div>
-""",
-            unsafe_allow_html=True,
-        )
+    with st.expander(L("개발 질문·제품·역할 상세", "Question, product and role details"), expanded=False):
+        left, right = st.columns([1.18, 0.82], gap="large")
+        with left:
+            qoi = cou.question_of_interest or T("qoi_missing")
+            st.markdown(
+                f"""
+    <div class="nora-decision-card">
+      <div class="nora-card-label">{safe_html(T('current_question'))}</div>
+      <h3>{safe_html(qoi)}</h3>
+      <div class="nora-tag-row">
+        <span class="nora-tag">{safe_html(T('assessment_objective'))} · {safe_html(fmt(cou.objective))}</span>
+        <span class="nora-tag">{safe_html(T('development_stage'))} · {safe_html(fmt(cou.development_stage))}</span>
+        <span class="nora-tag">Endpoint · {safe_html(fmt(cou.target_endpoint))}</span>
+        <span class="nora-tag">{safe_html(T('intended_role'))} · {safe_html(fmt(cou.intended_evidence_role))}</span>
+      </div>
+    </div>
+    <div class="nora-context-grid">
+      <div class="nora-context-card"><span>{safe_html(T('candidate'))}</span><strong>{safe_html(product.product_name or T('not_entered'))}</strong><small>{safe_html(fmt(product.modality))}</small></div>
+      <div class="nora-context-card"><span>{safe_html(T('target_mechanism'))}</span><strong>{safe_html(product.target_mechanism or T('not_entered'))}</strong><small>{safe_html(fmt(cou.target_endpoint))}</small></div>
+      <div class="nora-context-card"><span>{safe_html(T('carrier_formulation'))}</span><strong>{safe_html(product.carrier_formulation or T('not_entered'))}</strong><small>{safe_html(fmt(product.route))}</small></div>
+      <div class="nora-context-card"><span>{safe_html(T('route_exposure'))}</span><strong>{safe_html(fmt(product.route))}</strong><small>{safe_html(fmt(product.exposure_pattern))}</small></div>
+    </div>
+    """,
+                unsafe_allow_html=True,
+            )
 
-    with right:
-        role_rows = [role_definition(role, language()) for role in range(6)]
-        render_role_ladder(
-            role_rows,
-            current_role=current.evidence_role if current else None,
-            heading=T("judgments_made"),
-        )
+        with right:
+            role_rows = [role_definition(role, language()) for role in range(6)]
+            render_role_ladder(
+                role_rows,
+                current_role=current.evidence_role if current else None,
+                heading=T("judgments_made"),
+            )
 
     render_section_band(
         T("quick_start"),
@@ -1028,6 +1042,7 @@ def page_assertion_review() -> None:
                 "Application is blocked because reviewed claims have unclassified, external, or unresolved sources. Inspect the document workspace."))
             st.json(source_blockers)
 
+    _manual_assertion_form(p)
     if not p.assertions:
         st.info(T("no_assertions"))
         return
@@ -1136,10 +1151,17 @@ def page_assertion_review() -> None:
         },
     )
 
+    assertion_reviewer = st.text_input(
+        L("주장 검토자 이름", "Assertion reviewer name"), value=p.owner,
+        key=f"assertion_reviewer_{p.project_id}",
+    )
     b1, b2 = st.columns([1, 1])
     if b1.button(T("save_edits"), type="primary", use_container_width=True, key=f"save_assert_{p.project_id}_{lang}"):
         internal_rows = [internalize_assertion_row(row, lang) for row in edited.to_dict("records")]
-        updated_subset = assertions_from_table_rows(internal_rows, p.assertions)
+        if any(row.get("검토 상태") in {"승인", "수정"} for row in internal_rows) and not assertion_reviewer.strip():
+            st.error(L("승인·수정 근거에는 검토자 이름이 필요합니다.", "A reviewer name is required for approved/corrected claims."))
+            return
+        updated_subset = assertions_from_table_rows(internal_rows, p.assertions, reviewer=assertion_reviewer)
         updated_by_id = {item.assertion_id: item for item in updated_subset}
         p.assertions = [updated_by_id.get(item.assertion_id, item) for item in p.assertions]
         add_event("Assertion 검토 저장", f"필터 결과 {len(updated_subset)}개")
@@ -1653,15 +1675,18 @@ def page_assessment_input() -> None:
         T("structured_input"),
         T("structured_input_caption"),
     )
+    render_current_domain(project().assessment_input, language())
     render_context_references()
     updated = _assessment_form()
     if updated:
+        updated.review_metadata = project().assessment_input.review_metadata
         project().assessment_input = updated
         project().touch()
         add_event("구조화 평가 입력 저장", updated.product.product_name or "후보 미입력")
         invalidate_result()
         st.success(T("assessment_saved"))
         st.rerun()
+    _review_metadata_form(project())
 
 
 def _score_card(label: str, value: Any) -> None:
@@ -1681,8 +1706,9 @@ def _score_card(label: str, value: Any) -> None:
 
 def _run_assessment() -> None:
     p = project()
-    assessed = evaluate(p.assessment_input)
+    assessed = assess_project(p)
     st.session_state.assessment_result = assessed
+    p.archive_last_result()
     p.last_result = assessed.to_dict()
     add_event("NTR 평가 실행", f"{assessed.evidence_role_code} - {assessed.evidence_role_name}")
 
@@ -1697,6 +1723,21 @@ def page_results() -> None:
     )
     render_context_references()
 
+    with st.expander(L("현재 근거와 사용범위의 전문가 검토", "Expert review of current evidence and scope"), expanded=False):
+        st.caption(L("현재 제품·질문·근거에 대한 검토를 기록합니다. 자료가 바뀌면 다시 검토해야 합니다.",
+                     "Record review of the current product, question and evidence. Changes require a new review."))
+        with st.form(f"expert_review_{p.project_id}"):
+            reviewer = st.text_input(L("전문가 검토자", "Expert reviewer"), value=p.assessment_input.review_metadata.expert_reviewer)
+            scope = st.text_area(L("검토한 endpoint와 사용범위", "Reviewed endpoint and scope"), value=p.assessment_input.review_metadata.expert_review_scope)
+            if st.form_submit_button(L("현재 자료에 대한 검토 기록", "Record review of current evidence")):
+                try:
+                    record_expert_review(p, reviewer, scope)
+                except ValueError as exc:
+                    st.error(str(exc))
+                else:
+                    invalidate_result()
+                    st.success(L("검토기록을 저장했습니다. 평가를 실행하면 반영됩니다.", "Review recorded. Run the assessment to apply it."))
+
     if st.button(T("run_assessment"), type="primary", use_container_width=True, key=f"run_assessment_{p.project_id}"):
         _run_assessment()
         st.rerun()
@@ -1708,116 +1749,136 @@ def page_results() -> None:
 
     localized = localize_result(assessed, p.assessment_input, lang)
     tone = role_tone(assessed.evidence_role)
-    left, right = st.columns([1.18, 0.82], gap="large")
-    with left:
+    render_visual_result(p.assessment_input, assessed, lang)
+
+    with st.expander(L("상세 수치·과학적 해석·권고", "Detailed metrics, interpretation and recommendations"), expanded=False):
+        left, right = st.columns([1.18, 0.82], gap="large")
+        with left:
+            st.markdown(
+                f"""
+    <div class="nora-result-card {tone['class']}">
+      <div class="nora-result-label">{safe_html(T('current_role'))}</div>
+      <div class="nora-result-code">{safe_html(localized['evidence_role_code'])}</div>
+      <div class="nora-result-name">{safe_html(localized['evidence_role_name'])}</div>
+      <div class="nora-result-desc">{safe_html(localized['evidence_role_description'])}</div>
+    </div>
+    """,
+                unsafe_allow_html=True,
+            )
+        with right:
+            status_class = "low" if assessed.evidence_role <= 2 else "mid" if assessed.evidence_role == 3 else "high"
+            st.markdown(
+                f"""
+    <div class="nora-recommendation-card">
+      <h3>{safe_html(T('animal_recommendation'))}</h3>
+      <div class="nora-advisory-status {status_class}">{safe_html(localized['animal_use_status'])}</div>
+      <p>{safe_html(localized['animal_use_description'])}</p>
+      <div class="nora-mini-metrics">
+        <div class="nora-mini-metric"><span>{safe_html(T('model_risk'))}</span><strong>{safe_html(localized['model_risk'])}</strong></div>
+        <div class="nora-mini-metric"><span>{safe_html(T('residual_uncertainty'))}</span><strong>{safe_html(localized['residual_uncertainty'])}</strong></div>
+        <div class="nora-mini-metric"><span>{safe_html(T('independent_streams'))}</span><strong>{safe_html(localized['evidence_stream_count'])}</strong></div>
+      </div>
+    </div>
+    """,
+                unsafe_allow_html=True,
+            )
+
         st.markdown(
-            f"""
-<div class="nora-result-card {tone['class']}">
-  <div class="nora-result-label">{safe_html(T('current_role'))}</div>
-  <div class="nora-result-code">{safe_html(localized['evidence_role_code'])}</div>
-  <div class="nora-result-name">{safe_html(localized['evidence_role_name'])}</div>
-  <div class="nora-result-desc">{safe_html(localized['evidence_role_description'])}</div>
-</div>
-""",
+            f'<div class="nora-compact-note"><strong>{safe_html(L("해석 원칙", "Interpretation principle"))}</strong><br>'
+            f'{safe_html(L("Evidence Role은 근거의 사용 가능 범위이며 제품 안전성 등급이 아닙니다. 양성 독성신호가 신뢰할 수 있을수록 Evidence Role이 높을 수도 있습니다.", "Evidence Role describes the usable scope of evidence, not product safety. A credible positive toxicity signal may still have a high Evidence Role."))}</div>',
             unsafe_allow_html=True,
         )
-    with right:
-        status_class = "low" if assessed.evidence_role <= 2 else "mid" if assessed.evidence_role == 3 else "high"
-        st.markdown(
-            f"""
-<div class="nora-recommendation-card">
-  <h3>{safe_html(T('animal_recommendation'))}</h3>
-  <div class="nora-advisory-status {status_class}">{safe_html(localized['animal_use_status'])}</div>
-  <p>{safe_html(localized['animal_use_description'])}</p>
-  <div class="nora-mini-metrics">
-    <div class="nora-mini-metric"><span>{safe_html(T('model_risk'))}</span><strong>{safe_html(localized['model_risk'])}</strong></div>
-    <div class="nora-mini-metric"><span>{safe_html(T('residual_uncertainty'))}</span><strong>{safe_html(localized['residual_uncertainty'])}</strong></div>
-    <div class="nora-mini-metric"><span>{safe_html(T('independent_streams'))}</span><strong>{safe_html(localized['evidence_stream_count'])}</strong></div>
-  </div>
-</div>
-""",
-            unsafe_allow_html=True,
+
+        render_kpi_strip(
+            [
+                {
+                    "label": L("근거 신뢰도", "Evidence Confidence"),
+                    "value": localized["evidence_confidence"],
+                    "sub": L("근거 전체의 품질·적용성", "Overall evidence quality and applicability"),
+                    "accent": "accent-teal",
+                },
+                {
+                    "label": L("개별 AI 예측 신뢰성", "Prediction Reliability"),
+                    "value": localized["prediction_reliability"],
+                    "sub": L("현재 후보에 대한 예측 수준", "Reliability for this candidate"),
+                    "accent": "accent-blue",
+                },
+                {
+                    "label": L("독성 신호 방향", "Toxicity Direction"),
+                    "value": localized["toxicity_direction"],
+                    "sub": L("음성·양성·상충·미정", "Negative, positive, conflicting, or unknown"),
+                    "accent": "accent-amber" if assessed.toxicity_direction in {"일관된 양성 신호", "양성 신호", "상충 신호"} else "accent-blue",
+                },
+                {
+                    "label": L("개발 우려", "Development Concern"),
+                    "value": localized["development_concern"],
+                    "sub": L("근거가 보여주는 개발위험", "Development risk indicated by the evidence"),
+                    "accent": "accent-amber",
+                },
+            ],
+            role=assessed.evidence_role,
         )
 
-    st.markdown(
-        f'<div class="nora-compact-note"><strong>{safe_html(L("해석 원칙", "Interpretation principle"))}</strong><br>'
-        f'{safe_html(L("Evidence Role은 근거의 사용 가능 범위이며 제품 안전성 등급이 아닙니다. 양성 독성신호가 신뢰할 수 있을수록 Evidence Role이 높을 수도 있습니다.", "Evidence Role describes the usable scope of evidence, not product safety. A credible positive toxicity signal may still have a high Evidence Role."))}</div>',
-        unsafe_allow_html=True,
-    )
+        if p.assessment_input.ai_model.use_ai:
+            render_section_band(
+                L("AI 독성 신뢰성 프로파일", "AI Toxicity Credibility Profile"),
+                L(
+                    "평균 성능과 개별 후보 예측을 분리합니다. 낮은 p-value나 높은 accuracy만으로는 높은 신뢰성을 부여하지 않습니다.",
+                    "Separate model-level performance from candidate-level prediction reliability. A low p-value or high accuracy alone does not establish high credibility.",
+                ),
+                L("6개 AI 전용 축", "6 AI-specific dimensions"),
+            )
+            ai_columns = st.columns(3)
+            for index, (label, value) in enumerate(localized["ai_credibility_profile"].items()):
+                with ai_columns[index % 3]:
+                    _score_card(label, value)
+            st.markdown(
+                f'<div class="nora-compact-note"><strong>{safe_html(L("AI 검증 경계", "AI assurance boundary"))}</strong><br>'
+                f'{safe_html(L("Data leakage, 부적절한 ground truth, out-of-domain, 미보정 확률 또는 높은 prediction uncertainty는 다른 평균점수로 상쇄되지 않습니다.", "Data leakage, inadequate ground truth, out-of-domain use, uncalibrated probabilities, or high prediction uncertainty cannot be offset by other average scores."))}</div>',
+                unsafe_allow_html=True,
+            )
 
-    render_kpi_strip(
-        [
-            {
-                "label": L("근거 신뢰도", "Evidence Confidence"),
-                "value": localized["evidence_confidence"],
-                "sub": L("근거 전체의 품질·적용성", "Overall evidence quality and applicability"),
-                "accent": "accent-teal",
-            },
-            {
-                "label": L("개별 AI 예측 신뢰성", "Prediction Reliability"),
-                "value": localized["prediction_reliability"],
-                "sub": L("현재 후보에 대한 예측 수준", "Reliability for this candidate"),
-                "accent": "accent-blue",
-            },
-            {
-                "label": L("독성 신호 방향", "Toxicity Direction"),
-                "value": localized["toxicity_direction"],
-                "sub": L("음성·양성·상충·미정", "Negative, positive, conflicting, or unknown"),
-                "accent": "accent-amber" if assessed.toxicity_direction in {"일관된 양성 신호", "양성 신호", "상충 신호"} else "accent-blue",
-            },
-            {
-                "label": L("개발 우려", "Development Concern"),
-                "value": localized["development_concern"],
-                "sub": L("근거가 보여주는 개발위험", "Development risk indicated by the evidence"),
-                "accent": "accent-amber",
-            },
-        ],
-        role=assessed.evidence_role,
-    )
-
-    if p.assessment_input.ai_model.use_ai:
         render_section_band(
-            L("AI 독성 신뢰성 프로파일", "AI Toxicity Credibility Profile"),
-            L(
-                "평균 성능과 개별 후보 예측을 분리합니다. 낮은 p-value나 높은 accuracy만으로는 높은 신뢰성을 부여하지 않습니다.",
-                "Separate model-level performance from candidate-level prediction reliability. A low p-value or high accuracy alone does not establish high credibility.",
-            ),
-            L("6개 AI 전용 축", "6 AI-specific dimensions"),
+            T("assessment_dimensions"),
+            L("각 축을 따로 읽고, 평균점수보다 Hard Gate와 잔여 불확실성을 우선 확인하십시오.", "Read each dimension separately; Hard Gates and residual uncertainty take priority over averages."),
+            "0–4",
         )
-        ai_columns = st.columns(3)
-        for index, (label, value) in enumerate(localized["ai_credibility_profile"].items()):
-            with ai_columns[index % 3]:
+        ai_profile_labels = set(localized["ai_credibility_profile"].keys())
+        score_items = [(label, value) for label, value in localized["scores"].items() if label not in ai_profile_labels]
+        columns = st.columns(3)
+        for index, (label, value) in enumerate(score_items):
+            with columns[index % 3]:
                 _score_card(label, value)
-        st.markdown(
-            f'<div class="nora-compact-note"><strong>{safe_html(L("AI 검증 경계", "AI assurance boundary"))}</strong><br>'
-            f'{safe_html(L("Data leakage, 부적절한 ground truth, out-of-domain, 미보정 확률 또는 높은 prediction uncertainty는 다른 평균점수로 상쇄되지 않습니다.", "Data leakage, inadequate ground truth, out-of-domain use, uncalibrated probabilities, or high prediction uncertainty cannot be offset by other average scores."))}</div>',
-            unsafe_allow_html=True,
+
+        render_section_band(
+            T("explainable_advisory"),
+            L("자동점수를 문장으로 다시 확인하여 무엇이 관찰됐고 왜 중요한지 구분합니다.", "Translate the rule output back into evidence statements so the observed facts and their implications remain distinct."),
+            L("4단 자문", "4-part advisory"),
         )
+        advisory_cards = [
+            render_advisory_card(T("observation"), T("observation"), L("입력자료에서 직접 확인된 내용", "Directly supported by the entered evidence"), localized["observations"]),
+            render_advisory_card(T("interpretation"), T("interpretation"), L("근거가 의미하는 범위와 한계", "What the evidence supports—and what it does not"), localized["interpretations"]),
+            render_advisory_card(T("development_relevance"), T("development_relevance"), L("현재 개발결정에 미치는 영향", "Impact on the current development decision"), localized["development_relevance"]),
+            render_advisory_card(T("recommendations"), T("recommendations"), L("가장 방어 가능한 다음 단계", "Most defensible next steps"), localized["recommendations"]),
+        ]
+        st.markdown(f'<div class="nora-advisory-grid">{"".join(advisory_cards)}</div>', unsafe_allow_html=True)
 
-    render_section_band(
-        T("assessment_dimensions"),
-        L("각 축을 따로 읽고, 평균점수보다 Hard Gate와 잔여 불확실성을 우선 확인하십시오.", "Read each dimension separately; Hard Gates and residual uncertainty take priority over averages."),
-        "0–4",
-    )
-    ai_profile_labels = set(localized["ai_credibility_profile"].keys())
-    score_items = [(label, value) for label, value in localized["scores"].items() if label not in ai_profile_labels]
-    columns = st.columns(3)
-    for index, (label, value) in enumerate(score_items):
-        with columns[index % 3]:
-            _score_card(label, value)
-
-    render_section_band(
-        T("explainable_advisory"),
-        L("자동점수를 문장으로 다시 확인하여 무엇이 관찰됐고 왜 중요한지 구분합니다.", "Translate the rule output back into evidence statements so the observed facts and their implications remain distinct."),
-        L("4단 자문", "4-part advisory"),
-    )
-    advisory_cards = [
-        render_advisory_card(T("observation"), T("observation"), L("입력자료에서 직접 확인된 내용", "Directly supported by the entered evidence"), localized["observations"]),
-        render_advisory_card(T("interpretation"), T("interpretation"), L("근거가 의미하는 범위와 한계", "What the evidence supports—and what it does not"), localized["interpretations"]),
-        render_advisory_card(T("development_relevance"), T("development_relevance"), L("현재 개발결정에 미치는 영향", "Impact on the current development decision"), localized["development_relevance"]),
-        render_advisory_card(T("recommendations"), T("recommendations"), L("가장 방어 가능한 다음 단계", "Most defensible next steps"), localized["recommendations"]),
-    ]
-    st.markdown(f'<div class="nora-advisory-grid">{"".join(advisory_cards)}</div>', unsafe_allow_html=True)
+    with st.expander(L("온톨로지 검증과 역할 판정 근거", "Ontology validation and role decision trace"), expanded=assessed.evidence_role == 0):
+        validation = assessed.ontology_validation
+        if validation.get("conforms"):
+            st.success(L("근거 연결과 검토 구조 검증 통과", "Evidence linkage and review structure checks passed"))
+        else:
+            st.warning(L("필수 연결·검토 정보가 부족합니다. 아래 항목을 보완하십시오.", "Complete the required links and review metadata listed below."))
+        st.caption(L(f"자료상한 R{assessed.candidate_role} · 최종 {assessed.evidence_role_code} · {assessed.conclusion_state}",
+                     f"Evidence ceiling R{assessed.candidate_role} · Assigned {assessed.evidence_role_code} · {assessed.conclusion_state}"))
+        if validation.get("issues"):
+            st.dataframe(pd.DataFrame(validation["issues"]), hide_index=True, use_container_width=True)
+        if assessed.rule_trace:
+            st.dataframe(pd.DataFrame(assessed.rule_trace), hide_index=True, use_container_width=True)
+        missing = assessed.audit.get("missing_source_fields", [])
+        if missing:
+            st.caption(L("R4/R5 판단에 원문 연결이 필요한 입력", "Inputs requiring source support for R4/R5"))
+            st.write(", ".join(missing))
 
     tabs = st.tabs(["Hard Gates", T("data_gap"), T("evidence_ledger"), T("audit_trail")])
     with tabs[0]:
@@ -1874,8 +1935,8 @@ def page_results() -> None:
 
     accepted = [item for item in p.assertions if item.review_status in {"승인", "수정"}]
     markdown = build_markdown_report(p.assessment_input, assessed, accepted, p.documents, p.project_name, language=lang)
-    jsonld = build_jsonld(p.assessment_input, assessed, accepted, p.documents, p.project_id, p.project_name)
-    turtle = build_turtle(p.assessment_input, assessed, accepted, p.documents, p.project_id, p.project_name)
+    jsonld = build_jsonld(p.assessment_input, assessed, p.assertions, p.documents, p.project_id, p.project_name)
+    turtle = build_turtle(p.assessment_input, assessed, p.assertions, p.documents, p.project_id, p.project_name)
     try:
         pdf = build_pdf_report(p.assessment_input, assessed, accepted, p.documents, p.project_name, language=lang)
         pdf_error = None
@@ -1890,6 +1951,8 @@ def page_results() -> None:
         d1.download_button(T("advisory_md"), markdown.encode("utf-8"), file_name=f"{p.project_name}_NTR_Report_{language_suffix}.md", mime="text/markdown", use_container_width=True)
         d2.download_button("Ontology JSON-LD", json.dumps(jsonld, ensure_ascii=False, indent=2).encode("utf-8"), file_name=f"{p.project_name}_NTR.jsonld", mime="application/ld+json", use_container_width=True)
         d3.download_button("Ontology Turtle", turtle.encode("utf-8"), file_name=f"{p.project_name}_NTR.ttl", mime="text/turtle", use_container_width=True)
+        st.download_button("SHACL Validation JSON", json.dumps(assessed.ontology_validation, ensure_ascii=False, indent=2).encode("utf-8"),
+                           file_name=f"{p.project_name}_SHACL.json", mime="application/json", use_container_width=True)
         d4, d5, d6 = st.columns(3)
         d4.download_button(T("gap_csv"), build_gap_csv(assessed, p.assessment_input, language=lang), file_name=f"{p.project_name}_Data_Gaps_{language_suffix}.csv", mime="text/csv", use_container_width=True)
         d5.download_button(T("project_json"), project_json_bytes(p), file_name=f"{p.project_name}.nora.json", mime="application/json", use_container_width=True)
@@ -1981,6 +2044,13 @@ def page_rules() -> None:
     with st.expander(L("SHACL Shapes 보기", "View SHACL Shapes"), expanded=False):
         st.code(shape_text, language="turtle", line_numbers=True)
         st.download_button("TG-PTO-ET SHACL TTL", shape_text.encode("utf-8"), file_name="tg_pto_et_shapes.ttl", mime="text/turtle")
+    for filename, label in [("tg_ntr_extension.ttl", "NTR OWL/RDF"), ("vocab.ttl", "NTR SKOS"), ("shapes.ttl", "NTR SHACL")]:
+        path = NTR_ONTOLOGY_PATH / filename
+        if path.exists():
+            with st.expander(label, expanded=False):
+                content = path.read_text(encoding="utf-8")
+                st.code(content, language="turtle")
+                st.download_button(label + " TTL", content, file_name=filename, mime="text/turtle")
 
     constraints = (
         [
@@ -2011,10 +2081,98 @@ def page_rules() -> None:
 
 
 
+def _manual_assertion_form(p: ProjectBundle) -> None:
+    if not p.documents:
+        return
+    with st.expander(L("원문에서 근거 직접 추가", "Add a claim from its source"), expanded=False):
+        documents = {d.document_id: d for d in p.documents if d.segments}
+        if not documents:
+            return
+        document_id = st.selectbox(L("근거 문서", "Evidence document"), list(documents),
+                                   format_func=lambda key: documents[key].name, key=f"manual_doc_{p.project_id}")
+        document = documents[document_id]
+        segment_index = st.selectbox(L("원문 위치", "Source location"), list(range(len(document.segments))),
+                                    format_func=lambda i: document.segments[i].location, key=f"manual_seg_{p.project_id}_{document_id}")
+        segment = document.segments[segment_index]
+        st.text(segment.text[:4000])
+        field_paths = []
+        for section in ("context_of_use", "product", "ai_model", "nam_assay", "supporting_evidence", "review_metadata"):
+            for item in fields(getattr(p.assessment_input, section)):
+                if item.name.startswith("expert_") or item.name == "independence_groups":
+                    continue
+                field_paths.append(f"{section}.{item.name}")
+        with st.form(f"manual_claim_{p.project_id}_{document_id}_{segment_index}"):
+            path = st.selectbox(L("적용할 평가 항목", "Assessment field"), field_paths)
+            value = st.text_input(L("원문에서 확인한 값", "Value supported by the source"))
+            value_type = st.selectbox(L("값 형식", "Value type"), ["str", "list", "bool", "float", "int"])
+            excerpt = st.text_area(L("정확한 원문 발췌", "Exact source excerpt"))
+            if st.form_submit_button(L("검토할 주장 추가", "Add claim for review")):
+                normalized = lambda text: " ".join(text.split())
+                if not value.strip() or not excerpt.strip() or normalized(excerpt) not in normalized(segment.text):
+                    st.error(L("값과 원문에 실제로 존재하는 발췌를 입력하십시오.", "Enter a value and an excerpt present in the selected source."))
+                elif value_type == "bool" and value.strip().lower() not in {"true", "false"}:
+                    st.error(L("bool 값은 true 또는 false로 입력하십시오.", "Use true or false for a bool value."))
+                else:
+                    p.assertions.append(EvidenceAssertion(
+                        assertion_id=f"AST-{uuid.uuid4().hex[:12]}", category="직접 입력", field_path=path,
+                        label_ko=path, proposed_value=value.strip(), value_type=value_type,
+                        source_document_id=document_id, source_document_name=document.name,
+                        source_location=segment.location, source_excerpt=excerpt.strip(), confidence=1.0,
+                    ))
+                    add_event("원문 주장 직접 추가", path)
+                    invalidate_result()
+                    st.rerun()
+
+
+def _review_metadata_form(p: ProjectBundle) -> None:
+    metadata = p.assessment_input.review_metadata
+    with st.expander(L("제품·시험 식별과 근거 독립성", "Product/study identity and evidence independence"), expanded=False):
+        st.caption(L("같은 원자료를 사용한 문서는 같은 집단 ID를 지정하십시오. 문서 수를 독립 근거 수로 계산하지 않습니다.",
+                     "Assign the same group ID to documents using the same original data. Document counts do not establish independence."))
+        with st.form(f"review_metadata_{p.project_id}"):
+            values = {}
+            text_fields = [
+                ("sponsor_name", "업체·의뢰기관", "Sponsor"),
+                ("product_version", "제품·제형 버전", "Product/formulation version"),
+                ("test_article_batch", "시험물질 배치", "Test article batch"),
+                ("population", "대상 집단", "Target population"),
+                ("nam_method_id", "NAM 시험법 식별자", "NAM method identifier"),
+                ("nam_method_version", "NAM 시험법 버전", "NAM method version"),
+                ("nam_protocol_id", "시험계획서 식별자", "Protocol identifier"),
+                ("nam_protocol_version", "시험계획서 버전", "Protocol version"),
+                ("nam_exposure_duration", "NAM 실제 노출 기간", "Actual NAM exposure duration"),
+                ("nam_exposure_schedule", "NAM 실제 노출 일정", "Actual NAM exposure schedule"),
+                ("nam_exposure_route", "NAM 노출 방식", "NAM exposure route"),
+                ("replacement_target", "대체를 검토할 특정 시험·endpoint", "Specific study/endpoint proposed for replacement"),
+            ]
+            cols = st.columns(2)
+            for index, (field, ko, en) in enumerate(text_fields):
+                values[field] = cols[index % 2].text_input(L(ko, en), value=getattr(metadata, field))
+            values["narrow_cou"] = st.checkbox(L("대체 범위와 COU가 좁게 정의됨", "Replacement scope and COU are narrowly defined"), value=metadata.narrow_cou)
+            values["nam_external_validation"] = st.checkbox(L("NAM 외부검증 근거 확인", "NAM external-validation evidence reviewed"), value=metadata.nam_external_validation)
+            values["nam_false_negative_characterized"] = st.checkbox(L("해당 COU의 NAM 위음성 특성 확인", "NAM false-negative characteristics reviewed for this COU"), value=metadata.nam_false_negative_characterized)
+            groups = {}
+            for document in p.documents:
+                groups[document.document_id] = st.text_input(
+                    L("원자료 집단", "Original-data group") + f" · {document.name}",
+                    value=metadata.independence_groups.get(document.document_id, ""),
+                    key=f"group_{p.project_id}_{document.document_id}",
+                )
+            if st.form_submit_button(L("식별·범위 정보 저장", "Save identity and scope")):
+                values["independence_groups"] = {key: value.strip() for key, value in groups.items() if value.strip()}
+                p.assessment_input.review_metadata = replace(metadata, **values)
+                p.touch()
+                add_event("제품·시험 식별과 독립성 저장", metadata.product_version)
+                invalidate_result()
+                st.success(L("정보를 저장했습니다.", "Information saved."))
+                st.rerun()
+
+
 header()
 page = sidebar()
-status_strip()
-pipeline(page)
+if page != "overview":
+    status_strip()
+    pipeline(page)
 
 if page == "overview":
     page_project_overview()

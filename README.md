@@ -23,6 +23,14 @@ ToxiGuard NTR is an ontology-driven evidence-assurance workspace for evaluating 
 
 NTR does not certify product safety, grant animal-test waivers, predict regulatory approval, or replace expert toxicology judgment.
 
+## NTR 0.10 integration
+
+The visual workspace includes 12 transparent PNG domain illustrations, grouped browsing, individual/all-PNG downloads, and an evidence-use result track. [Asset catalogue and prompts](assets/preclinical/README.md). Illustrations are conceptual; only the current project's data supply its result states. Exploring another domain never changes the saved COU or extends the liver-only assessment policy.
+
+The Streamlit assessment now uses the source-verified project pipeline: local NTR RDF/SHACL validation, reviewed source assertions, scientific evidence groups, versioned hard gates, and an expert review bound to the current evidence and COU snapshot. R0–R5, the technical ceiling, rule trace, validation issues, and exported RDF share the same result.
+
+See [integration and scientific review](docs/NTR_INTEGRATION_KR.md). The sidebar Golden Case panel includes an entirely synthetic source-linked R4 example. Existing source-free cases remain diagnostic fixtures; loading their inputs into the strict app does not certify their provenance.
+
 ## Why NTR
 
 Most AI toxicity tools stop at a prediction. NTR evaluates the evidence around that prediction:

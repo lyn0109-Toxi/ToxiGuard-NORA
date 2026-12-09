@@ -6,3 +6,4 @@ python-docx>=1.1,<2
 openpyxl>=3.1,<4
 reportlab>=4.2,<5
 rdflib>=7,<8
+pyshacl>=0.30,<1

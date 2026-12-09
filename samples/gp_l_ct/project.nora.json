@@ -1,5 +1,5 @@
 {
-  "schema_version": "nora-project-0.8",
+  "schema_version": "nora-project-0.9",
   "project_id": "PRJ-GPLCT-EARLYTOX",
   "project_name": "GP-L-CT NTR",
   "created_at_utc": "2026-08-26T00:00:00+00:00",
@@ -134,6 +134,28 @@
       "version_locked": true,
       "expert_review_note": "",
       "supporting_note": "공개 연구에서 혈청 안정성, survivin knockdown 및 항종양 POC는 확인되었으나 정량적 biodistribution·반복독성·면역반응 자료는 제한적임."
+    },
+    "review_metadata": {
+      "sponsor_name": "",
+      "product_version": "",
+      "test_article_batch": "",
+      "population": "",
+      "nam_method_id": "",
+      "nam_method_version": "",
+      "nam_protocol_id": "",
+      "nam_protocol_version": "",
+      "nam_exposure_duration": "",
+      "nam_exposure_schedule": "",
+      "nam_exposure_route": "",
+      "nam_external_validation": false,
+      "nam_false_negative_characterized": false,
+      "narrow_cou": false,
+      "replacement_target": "",
+      "independence_groups": {},
+      "expert_reviewer": "",
+      "expert_reviewed_at": "",
+      "expert_review_scope": "",
+      "expert_review_snapshot": ""
     }
   },
   "documents": [],
@@ -144,7 +166,7 @@
       "timestamp_utc": "2026-08-26T00:00:00+00:00",
       "action": "Golden case generated",
       "actor": "ToxiGuard NTR",
-      "detail": "Schema nora-project-0.8"
+      "detail": "Schema nora-project-0.9"
     }
   ],
   "last_result": {
@@ -156,30 +178,30 @@
     "animal_use_description": "추가 근거 확보 전 기존 독성평가를 축소해서는 안 됩니다.",
     "model_risk": "중간",
     "residual_uncertainty": "매우 높음",
-    "evidence_stream_count": 4,
+    "evidence_stream_count": 3,
     "evidence_confidence": "낮음",
-    "toxicity_direction": "일관된 음성 신호",
-    "prediction_reliability": "낮음",
+    "toxicity_direction": "음성 신호",
+    "prediction_reliability": "평가 불가",
     "development_concern": "미정 — 음성결과만으로 낮게 분류할 수 없음",
     "ai_credibility_profile": {
       "데이터 신뢰성": 1.8,
       "Endpoint·Ground Truth 적절성": 1.5,
       "예측성능 적절성": 1.4,
       "Calibration 적절성": 0.0,
-      "개별 예측 신뢰성": 1.1,
+      "개별 예측 신뢰성": 0.5,
       "Lifecycle·Governance": 0.4
     },
     "scores": {
-      "방법 신뢰성": 2.7,
+      "방법 신뢰성": 2.8,
       "데이터 신뢰성": 1.8,
       "Endpoint·Ground Truth 적절성": 1.5,
       "예측성능 적절성": 1.4,
       "Calibration 적절성": 0.0,
-      "후보 적용성": 1.4,
-      "개별 예측 신뢰성": 1.1,
-      "사람 생물학적 관련성": 2.5,
+      "후보 적용성": 0.5,
+      "개별 예측 신뢰성": 0.5,
+      "사람 생물학적 관련성": 0.6,
       "노출 관련성": 0.2,
-      "근거 일치성": 2.7,
+      "근거 일치성": 2.4,
       "Lifecycle·Governance": 0.4,
       "잔여 불확실성": "매우 높음"
     },
@@ -246,13 +268,13 @@
       },
       {
         "gate": "NAM 실행 유효성",
-        "status": "통과",
-        "rationale": "대조군과 실행상태가 유효해야 합니다.",
+        "status": "미통과",
+        "rationale": "대조군·프로토콜과 실행상태가 유효해야 합니다.",
         "effect": "무효 실행은 근거 제외"
       },
       {
         "gate": "사람 관련성",
-        "status": "통과",
+        "status": "조건부",
         "rationale": "관련 세포·대사·면역기능을 확인합니다.",
         "effect": "낮으면 R3 이상 제한"
       },
@@ -265,7 +287,7 @@
       {
         "gate": "독립 근거",
         "status": "통과",
-        "rationale": "독립 근거 흐름 4개",
+        "rationale": "독립 근거 흐름 3개",
         "effect": "R4/R5에 최소 2개 필요"
       },
       {
@@ -279,6 +301,168 @@
         "status": "미통과",
         "rationale": "R4/R5에는 독성전문가 승인이 필수입니다.",
         "effect": "미검토 시 최대 R3"
+      },
+      {
+        "gate": "defined_context",
+        "status": "PASS",
+        "rationale": "제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "usable_primary_method",
+        "status": "PASS",
+        "rationale": "무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "nam_run_validity",
+        "status": "FAIL",
+        "rationale": "NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "ai_identity",
+        "status": "PASS",
+        "rationale": "사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "endpoint_match",
+        "status": "PASS",
+        "rationale": "AI endpoint와 현재 독성질문이 일치해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "R2_screening_ceiling",
+        "status": "FAIL",
+        "rationale": "R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R1"
+      },
+      {
+        "gate": "R3_supporting_ceiling",
+        "status": "FAIL",
+        "rationale": "R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R2"
+      },
+      {
+        "gate": "R4_reduction_ceiling",
+        "status": "FAIL",
+        "rationale": "R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "R5_replacement_ceiling",
+        "status": "FAIL",
+        "rationale": "R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.",
+        "effect": "현재 정책의 역할 상한 R4"
+      },
+      {
+        "gate": "ai_applicability",
+        "status": "FAIL",
+        "rationale": "Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R1"
+      },
+      {
+        "gate": "ai_negative_characterization",
+        "status": "FAIL",
+        "rationale": "고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다.",
+        "effect": "현재 정책의 역할 상한 R2"
+      },
+      {
+        "gate": "ai_numeric_integrity",
+        "status": "PASS",
+        "rationale": "모델 퍼센트는 유한한 0–100 값이어야 하며 입력된 확률은 임상 독성 발생확률을 뜻하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "ai_no_confirmed_leakage",
+        "status": "PASS",
+        "rationale": "학습·시험 비독립 또는 누수 확인 시 보고 성능에 의한 승격을 제한합니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "ai_leakage_review",
+        "status": "UNKNOWN",
+        "rationale": "영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R2"
+      },
+      {
+        "gate": "ai_ground_truth_performance",
+        "status": "FAIL",
+        "rationale": "모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R2"
+      },
+      {
+        "gate": "ai_individual_prediction",
+        "status": "FAIL",
+        "rationale": "모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다.",
+        "effect": "현재 정책의 역할 상한 R1"
+      },
+      {
+        "gate": "ai_probability_interpretation",
+        "status": "FAIL",
+        "rationale": "모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "ai_lifecycle",
+        "status": "FAIL",
+        "rationale": "고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "unresolved_conflict",
+        "status": "PASS",
+        "rationale": "유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "determinate_result",
+        "status": "PASS",
+        "rationale": "경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "positive_signal_action",
+        "status": "PASS",
+        "rationale": "양성신호의 높은 신뢰성은 안전성 또는 시험 축소 근거가 아닙니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "version_lock",
+        "status": "PASS",
+        "rationale": "고영향 사용에는 방법·규칙 버전과 snapshot이 고정되어야 합니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "legacy_attestation_mode",
+        "status": "PASS",
+        "rationale": "호환 경로: 수동 확인값만 사용하며 원문·승인·독립성을 검증한 실행이 아닙니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "manual_provenance",
+        "status": "PASS",
+        "rationale": "호환 경로의 수동 추적성 확인이며 실제 원문 검증을 대체하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "manual_evidence_streams",
+        "status": "PASS",
+        "rationale": "호환 경로의 흐름 수는 독립성을 입증한 집단 수가 아닙니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "manual_assertion_review",
+        "status": "FAIL",
+        "rationale": "미검토 assertion은 고영향 역할에 사용할 수 없습니다.",
+        "effect": "현재 정책의 역할 상한 R3"
+      },
+      {
+        "gate": "manual_expert_review",
+        "status": "FAIL",
+        "rationale": "호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R3"
       }
     ],
     "data_gaps": [
@@ -533,23 +717,151 @@
         "rule_id": "AI-R015",
         "effect": "기전적 해석과 후속시험 설계 제한",
         "recommendation": "Prediction explanation을 알려진 독성기전 및 orthogonal NAM endpoint와 연결하십시오."
+      },
+      {
+        "code": "POL-NAM_RUN_VALIDITY",
+        "title": "nam_run_validity",
+        "description": "NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R006",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-R2_SCREENING_CEILING",
+        "title": "R2_screening_ceiling",
+        "description": "R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R001",
+        "effect": "현재 정책의 역할 상한 R1",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-R3_SUPPORTING_CEILING",
+        "title": "R3_supporting_ceiling",
+        "description": "R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R010",
+        "effect": "현재 정책의 역할 상한 R2",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-R4_REDUCTION_CEILING",
+        "title": "R4_reduction_ceiling",
+        "description": "R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R015",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-R5_REPLACEMENT_CEILING",
+        "title": "R5_replacement_ceiling",
+        "description": "R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R015",
+        "effect": "현재 정책의 역할 상한 R4",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_APPLICABILITY",
+        "title": "ai_applicability",
+        "description": "Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R003",
+        "effect": "현재 정책의 역할 상한 R1",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_NEGATIVE_CHARACTERIZATION",
+        "title": "ai_negative_characterization",
+        "description": "고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R005",
+        "effect": "현재 정책의 역할 상한 R2",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_LEAKAGE_REVIEW",
+        "title": "ai_leakage_review",
+        "description": "영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R003",
+        "effect": "현재 정책의 역할 상한 R2",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_GROUND_TRUTH_PERFORMANCE",
+        "title": "ai_ground_truth_performance",
+        "description": "모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R005",
+        "effect": "현재 정책의 역할 상한 R2",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_INDIVIDUAL_PREDICTION",
+        "title": "ai_individual_prediction",
+        "description": "모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R003",
+        "effect": "현재 정책의 역할 상한 R1",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_PROBABILITY_INTERPRETATION",
+        "title": "ai_probability_interpretation",
+        "description": "모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R005",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-AI_LIFECYCLE",
+        "title": "ai_lifecycle",
+        "description": "고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R014",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-MANUAL_ASSERTION_REVIEW",
+        "title": "manual_assertion_review",
+        "description": "미검토 assertion은 고영향 역할에 사용할 수 없습니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R014",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
+        "code": "POL-MANUAL_EXPERT_REVIEW",
+        "title": "manual_expert_review",
+        "description": "호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다.",
+        "criticality": "주요 보완",
+        "rule_id": "ET-R014",
+        "effect": "현재 정책의 역할 상한 R3",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
       }
     ],
     "observations": [
       "평가 대상은 GP-L-CT이며 제품 modality는 siRNA + 나노의약품, 투여경로는 정맥투여입니다.",
       "AI 모델 Small-Molecule Hepato Classifier v3.0은 음성 / 낮은 위험 예측 결과를 제시했습니다.",
-      "개별 AI 예측 신뢰성은 낮음이며, 데이터·ground truth·성능·calibration·lifecycle을 분리해 평가했습니다.",
+      "개별 AI 예측 신뢰성은 평가 불가이며, 데이터·ground truth·성능·calibration·lifecycle을 분리해 평가했습니다.",
       "2D 세포시험 NAM에서 음성 결과가 입력되었고 노출설계는 단회/급성 노출입니다."
     ],
     "interpretations": [
       "AI 모델의 일반적 성능과 별개로 현재 후보는 적용범위 밖이므로 음성예측을 낮은 독성우려로 해석할 수 없습니다.",
       "표시된 퍼센트는 calibrated probability로 확인되지 않았으므로 실제 독성 발생확률로 표현할 수 없습니다.",
+      "모델 출력과 calibration은 해당 모델·검증집단의 속성입니다. 이 퍼센트를 개별 환자의 실제 독성 발생확률 또는 FDA 수용 확률로 해석하지 않습니다.",
+      "이번 NAM 실행은 대조군·프로토콜·결과 해석 요건을 충족하지 못하여 점수, 근거 일치성 및 독성 방향 집계에서 제외했습니다. 입력된 한계는 데이터 갭에 보존했습니다.",
       "실제 free 또는 세포내 노출이 입증되지 않아 NAM 음성결과는 Reliable Negative가 아닙니다.",
       "반복 또는 지속 투여계획을 급성 단회 NAM으로만 평가하여 누적·적응·지연독성의 불확실성이 남습니다."
     ],
     "development_relevance": [
       "현재 패키지의 Evidence Role은 R1 — 가설 생성입니다.",
-      "Evidence Confidence는 낮음, Toxicity Direction은 일관된 음성 신호, Development Concern은 미정 — 음성결과만으로 낮게 분류할 수 없음입니다.",
+      "Evidence Confidence는 낮음, Toxicity Direction은 음성 신호, Development Concern은 미정 — 음성결과만으로 낮게 분류할 수 없음입니다.",
       "추가 근거 확보 전 기존 독성평가를 축소해서는 안 됩니다.",
       "잔여 불확실성은 매우 높음이며, 모델 위험은 중간입니다."
     ],
@@ -581,25 +893,234 @@
       "Drift trigger, change control, 재검증 기준 및 과거 평가 재실행 절차를 정의하십시오.",
       "예측 입력의 identity, structure/sequence normalization 및 batch/formulation 정보를 확인하십시오.",
       "Nearest-neighbor distance, leverage, domain density 또는 별도 OOD detector를 보고하십시오.",
-      "Prediction explanation을 알려진 독성기전 및 orthogonal NAM endpoint와 연결하십시오."
+      "Prediction explanation을 알려진 독성기전 및 orthogonal NAM endpoint와 연결하십시오.",
+      "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
     ],
     "audit": {
       "assessment_id": "NORA-SAMPLE-GP-L-CT",
       "assessment_timestamp_utc": "2026-08-26T00:00:00+00:00",
-      "ontology_version": "TG-PTO-ET v0.8",
-      "rule_set_version": "ET + AI Credibility Rules v0.8",
-      "input_hash": "868be8d7fe5c09e7",
+      "ontology_version": "TG-PTO-ET v0.9 + NTR 0.9.0-draft",
+      "rule_set_version": "ET + AI Credibility + NTR Hard Gates 1.0.0",
+      "input_hash": "4b6adc33788adc40",
       "ai_domain_status": "Out-of-domain",
-      "ai_prediction_reliability": "낮음",
+      "ai_prediction_reliability": "평가 불가",
       "evidence_confidence": "낮음",
-      "toxicity_direction": "일관된 음성 신호",
+      "toxicity_direction": "음성 신호",
       "development_concern": "미정 — 음성결과만으로 낮게 분류할 수 없음",
       "assertions_reviewed": false,
       "expert_reviewed": false,
       "evidence_traceable": true,
       "version_locked": true,
       "expert_review_note": "",
-      "prototype_boundary": "초기 간독성 vertical slice; 연구 및 의사결정 지원용"
+      "prototype_boundary": "초기 간독성 vertical slice; 연구 및 의사결정 지원용",
+      "role_policy_version": "ntr-hard-gates-1.0.0",
+      "legacy_attestation_mode": true,
+      "candidate_role": 1,
+      "diagnostic_stream_count": 3,
+      "verified_independent_group_count": null,
+      "assigned_role": 1,
+      "evidence_snapshot_hash": ""
+    },
+    "candidate_role": 1,
+    "conclusion_state": "InsufficientEvidence",
+    "rule_trace": [
+      {
+        "rule_id": "ET-R001",
+        "gate": "defined_context",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다."
+      },
+      {
+        "rule_id": "ET-R006",
+        "gate": "usable_primary_method",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다."
+      },
+      {
+        "rule_id": "ET-R006",
+        "gate": "nam_run_validity",
+        "status": "FAIL",
+        "maximum_role": 3,
+        "reason": "NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다."
+      },
+      {
+        "rule_id": "ET-R001",
+        "gate": "ai_identity",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다."
+      },
+      {
+        "rule_id": "ET-R002",
+        "gate": "endpoint_match",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "AI endpoint와 현재 독성질문이 일치해야 합니다."
+      },
+      {
+        "rule_id": "ET-R001",
+        "gate": "R2_screening_ceiling",
+        "status": "FAIL",
+        "maximum_role": 1,
+        "reason": "R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다."
+      },
+      {
+        "rule_id": "ET-R010",
+        "gate": "R3_supporting_ceiling",
+        "status": "FAIL",
+        "maximum_role": 2,
+        "reason": "R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다."
+      },
+      {
+        "rule_id": "ET-R015",
+        "gate": "R4_reduction_ceiling",
+        "status": "FAIL",
+        "maximum_role": 3,
+        "reason": "R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다."
+      },
+      {
+        "rule_id": "ET-R015",
+        "gate": "R5_replacement_ceiling",
+        "status": "FAIL",
+        "maximum_role": 4,
+        "reason": "R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다."
+      },
+      {
+        "rule_id": "ET-R003",
+        "gate": "ai_applicability",
+        "status": "FAIL",
+        "maximum_role": 1,
+        "reason": "Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다."
+      },
+      {
+        "rule_id": "ET-R005",
+        "gate": "ai_negative_characterization",
+        "status": "FAIL",
+        "maximum_role": 2,
+        "reason": "고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다."
+      },
+      {
+        "rule_id": "ET-R005",
+        "gate": "ai_numeric_integrity",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "모델 퍼센트는 유한한 0–100 값이어야 하며 입력된 확률은 임상 독성 발생확률을 뜻하지 않습니다."
+      },
+      {
+        "rule_id": "ET-R003",
+        "gate": "ai_no_confirmed_leakage",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "학습·시험 비독립 또는 누수 확인 시 보고 성능에 의한 승격을 제한합니다."
+      },
+      {
+        "rule_id": "ET-R003",
+        "gate": "ai_leakage_review",
+        "status": "UNKNOWN",
+        "maximum_role": 2,
+        "reason": "영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다."
+      },
+      {
+        "rule_id": "ET-R005",
+        "gate": "ai_ground_truth_performance",
+        "status": "FAIL",
+        "maximum_role": 2,
+        "reason": "모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다."
+      },
+      {
+        "rule_id": "ET-R003",
+        "gate": "ai_individual_prediction",
+        "status": "FAIL",
+        "maximum_role": 1,
+        "reason": "모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다."
+      },
+      {
+        "rule_id": "ET-R005",
+        "gate": "ai_probability_interpretation",
+        "status": "FAIL",
+        "maximum_role": 3,
+        "reason": "모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다."
+      },
+      {
+        "rule_id": "ET-R014",
+        "gate": "ai_lifecycle",
+        "status": "FAIL",
+        "maximum_role": 3,
+        "reason": "고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다."
+      },
+      {
+        "rule_id": "ET-R011",
+        "gate": "unresolved_conflict",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다."
+      },
+      {
+        "rule_id": "ET-R011",
+        "gate": "determinate_result",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다."
+      },
+      {
+        "rule_id": "ET-R010",
+        "gate": "positive_signal_action",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "양성신호의 높은 신뢰성은 안전성 또는 시험 축소 근거가 아닙니다."
+      },
+      {
+        "rule_id": "ET-R014",
+        "gate": "version_lock",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "고영향 사용에는 방법·규칙 버전과 snapshot이 고정되어야 합니다."
+      },
+      {
+        "rule_id": "ET-R014",
+        "gate": "legacy_attestation_mode",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "호환 경로: 수동 확인값만 사용하며 원문·승인·독립성을 검증한 실행이 아닙니다."
+      },
+      {
+        "rule_id": "ET-R014",
+        "gate": "manual_provenance",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "호환 경로의 수동 추적성 확인이며 실제 원문 검증을 대체하지 않습니다."
+      },
+      {
+        "rule_id": "ET-R012",
+        "gate": "manual_evidence_streams",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "호환 경로의 흐름 수는 독립성을 입증한 집단 수가 아닙니다."
+      },
+      {
+        "rule_id": "ET-R014",
+        "gate": "manual_assertion_review",
+        "status": "FAIL",
+        "maximum_role": 3,
+        "reason": "미검토 assertion은 고영향 역할에 사용할 수 없습니다."
+      },
+      {
+        "rule_id": "ET-R014",
+        "gate": "manual_expert_review",
+        "status": "FAIL",
+        "maximum_role": 3,
+        "reason": "호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다."
+      }
+    ],
+    "ontology_validation": {
+      "mode": "legacy_attestation",
+      "schema_conforms": null,
+      "schema_issues": [],
+      "provenance_verified": null,
+      "snapshot_hash": ""
     }
-  }
+  },
+  "assessment_history": []
 }
