@@ -184,8 +184,20 @@ def verify_replacements_and_deletion():
 
 
 def main():
+    global assess_project, project_snapshot, build_demo_project
+    global create_compound_project, text, ProjectStore
     with tempfile.TemporaryDirectory(prefix="ntr-input-safety-ui-") as data_dir:
         os.environ["NORA_DATA_DIR"] = data_dir
+        # A hot reload can replace old imported fixture classes. Warm the app
+        # first, then use the same source generation for all test fixtures.
+        probe = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+        assert not probe.exception, [item.message for item in probe.exception]
+        from nora.assessment_service import assess_project, project_snapshot
+        from nora.assurance_demo import build_demo_project
+        from nora.compound_review import create_compound_project
+        from nora.i18n import text
+        from nora.projects import ProjectStore
+
         for language in ("한국어", "English"):
             verify_numeric_inputs(language)
         verify_imported_modality()

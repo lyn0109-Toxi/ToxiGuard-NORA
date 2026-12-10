@@ -248,6 +248,20 @@ def verify_compound_reviews() -> None:
 
 
 def main() -> int:
+    # The first app run may replace pre-update cached modules. Build every
+    # fixture with the resulting current classes and service functions.
+    global project_snapshot, build_demo_project, localize_result, text
+    global PROFILE_BY_KEY, endpoint_result_states, ProjectBundle, extract_document
+    probe = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()
+    assert not probe.exception, [item.message for item in probe.exception]
+    from nora.assessment_service import project_snapshot
+    from nora.assurance_demo import build_demo_project
+    from nora.i18n import localize_result, text
+    from nora.endpoint_profiles import PROFILE_BY_KEY
+    from nora.endpoint_workspace import endpoint_result_states
+    from nora.projects import ProjectBundle
+    from nora.evidence import extract_document
+
     for language in ("한국어", "English"):
         verify_navigation(language)
     verify_domain_demo()
