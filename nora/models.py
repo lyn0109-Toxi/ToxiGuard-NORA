@@ -235,13 +235,18 @@ def input_type_issues(inp: AssessmentInput) -> list[str]:
             return type(value) is expected
         return isinstance(value, expected)
 
+    # A hot reload can replace sys.modules['nora.models'] while an in-flight
+    # function and its instances still belong to this module generation.
+    # Resolve forward annotations against the function's defining globals;
+    # otherwise typing may silently substitute the new generation's classes.
+    section_types = get_type_hints(AssessmentInput, globalns=globals())
     issues = []
     for section in ("context_of_use", "product", "ai_model", "nam_assay", "supporting_evidence", "review_metadata"):
         value = getattr(inp, section)
-        if not isinstance(value, get_type_hints(AssessmentInput)[section]):
+        if not isinstance(value, section_types[section]):
             issues.append(section)
             continue
-        for name, annotation in get_type_hints(type(value)).items():
+        for name, annotation in get_type_hints(type(value), globalns=globals()).items():
             if not matches(getattr(value, name), annotation):
                 issues.append(f"{section}.{name}")
     return issues
