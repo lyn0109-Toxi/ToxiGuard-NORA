@@ -85,7 +85,7 @@ class PreclinicalVisualTests(unittest.TestCase):
                 self.assertEqual(archive.read(f"preclinical/{domain.key}.png"), domain.image.read_bytes())
                 self.assertIn(f"preclinical/prompts/{domain.key}.prompt.txt", archive.namelist())
 
-    def test_visual_navigation_is_independent_of_assessment_and_expert_review(self):
+    def test_domain_navigation_and_compound_workspaces_in_real_ui(self):
         with tempfile.TemporaryDirectory(prefix="ntr-visual-ui-test-") as data_dir:
             completed = subprocess.run(
                 [sys.executable, "-B", str(ROOT / "scripts" / "verify_preclinical_visual_ui.py")],

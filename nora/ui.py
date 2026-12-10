@@ -352,13 +352,22 @@ div[data-testid="stColumn"]:has(.nora-language-anchor) [role="radiogroup"] label
 .nora-footer-notice { margin-top:1.4rem; padding:.78rem .9rem; border:1px solid var(--nora-line); border-radius:12px; background:#f9fbfc; color:#6e7d8b; font-size:.68rem; line-height:1.5; }
 
 /* Streamlit components */
-.stButton > button, .stDownloadButton > button {
+[data-testid="stMain"] [data-testid="stWidgetLabel"],
+[data-testid="stMain"] [data-testid="stWidgetLabel"] p { color:var(--nora-ink)!important; }
+[data-testid="stMain"] [data-baseweb="input"],
+[data-testid="stMain"] [data-baseweb="textarea"],
+[data-testid="stMain"] [data-baseweb="input"] input,
+[data-testid="stMain"] [data-baseweb="textarea"] textarea {
+  color:var(--nora-ink)!important; background:#fff!important; caret-color:var(--nora-ink);
+}
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
   min-height:2.65rem; border-radius:10px!important; border:1px solid var(--nora-line-strong)!important;
   color:var(--nora-navy)!important; background:#fff!important; font-weight:800!important;
   box-shadow:none!important; transition:.16s ease!important;
 }
-.stButton > button:hover, .stDownloadButton > button:hover { transform:translateY(-1px); border-color:#5fb6ac!important; box-shadow:0 7px 20px rgba(20,45,70,.08)!important; }
-.stButton > button[kind="primary"] { color:#fff!important; border-color:var(--nora-teal)!important; background:linear-gradient(135deg,#0e736d,#15968c)!important; }
+.stButton > button p, .stDownloadButton > button p, .stFormSubmitButton > button p { color:inherit!important; }
+.stButton > button:hover, .stDownloadButton > button:hover, .stFormSubmitButton > button:hover { transform:translateY(-1px); border-color:#5fb6ac!important; box-shadow:0 7px 20px rgba(20,45,70,.08)!important; }
+.stButton > button[kind^="primary"], .stFormSubmitButton > button[kind^="primary"] { color:#fff!important; border-color:var(--nora-teal)!important; background:linear-gradient(135deg,#0c625d,#0f7f78)!important; }
 [data-testid="stFileUploader"] { padding:.55rem; border:1px dashed #b8cbd6; border-radius:14px; background:#fbfdfe; }
 [data-testid="stMetric"] { padding:.78rem .85rem; border:1px solid var(--nora-line); border-radius:12px; background:#fff; box-shadow:var(--nora-shadow-soft); }
 [data-testid="stDataFrame"] { border:1px solid var(--nora-line); border-radius:13px; overflow:hidden; background:#fff; }
@@ -461,7 +470,7 @@ div[data-testid="stColumn"]:has(.nora-language-anchor) { min-height:104px; }
 [data-testid="stMetricLabel"] p { font-size:.78rem!important; }
 [data-testid="stMetricValue"] { font-size:1.65rem!important; }
 [data-testid="stDataFrame"] { font-size:.82rem; }
-.stButton > button, .stDownloadButton > button { min-height:2.8rem; font-size:.84rem; }
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button { min-height:2.8rem; font-size:.84rem; }
 
 .nora-section-band { display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; margin:.2rem 0 .8rem; padding:.95rem 1rem; border:1px solid var(--nora-line); border-left:4px solid var(--nora-teal); border-radius:12px; background:#fff; }
 .nora-section-band strong { display:block; color:var(--nora-navy); font-size:.94rem; }

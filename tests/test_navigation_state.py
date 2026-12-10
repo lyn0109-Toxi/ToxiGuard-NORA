@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from scripts import smoke_streamlit_stub as smoke
+from nora.compound_review import create_compound_project
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,8 +42,11 @@ class NavigationStateRegressionTests(unittest.TestCase):
                 os.environ["NORA_SMOKE_LANGUAGE"] = language
                 os.environ["NORA_SMOKE_CLICK_LABEL"] = button_label
 
+                smoke.STUB.begin_run(clear_state=True)
+                smoke.STUB.session_state["nora_project"] = create_compound_project("가상 성분 탐색 검증")
+
                 with self.assertRaises(smoke.RerunRequested):
-                    smoke.run_page("overview", clear_state=True)
+                    smoke.run_page("overview")
 
                 self.assertEqual(smoke.STUB.session_state["nav_page"], "overview")
                 self.assertEqual(smoke.STUB.session_state["pending_nav_page"], "assessment")

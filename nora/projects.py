@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import unicodedata
 import uuid
 from copy import deepcopy
 from contextlib import contextmanager
@@ -19,6 +20,11 @@ from .endpoint_profiles import PROFILE_BY_KEY, profile_for_endpoint
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
+
+
+def _normalized_compound_text(value: str) -> str:
+    """Normalize display whitespace and width, without chemical identity inference."""
+    return " ".join(unicodedata.normalize("NFKC", value).split())
 
 
 @dataclass
@@ -68,6 +74,7 @@ class ProjectBundle:
     last_result: dict[str, Any] | None = None
     assessment_history: list[dict[str, Any]] = field(default_factory=list)
     endpoint_workspaces: dict[str, dict[str, Any]] = field(default_factory=dict)
+    compound_name: str = ""
 
     @classmethod
     def new(cls, name: str = "새 NTR 프로젝트", owner: str = "") -> "ProjectBundle":
@@ -96,10 +103,14 @@ class ProjectBundle:
         self.touch()
 
     def to_dict(self) -> dict[str, Any]:
+        compound_name = getattr(self, "compound_name", "")
+        if not isinstance(compound_name, str):
+            raise ValueError("compound_name must be a string.")
         return {
             "schema_version": __project_schema_version__,
             "project_id": self.project_id,
             "project_name": self.project_name,
+            "compound_name": compound_name,
             "created_at_utc": self.created_at_utc,
             "updated_at_utc": self.updated_at_utc,
             "owner": self.owner,
@@ -115,6 +126,9 @@ class ProjectBundle:
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> "ProjectBundle":
+        compound_name = payload.get("compound_name", "")
+        if not isinstance(compound_name, str):
+            raise ValueError("compound_name must be a string.")
         workspaces = payload.get("endpoint_workspaces", {})
         if not isinstance(workspaces, dict):
             raise ValueError("endpoint_workspaces must be an object.")
@@ -145,7 +159,18 @@ class ProjectBundle:
             last_result=payload.get("last_result"),
             assessment_history=list(payload.get("assessment_history", [])),
             endpoint_workspaces=deepcopy(workspaces),
+            compound_name=compound_name,
         )
+
+
+def _project_payload(project: ProjectBundle) -> dict[str, Any]:
+    """Retain a new identity field even on a pre-update live Streamlit object."""
+    payload = project.to_dict()
+    compound_name = getattr(project, "compound_name", "")
+    if not isinstance(compound_name, str):
+        raise ValueError("compound_name must be a string.")
+    payload["compound_name"] = compound_name
+    return payload
 
 
 class ProjectStore:
@@ -193,7 +218,7 @@ class ProjectStore:
 
     def save(self, project: ProjectBundle) -> None:
         project.touch()
-        payload = json.dumps(project.to_dict(), ensure_ascii=False)
+        payload = json.dumps(_project_payload(project), ensure_ascii=False)
         with self._connection() as connection:
             connection.execute(
                 """
@@ -241,9 +266,47 @@ class ProjectStore:
             ).fetchall()
         return [dict(row) for row in rows]
 
+    def list_compound_projects(self) -> list[dict[str, str]]:
+        """List ingredient metadata without constructing scientific workspaces.
+
+        Legacy records use the explicitly entered active substance as their
+        display name. A matching name never merges projects or selects one.
+        """
+        with self._connection() as connection:
+            rows = connection.execute(
+                """
+                SELECT project_id, project_name, owner, created_at_utc, updated_at_utc,
+                    CASE WHEN json_valid(payload_json)
+                         THEN json_type(payload_json, '$.compound_name') ELSE 'invalid' END AS compound_type,
+                    CASE WHEN json_valid(payload_json)
+                         THEN json_extract(payload_json, '$.compound_name') END AS declared_name,
+                    CASE WHEN json_valid(payload_json)
+                         THEN json_extract(payload_json, '$.assessment_input.product.active_substance') END AS legacy_name
+                FROM projects
+                ORDER BY updated_at_utc DESC, project_id
+                """
+            ).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            declared_type = item.pop("compound_type")
+            declared_name = item.pop("declared_name")
+            legacy_name = item.pop("legacy_name")
+            # Explicit null/non-string identities are not valid project files.
+            # Leave such rows to the existing full project import validation.
+            if declared_type not in {None, "text"}:
+                continue
+            name = _normalized_compound_text(declared_name or "")
+            if not name and isinstance(legacy_name, str):
+                name = _normalized_compound_text(legacy_name)
+            if name:
+                item["compound_name"] = name
+                result.append(item)
+        return result
+
 
 def project_json_bytes(project: ProjectBundle) -> bytes:
-    return json.dumps(project.to_dict(), ensure_ascii=False, indent=2).encode("utf-8")
+    return json.dumps(_project_payload(project), ensure_ascii=False, indent=2).encode("utf-8")
 
 
 def load_project_json(data: bytes) -> ProjectBundle:

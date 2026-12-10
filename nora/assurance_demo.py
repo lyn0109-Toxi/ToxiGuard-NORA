@@ -116,11 +116,12 @@ def build_demo_project(endpoint: str = "liver", *, replacement: bool = False) ->
         },
     )
     project.assessment_input = inp
+    project.compound_name = inp.product.active_substance
     paths_by_document = {
         ai_doc_id: [],
         nam_doc_id: [],
     }
-    for path in critical_source_fields(inp):
+    for path in critical_source_fields(inp, require_compound_identity=True):
         adme_path = profile.is_exposure_only and path in {
             "supporting_evidence.pk_tk_evidence", "supporting_evidence.quantitative_biodistribution",
             "supporting_evidence.human_evidence", "supporting_evidence.existing_in_vivo_evidence",

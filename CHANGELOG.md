@@ -2,6 +2,15 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.12.0] - 2026-12-09
+
+- Made domain-card actions open the assessment workspace immediately; selected details no longer remain below twelve cards without visible feedback.
+- Added compound/ingredient input at the start, saved compound-review selection, and compound identity in assessment/result context.
+- Isolated compound projects, sources, endpoint inputs, results and expert records; another compound starts with unmeasured methods and no inherited evidence.
+- Added compound identity checks at assessment, workspace restore and cached-role boundaries. A conflicting name is R0 and requires source review.
+- Added project schema 1.1 with backward-compatible compound metadata and source-backed synthetic examples.
+- Set a consistent light theme and corrected form-label and submit-button contrast.
+
 ## [0.11.0] - 2026-12-09
 
 - Connected all twelve preclinical domains to profile-specific R0–R5 assessment, with 33 source-verified domain conditions and explicit NAM endpoint identity.

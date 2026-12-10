@@ -15,10 +15,11 @@ from streamlit.testing.v1 import AppTest
 
 from nora.assessment_service import project_snapshot
 from nora.assurance_demo import build_demo_project
-from nora.i18n import localize_result
+from nora.i18n import localize_result, text
 from nora.endpoint_profiles import PROFILE_BY_KEY
 from nora.endpoint_workspace import endpoint_result_states
 from nora.projects import ProjectBundle
+from nora.evidence import extract_document
 
 
 def verify_navigation(language: str) -> None:
@@ -28,19 +29,10 @@ def verify_navigation(language: str) -> None:
     snapshot = project_snapshot(project)
     app.session_state["nora_project"] = project
     app.session_state["nora_language"] = language
-    app.session_state["nav_page"] = "overview"
+    app.session_state["nav_page"] = "results"
     app.run()
     assert not app.exception, [item.message for item in app.exception]
 
-    app.button(key="pc_domain_overview_kidney").click().run()
-    assert app.session_state["preclinical_focus"] == "kidney"
-    app.radio(key="pc_group_overview").set_value("special").run()
-    assert app.session_state["preclinical_focus"] == "genetic"
-    assert app.session_state["nora_project"].assessment_input.to_dict() == original
-    assert project_snapshot(app.session_state["nora_project"]) == snapshot
-    assert not app.exception, [item.message for item in app.exception]
-
-    app.radio(key="nav_page").set_value("results").run()
     app.button(key=f"run_assessment_{project.project_id}").click().run()
     assert not app.exception, [item.message for item in app.exception]
     result = app.session_state["assessment_result"]
@@ -61,7 +53,6 @@ def verify_navigation(language: str) -> None:
     app.radio(key="nav_page").set_value("overview").run()
     app.radio(key="pc_group_overview").set_value("organ").run()
     app.button(key="pc_domain_overview_kidney").click().run()
-    app.button(key="pc_assess_overview_kidney").click().run()
     assert not app.exception, [item.message for item in app.exception]
     assert app.session_state["nav_page"] == "assessment"
     kidney_input = app.session_state["nora_project"].assessment_input
@@ -98,7 +89,7 @@ def verify_navigation(language: str) -> None:
     assert not app.exception, [item.message for item in app.exception]
     assert app.session_state["nora_project"].assessment_input.to_dict() == original
     assert project_snapshot(app.session_state["nora_project"]) == snapshot
-    print(f"PASS: {language}: visual browsing preserves review; explicit kidney activation has isolated unmeasured inputs and R0; liver R4 workspace restores intact")
+    print(f"PASS: {language}: card click opens kidney immediately has isolated unmeasured inputs and R0; liver R4 workspace restores intact")
 
 
 def verify_domain_demo(language: str = "English") -> None:
@@ -128,6 +119,7 @@ def verify_domain_demo(language: str = "English") -> None:
 def verify_legacy_session() -> None:
     legacy = build_demo_project().to_dict()
     legacy.pop("endpoint_workspaces")
+    legacy.pop("compound_name", None)
     legacy["assessment_input"]["nam_assay"].pop("assessed_endpoint")
     legacy["assessment_input"]["review_metadata"].pop("endpoint_criteria")
     legacy["last_result"] = {"evidence_role": 4, "audit": {"snapshot_hash": "legacy-v010-snapshot"}}
@@ -174,12 +166,74 @@ def verify_unsupported_endpoint() -> None:
     print("PASS: imported unsupported endpoint displays its R0 assessment without a workspace-cache exception")
 
 
+
+def verify_compound_reviews() -> None:
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
+    app.session_state["nora_language"] = "English"
+    app.session_state["nav_page"] = "overview"
+    app.run()
+    assert not app.exception, [item.message for item in app.exception]
+    initial = app.session_state["nora_project"]
+    assert app.text_input(key=f"{initial.project_id}_compound_name").value == ""
+    app.button(key="pc_domain_overview_kidney").click().run()
+    assert app.session_state["nav_page"] == "overview"
+    assert app.error and "name" in app.error[0].value
+    assert app.session_state["nora_project"].project_id == initial.project_id
+
+    app.text_input(key=f"{initial.project_id}_compound_name").input("Compound UI A")
+    next(button for button in app.button if button.label == "Start this compound review").click().run()
+    assert not app.exception, [item.message for item in app.exception]
+    project_a = app.session_state["nora_project"]
+    assert project_a.compound_name == "Compound UI A"
+    assert project_a.assessment_input.product.active_substance == "Compound UI A"
+    assert project_a.last_result is None
+    assert not project_a.documents and not project_a.assertions
+    document = extract_document(b"Synthetic private source for Compound UI A", "compound-a.txt", "text/plain")
+    project_a.documents.append(document)
+    app.button(key="pc_domain_overview_kidney").click().run()
+    assert not app.exception, [item.message for item in app.exception]
+    assert app.session_state["nav_page"] == "assessment"
+    assert app.session_state["nora_project"].assessment_input.context_of_use.target_endpoint == "신독성"
+    active_field = app.text_input(key=f"{project_a.project_id}_kidney_product_active")
+    assert active_field.value == "Compound UI A" and active_field.disabled
+    app.text_area(key=f"{project_a.project_id}_kidney_cou_question").input("A-specific renal review question")
+    next(button for button in app.button if button.label == text("save_assessment_input", "en")).click().run()
+    app.radio(key="nav_page").set_value("results").run()
+    app.button(key=f"run_assessment_{project_a.project_id}").click().run()
+    assert not app.exception, [item.message for item in app.exception]
+    assert app.session_state["assessment_result"].evidence_role == 0
+    app.radio(key="nav_page").set_value("overview").run()
+    app.text_input(key=f"{project_a.project_id}_compound_name").input("Compound UI B")
+    next(button for button in app.button if button.label == "Start this compound review").click().run()
+    assert not app.exception, [item.message for item in app.exception]
+    project_b = app.session_state["nora_project"]
+    assert project_b.project_id != project_a.project_id
+    assert project_b.compound_name == "Compound UI B"
+    assert project_b.assessment_input.product.active_substance == "Compound UI B"
+    assert not project_b.documents and not project_b.assertions
+    assert project_b.assessment_input.context_of_use.question_of_interest == ""
+    assert project_b.last_result is None and project_b.endpoint_workspaces == {}
+    picker = next(widget for widget in app.selectbox if widget.key and widget.key.startswith("compound_saved_"))
+    picker.set_value(project_a.project_id).run()
+    assert not app.exception, [item.message for item in app.exception]
+    restored = app.session_state["nora_project"]
+    assert restored.project_id == project_a.project_id
+    assert restored.compound_name == "Compound UI A"
+    assert restored.assessment_input.product.active_substance == "Compound UI A"
+    assert restored.assessment_input.context_of_use.target_endpoint == "신독성"
+    assert restored.assessment_input.context_of_use.question_of_interest == "A-specific renal review question"
+    assert len(restored.documents) == 1 and restored.documents[0].sha256 == document.sha256
+    assert restored.last_result["evidence_role"] == 0
+    print("PASS: compound entry is required; the domain card opens immediately; compounds A/B keep separate sources, inputs and results and A restores from the saved picker")
+
+
 def main() -> int:
     for language in ("한국어", "English"):
         verify_navigation(language)
     verify_domain_demo()
     verify_legacy_session()
     verify_unsupported_endpoint()
+    verify_compound_reviews()
     return 0
 
 

@@ -1,7 +1,8 @@
 {
-  "schema_version": "nora-project-1.0",
+  "schema_version": "nora-project-1.1",
   "project_id": "PRJ-GPLCT-EARLYTOX",
   "project_name": "GP-L-CT NTR",
+  "compound_name": "",
   "created_at_utc": "2026-08-26T00:00:00+00:00",
   "updated_at_utc": "2026-08-26T00:00:00+00:00",
   "owner": "ToxiGuard NTR",
@@ -168,7 +169,7 @@
       "timestamp_utc": "2026-08-26T00:00:00+00:00",
       "action": "Golden case generated",
       "actor": "ToxiGuard NTR",
-      "detail": "Schema nora-project-1.0"
+      "detail": "Schema nora-project-1.1"
     }
   ],
   "last_result": {
