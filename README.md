@@ -149,3 +149,5 @@ See [README_KR.md](README_KR.md), [GOVERNANCE.md](GOVERNANCE.md), and the files 
 ## License and use
 
 This repository is publicly visible for authorized demonstration and review but is **not open source**. See [LICENSE.md](LICENSE.md), [SECURITY.md](SECURITY.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+물질명을 입력해 PubChem 공개 독성 자료를 찾고, 항목별 검토 초안을 수정할 수 있습니다. [물질명 검색·수정 안내](docs/COMPOUND_LOOKUP_KR.md)를 참고하세요.

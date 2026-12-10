@@ -11,6 +11,7 @@ from dataclasses import fields, replace
 from hashlib import sha256
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import pandas as pd
 import streamlit as st
@@ -72,7 +73,15 @@ with _nora_import_lock:
     from nora.preclinical_visuals import render_current_domain, render_preclinical_explorer, render_visual_result
     from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
     from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
-    from nora.compound_review import start_compound_review, compound_identity_issue, save_review_if_meaningful
+    from nora.compound_review import create_compound_project, start_compound_review, compound_identity_issue, save_review_if_meaningful
+    from nora.compound_lookup import lookup_compound
+    from nora.compound_lookup_service import (
+        apply_lookup_result,
+        endpoint_lookup_findings,
+        endpoint_lookup_summary,
+        lookup_state,
+        save_lookup_summary,
+    )
     from nora.guideline_references import (
         load_guideline_references,
         references_for_context,
@@ -305,6 +314,7 @@ def project() -> ProjectBundle:
     assay = getattr(getattr(current, "assessment_input", None), "nam_assay", None)
     metadata = getattr(getattr(current, "assessment_input", None), "review_metadata", None)
     if (not isinstance(current, ProjectBundle) or not hasattr(current, "endpoint_workspaces") or not hasattr(current, "compound_name")
+            or not hasattr(current, "compound_lookup")
             or not hasattr(assay, "assessed_endpoint") or not hasattr(metadata, "endpoint_criteria")):
         # Streamlit preserves live session objects when modules are reloaded.
         # Rehydrate through the project serializer to add new defaults while
@@ -327,6 +337,7 @@ def set_project(value: ProjectBundle, page: str = "overview", *, preserve_curren
     st.session_state.assessment_result = None
     st.session_state.compound_name_required = False
     st.session_state.compound_name_error = ""
+    st.session_state.pop("compound_lookup_ui_error", None)
     queue_navigation(page)
 
 
@@ -383,22 +394,191 @@ def _open_endpoint_assessment(key: str) -> None:
     queue_navigation("assessment")
 
 
+def _perform_compound_lookup(p: ProjectBundle, query: str, selected_cid: int | None = None) -> None:
+    """Search only on an explicit action; ordinary reruns use the saved result."""
+    st.session_state.pop("compound_lookup_ui_error", None)
+    try:
+        if not p.compound_name:
+            bound = start_compound_review(p, query, get_store())
+            if bound is not p:
+                set_project(bound, st.session_state.get(NAV_PAGE_KEY, "overview"))
+            p = bound
+        with st.spinner(L("공개 독성 자료를 찾는 중입니다…", "Finding public toxicity references…")):
+            found = lookup_compound(query, selected_cid=selected_cid)
+    except (OSError, ValueError, TimeoutError):
+        st.session_state.compound_lookup_ui_error = L(
+            "검색을 완료하지 못했습니다. 다시 검색하거나 아래 평가 입력을 직접 수정할 수 있습니다.",
+            "The search could not be completed. Retry, or edit the assessment inputs manually.",
+        )
+        return
+    payload = found.to_dict() if hasattr(found, "to_dict") else found
+    previous_identity = (lookup_state(p).get("result", {}).get("identity") or {})
+    next_identity = payload.get("identity") or {}
+    if (payload.get("status") in {"ok", "partial"} and previous_identity.get("cid")
+            and next_identity.get("cid") and previous_identity["cid"] != next_identity["cid"]):
+        separate = create_compound_project(p.compound_name, owner=p.owner)
+        set_project(separate, "overview")
+        p = separate
+    before = project_snapshot(p)
+    apply_lookup_result(p, found)
+    if project_snapshot(p) != before:
+        st.session_state.assessment_result = None
+    get_store().save(p)
+
+
+def _lookup_source_link(label: str, url: object) -> None:
+    value = str(url or "")
+    parsed = urlsplit(value)
+    if parsed.scheme not in {"https", "http"} or not parsed.netloc:
+        return
+    st.markdown(
+        f'<a href="{html.escape(value, quote=True)}" target="_blank" rel="noopener noreferrer">'
+        f'{safe_html(label)}</a>', unsafe_allow_html=True,
+    )
+
+
+def _render_compound_lookup(endpoint_key: str | None = None) -> None:
+    p = project()
+    state = lookup_state(p)
+    saved = state.get("result") or {}
+    attempt = state.get("last_attempt") or saved
+    status = attempt.get("status", "")
+    st.markdown(f"### {safe_html(L('찾은 독성 자료 · 검토 및 수정', 'Public toxicity references · review and edit'))}")
+    if st.session_state.get("compound_lookup_ui_error"):
+        st.warning(st.session_state.compound_lookup_ui_error)
+    messages = {
+        "not_found": L("입력한 이름에 해당하는 물질을 찾지 못했습니다. 영문명·CAS 번호로 다시 검색하거나 직접 입력하세요.", "No matching compound was found. Try an English name or CAS number, or enter your review manually."),
+        "unavailable": L("공개 자료 서비스에 연결하지 못했습니다. 저장된 자료는 유지되며, 재검색하거나 직접 수정할 수 있습니다.", "The public data service is unavailable. Saved references are retained; retry or edit your review manually."),
+        "partial": L("일부 공개 자료만 가져왔습니다. 누락 항목은 원문과 추가 자료로 확인하세요.", "Only part of the public data was retrieved. Check the sources and additional evidence for missing domains."),
+        "ambiguous": L("여러 물질이 검색되었습니다. 이름·분자식·InChIKey를 비교하고 검토할 물질을 선택하세요.", "Multiple compounds matched. Compare the names, formulas and InChIKeys, then select the compound to review."),
+    }
+    if status in messages:
+        st.warning(messages[status])
+    elif not saved:
+        st.info(L("물질명을 검색하면 공개 자료와 항목별 초안이 표시됩니다. 직접 검토 내용을 입력할 수도 있습니다.", "Search a compound name to load public references and domain review drafts. You can also enter your review manually."))
+    if status == "ambiguous":
+        candidates = [item for item in attempt.get("candidates", []) if isinstance(item, dict) and isinstance(item.get("cid"), int)]
+        options = {item["cid"]: item for item in candidates}
+        if options:
+            st.caption(L("다른 CID를 선택하면 이전 시험 입력과 구분해 별도 성분 검토로 보관합니다.", "Choosing a different CID creates a separate compound review and preserves the previous study inputs."))
+            chosen = st.selectbox(
+                L("검토할 검색 물질", "Matched compound to review"), list(options),
+                format_func=lambda cid: f"{options[cid].get('title', '')} · CID {cid} · {options[cid].get('molecular_formula', '')} · {options[cid].get('inchikey', '')}",
+                key=f"{p.project_id}_lookup_candidate",
+            )
+            if st.button(L("선택한 물질의 자료 가져오기", "Load references for this compound"), key=f"{p.project_id}_lookup_select"):
+                _perform_compound_lookup(p, str(attempt.get("query") or p.compound_name), chosen)
+                st.rerun()
+    identity = saved.get("identity") or {}
+    if identity:
+        st.markdown(f"**{safe_html(str(identity.get('title') or p.compound_name))} · PubChem CID {safe_html(str(identity.get('cid', '')))}**")
+        identity_parts = [str(identity.get(key) or "") for key in ("molecular_formula", "inchikey")]
+        st.caption(" · ".join(value for value in identity_parts if value))
+        st.caption(L(
+            f"검색어: {saved.get('query', p.compound_name)} · 조회: {saved.get('retrieved_at_utc', '')} · 입력한 성분명은 유지됩니다.",
+            f"Query: {saved.get('query', p.compound_name)} · Retrieved: {saved.get('retrieved_at_utc', '')} · Your entered compound name is retained.",
+        ))
+        _lookup_source_link(L("PubChem 물질 원문", "PubChem compound record"), f"https://pubchem.ncbi.nlm.nih.gov/compound/{identity.get('cid', '')}")
+    if saved and attempt is not saved and status in {"not_found", "unavailable", "ambiguous"} and saved.get("identity"):
+        st.caption(L("아래에는 마지막으로 저장한 검색 자료가 표시됩니다.", "The last saved search references are shown below."))
+    warnings = attempt.get("warnings") or []
+    if warnings:
+        with st.expander(L("검색 범위·주의사항", "Search coverage and notices"), expanded=status in {"partial", "unavailable"}):
+            for warning in warnings:
+                st.text(str(warning))
+    query = p.compound_name or p.assessment_input.product.active_substance
+    actions = st.columns(2) if endpoint_key is None else [st.container()]
+    if actions[0].button(L("공개 자료 다시 검색", "Search public references again"), key=f"{p.project_id}_lookup_retry"):
+        selected = identity.get("cid") if isinstance(identity.get("cid"), int) else None
+        _perform_compound_lookup(p, query, selected)
+        st.rerun()
+    if endpoint_key is None and actions[1].button(L("시험·제품 입력 직접 수정", "Edit study and product inputs"), key=f"{p.project_id}_lookup_manual"):
+        queue_navigation("assessment")
+        st.rerun()
+    st.caption(L(
+        "검색 내용은 공개 문헌·독성 참고자료입니다. 자료가 없는 항목은 안전 판정이 아니며, R0–R5는 실제 시험자료와 출처 검토로 계산합니다.",
+        "These are public literature and toxicity references. Missing findings do not establish safety; R0–R5 uses reviewed study evidence and provenance.",
+    ))
+    if endpoint_key is None:
+        keys = list(PROFILE_BY_KEY)
+        counts = {key: len(endpoint_lookup_findings(p, key)) for key in keys}
+        labels = {
+            key: f"{PROFILE_BY_KEY[key].en if language() == 'en' else PROFILE_BY_KEY[key].ko} · "
+            + (f"{counts[key]} {L('건', 'finding(s)')}" if identity else L("미조회", "not retrieved"))
+            for key in keys
+        }
+        endpoint_key = st.selectbox(
+            L("공개 자료를 검토할 항목", "Domain references to review"), keys,
+            format_func=lambda key, labels=labels: labels[key],
+            key=f"{p.project_id}_lookup_domain",
+        )
+    findings = endpoint_lookup_findings(p, endpoint_key)
+    edit_tab, source_tab = st.tabs([
+        L("검토 내용 수정", "Edit review"),
+        L(f"원문 발췌 {len(findings)}건", f"Source excerpts ({len(findings)})"),
+    ])
+    with edit_tab:
+        summary = endpoint_lookup_summary(p, endpoint_key)
+        generated = (state.get("generated_summaries") or {}).get(endpoint_key, "")
+        if endpoint_key in (state.get("notes") or {}):
+            st.caption(L("직접 수정한 검토 내용 · 원문은 아래에서 비교할 수 있습니다.", "Manually edited review · the original draft is available below."))
+        with st.form(f"lookup_summary_{p.project_id}_{endpoint_key}"):
+            summary_revision = sha256(summary.encode("utf-8")).hexdigest()[:12]
+            edited = st.text_area(
+                L("항목별 검토 내용 · 직접 수정 가능", "Domain review · editable"), value=summary, height=170,
+                key=f"{p.project_id}_lookup_summary_{endpoint_key}_{summary_revision}",
+            )
+            if st.form_submit_button(L("검토 수정사항 저장", "Save review edits")):
+                before = project_snapshot(p)
+                save_lookup_summary(p, endpoint_key, edited)
+                if project_snapshot(p) != before:
+                    st.session_state.assessment_result = None
+                get_store().save(p)
+                st.success(L("검토 수정사항을 저장했습니다.", "Review edits saved."))
+        if generated and generated != summary:
+            with st.expander(L("수정 전 자동 초안 보기", "View the original generated draft")):
+                st.text(generated)
+    with source_tab:
+        if not findings:
+            if status == "unavailable" and not identity:
+                st.info(L("검색이 완료되지 않아 항목 자료를 표시할 수 없습니다. 다시 검색하거나 검토 내용을 직접 작성하세요.", "The incomplete search cannot provide domain references. Retry or write your review manually."))
+            else:
+                st.info(L("검색 범위 내 이 항목의 독성 자료가 확인되지 않았습니다. 필요한 자료를 추가하거나 검토 내용을 직접 작성하세요.", "No references for this domain were identified within this search. Add evidence or write your review below."))
+        else:
+            st.caption(L(f"원문 발췌 {len(findings)}건 · 자동 항목 분류는 확인이 필요합니다.", f"{len(findings)} source excerpt(s) · verify the automatic domain tags."))
+            for index, item in enumerate(findings):
+                with st.expander(f"{index + 1}. {item.get('heading') or item.get('source_name') or L('공개 자료', 'Public reference')}", expanded=False):
+                    st.text(str(item.get("text") or ""))
+                    _lookup_source_link(str(item.get("source_name") or L("원문 출처", "Original source")), item.get("source_url"))
+                    if item.get("pubchem_url") != item.get("source_url"):
+                        _lookup_source_link(L("PubChem 출처·원문 위치", "PubChem source location"), item.get("pubchem_url"))
+        other_findings = [item for item in saved.get("findings", []) if not item.get("endpoint_keys") or ("general_toxicity" in item.get("endpoint_keys", []) and endpoint_key != "general_toxicity")]
+        if other_findings:
+            with st.expander(L(f"일반 독성·미분류 원문 {len(other_findings)}건", f"General toxicity and unclassified sources: {len(other_findings)}")):
+                st.caption(L("장기별로 분류되지 않은 원문도 검토하세요. 항목 분류는 독성 판정이 아닙니다.", "Review excerpts without an organ-specific tag as well. Domain tagging is not a toxicity assessment."))
+                for item in other_findings:
+                    st.text(str(item.get("heading") or ""))
+                    st.text(str(item.get("text") or ""))
+                    _lookup_source_link(str(item.get("source_name") or L("원문 출처", "Original source")), item.get("source_url") or item.get("pubchem_url"))
+
+
 def _compound_entry() -> bool:
     p = project()
     name = p.compound_name or p.assessment_input.product.active_substance
-    st.markdown(f"### {safe_html(L('성분별 전임상 검토', 'Review a compound'))}")
+    st.markdown(f"### {safe_html(L('물질명으로 독성 자료 찾기', 'Find toxicity references by compound name'))}")
     with st.form(f"compound_start_{p.project_id}"):
         left, right = st.columns([3, 1.4])
         entered = left.text_input(
             L("화합물·성분명", "Compound / active substance name"), value=name,
-            placeholder=L("검토할 화합물 또는 성분명을 입력하세요", "Enter the compound or substance to review"),
+            placeholder=L("예: acetaminophen, aspirin 또는 CAS 번호", "e.g. acetaminophen, aspirin or a CAS number"),
             key=f"{p.project_id}_compound_name",
         )
-        submitted = right.form_submit_button(L("이 성분으로 검토 시작", "Start this compound review"), use_container_width=True)
+        submitted = right.form_submit_button(L("독성 자료 찾기", "Find toxicity references"), use_container_width=True)
     if submitted:
         try:
             value = start_compound_review(p, entered, get_store())
             set_project(value, "overview")
+            _perform_compound_lookup(value, value.compound_name)
             st.rerun()
         except ValueError as exc:
             st.session_state.compound_name_error = str(exc)
@@ -406,8 +586,8 @@ def _compound_entry() -> bool:
         st.error(L("먼저 화합물·성분명을 입력해 검토를 시작하세요.", "Enter a compound or substance name to start the review first."))
     if st.session_state.get("compound_name_error"):
         st.error(st.session_state.compound_name_error)
-    st.caption(L("성분별로 12개 항목의 입력·원문·평가 결과를 따로 보관합니다. 이름만으로 독성 결과를 생성하지 않습니다.",
-                 "Each compound keeps its own inputs, sources and results across 12 domains. A name alone does not generate a toxicity result."))
+    st.caption(L("영문 물질명·동의어·CAS 번호로 PubChem 공개 자료를 검색합니다. 찾은 내용과 직접 수정한 입력은 성분별 12개 항목에 보관됩니다.",
+                 "Search PubChem public references by English name, synonym or CAS number. References and editable review inputs are kept across 12 domains for each compound."))
     saved = get_store().list_compound_projects()
     if saved:
         labels = {row["project_id"]: row["compound_name"] for row in saved}
@@ -957,6 +1137,9 @@ def page_project_overview() -> None:
     if st.session_state.get("compound_name_error") or (st.session_state.get("compound_name_required") and not compound_ready):
         return
 
+    if compound_ready:
+        _render_compound_lookup()
+
     cou = p.assessment_input.context_of_use
     product = p.assessment_input.product
     current = result()
@@ -1159,12 +1342,15 @@ def page_documents() -> None:
         "customer_evidence": L("고객 프로젝트 근거", "Customer project evidence"),
         "external_reference": L("외부 참고자료", "External reference"),
     }
-    source_kind = st.selectbox(L("자료 구분", "Source category"), SOURCE_KINDS,
-        index=SOURCE_KINDS.index(selected.source_kind) if selected.source_kind in SOURCE_KINDS else 0,
-        format_func=lambda value: source_labels[value], key=f"source_kind_{selected.document_id}")
+    public_lookup_source = selected.document_id.startswith("LOOKUP-")
+    source_kind = st.selectbox(L("자료 구분", "Source category"), ["external_reference"] if public_lookup_source else SOURCE_KINDS,
+        index=0 if public_lookup_source else (SOURCE_KINDS.index(selected.source_kind) if selected.source_kind in SOURCE_KINDS else 0),
+        format_func=lambda value: source_labels[value], key=f"source_kind_{selected.document_id}", disabled=public_lookup_source)
+    if public_lookup_source:
+        st.caption(L("물질명 검색으로 가져온 공개 자료는 외부 참고자료로 보관됩니다.", "Public name-search results are retained as external references."))
     st.caption(L("고객 프로젝트에 직접 적용되는 자료인지 확인하십시오. 외부 참고자료는 고객 시험 결과를 대신하지 않습니다. 저장 시 검토·추적성 확인을 해제합니다. 이전에 적용된 입력값은 남으므로 다시 검토하십시오.",
         "Confirm that the source directly applies to this customer project. External references do not substitute for customer study results. Saving clears review/traceability attestations; previously applied input values remain and must be reviewed."))
-    if st.button(L("자료 구분 저장", "Save source category"), key=f"save_source_kind_{selected.document_id}"):
+    if st.button(L("자료 구분 저장", "Save source category"), key=f"save_source_kind_{selected.document_id}", disabled=public_lookup_source):
         selected.source_kind = source_kind
         # Source reclassification invalidates earlier provenance attestation, not
         # manually entered assessment values. Those must be reviewed explicitly.
@@ -1916,6 +2102,9 @@ def page_assessment_input() -> None:
         st.rerun()
     render_current_domain(project().assessment_input, language())
     render_context_references()
+    if project().compound_name or lookup_state(project()):
+        if st.checkbox(L("이 영역의 검색 자료·검토 수정 보기", "Show public references and review edits for this domain"), key=f"{project().project_id}_{active_key}_show_lookup"):
+            _render_compound_lookup(active_key)
     updated = _assessment_form()
     if updated:
         updated.review_metadata = project().assessment_input.review_metadata

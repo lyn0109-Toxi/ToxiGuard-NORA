@@ -75,6 +75,7 @@ class ProjectBundle:
     assessment_history: list[dict[str, Any]] = field(default_factory=list)
     endpoint_workspaces: dict[str, dict[str, Any]] = field(default_factory=dict)
     compound_name: str = ""
+    compound_lookup: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def new(cls, name: str = "새 NTR 프로젝트", owner: str = "") -> "ProjectBundle":
@@ -106,11 +107,14 @@ class ProjectBundle:
         compound_name = getattr(self, "compound_name", "")
         if not isinstance(compound_name, str):
             raise ValueError("compound_name must be a string.")
+        from .compound_lookup_service import validate_lookup_state
+        validate_lookup_state(getattr(self, "compound_lookup", {}), compound_name=compound_name)
         return {
             "schema_version": __project_schema_version__,
             "project_id": self.project_id,
             "project_name": self.project_name,
             "compound_name": compound_name,
+            "compound_lookup": deepcopy(getattr(self, "compound_lookup", {})),
             "created_at_utc": self.created_at_utc,
             "updated_at_utc": self.updated_at_utc,
             "owner": self.owner,
@@ -137,6 +141,12 @@ class ProjectBundle:
         compound_name = payload.get("compound_name", "")
         if not isinstance(compound_name, str):
             raise ValueError("compound_name must be a string.")
+        lookup = payload.get("compound_lookup", {})
+        if not isinstance(lookup, dict):
+            raise ValueError("compound_lookup must be an object.")
+        # Validate before persisting imported search results or manual overrides.
+        from .compound_lookup_service import validate_lookup_state
+        validate_lookup_state(lookup, compound_name=compound_name)
         workspaces = payload.get("endpoint_workspaces", {})
         if not isinstance(workspaces, dict):
             raise ValueError("endpoint_workspaces must be an object.")
@@ -168,6 +178,7 @@ class ProjectBundle:
             assessment_history=list(payload.get("assessment_history", [])),
             endpoint_workspaces=deepcopy(workspaces),
             compound_name=compound_name,
+            compound_lookup=deepcopy(lookup),
         )
         _portable_json(project.to_dict())
         return project
@@ -180,6 +191,7 @@ def _project_payload(project: ProjectBundle) -> dict[str, Any]:
     if not isinstance(compound_name, str):
         raise ValueError("compound_name must be a string.")
     payload["compound_name"] = compound_name
+    payload["compound_lookup"] = deepcopy(getattr(project, "compound_lookup", {}))
     return payload
 
 

@@ -158,6 +158,7 @@ def endpoint_result_states(project: ProjectBundle) -> dict[str, dict[str, Any]]:
                     # the source snapshot rather than trusting its saved role.
                     payload = {"project_id": candidate.project_id,
                                "compound_name": getattr(candidate, "compound_name", ""),
+                               "compound_lookup": deepcopy(getattr(candidate, "compound_lookup", {})),
                                "assessment_input": candidate.assessment_input.to_dict(),
                                "documents": [item.to_dict() for item in candidate.documents],
                                "assertions": [item.to_dict() for item in candidate.assertions]}

@@ -32,7 +32,11 @@ def source_issues(assertion: EvidenceAssertion, documents: Iterable[DocumentReco
         return ["source_document_missing_or_ambiguous"]
     document = matches[0]
     issues = []
-    if document.source_kind != "customer_evidence":
+    # A public lookup original cannot become a candidate-specific measured study
+    # merely by changing its display category in an imported project.
+    if document.document_id.startswith("LOOKUP-"):
+        issues.append("external_reference")
+    elif document.source_kind != "customer_evidence":
         issues.append("external_reference" if document.source_kind == "external_reference" else "source_unclassified")
     if not re.fullmatch(r"[0-9a-fA-F]{64}", document.sha256) or document.name != assertion.source_document_name:
         issues.append("source_metadata_mismatch")
