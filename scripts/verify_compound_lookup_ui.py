@@ -29,6 +29,14 @@ def no_exceptions(app) -> None:
     assert not app.exception, [item.message for item in app.exception]
 
 
+def assert_contextual_draft(value: str, *, updated: bool = False) -> None:
+    excerpt = "Updated original renal and liver reference." if updated else "Original renal and liver reference."
+    assert excerpt in value, value
+    assert "Toxicity > Organ findings" in value, value
+    assert "Public test reference" in value, value
+    assert "https://pubchem.ncbi.nlm.nih.gov/compound/1983" in value, value
+
+
 def button(app, label: str):
     return next(item for item in app.button if item.label == label)
 
@@ -71,7 +79,11 @@ def run_flow() -> None:
         assert any("unclassified public reference" in item.value for item in app.text)
         app.selectbox(key=f"{identifier}_lookup_domain").set_value("kidney").run()
         no_exceptions(app)
-        assert summary_widget(app, identifier, "kidney").value == "Original renal and liver reference."
+        assert_contextual_draft(summary_widget(app, identifier, "kidney").value)
+        tab_labels = [item.label for item in app.tabs]
+        assert tab_labels.index("Edit review") < tab_labels.index("Source excerpts (1)")
+        edit_tab = next(item for item in app.tabs if item.label == "Edit review")
+        assert any(item.key and item.key.startswith(f"{identifier}_lookup_summary_kidney_") for item in edit_tab.text_area)
         summary_widget(app, identifier, "kidney").input("User corrected renal review with limitations.")
         button(app, "Save review edits").click().run()
         no_exceptions(app)
@@ -84,7 +96,7 @@ def run_flow() -> None:
         no_exceptions(app)
         assert app.session_state["nav_page"] == "assessment"
         app.checkbox(key=f"{identifier}_liver_show_lookup").check().run()
-        assert any(item.value == "Original renal and liver reference." for item in app.text_area)
+        assert_contextual_draft(summary_widget(app, identifier, "liver").value)
         app.text_area(key=f"{identifier}_liver_cou_question").input("Editable compound-specific development question")
         button(app, "Save Assessment Input").click().run()
         no_exceptions(app)
@@ -109,8 +121,8 @@ def run_flow() -> None:
         app.button(key=f"{identifier}_lookup_retry").click().run()
         no_exceptions(app)
         assert endpoint_lookup_summary(current, "kidney") == "User corrected renal review with limitations."
-        assert current.compound_lookup["generated_summaries"]["kidney"] == "Updated original renal and liver reference."
-        assert summary_widget(app, identifier, "liver").value == "Updated original renal and liver reference."
+        assert_contextual_draft(current.compound_lookup["generated_summaries"]["kidney"], updated=True)
+        assert_contextual_draft(summary_widget(app, identifier, "liver").value, updated=True)
 
         # Public search sources cannot be reclassified as measured customer evidence.
         app.radio(key="nav_page").set_value("documents").run()

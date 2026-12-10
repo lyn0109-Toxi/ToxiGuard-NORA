@@ -127,6 +127,14 @@ def endpoint_lookup_summary(project: ProjectBundle, key: str) -> str:
     return state.get("notes", {}).get(key, state.get("generated_summaries", {}).get(key, ""))
 
 
+def _reference_draft(findings: list[dict[str, Any]], key: str) -> str:
+    # Keep labels and attribution beside numeric/classification values.
+    return "\n\n".join(
+        f"[{item.get('heading', '')}]\n{item['text']}\nSource: {item.get('source_name', '')}\n{item.get('source_url') or item.get('pubchem_url', '')}"
+        for item in findings if key in item.get("endpoint_keys", [])
+    )
+
+
 def lookup_review_content(project: ProjectBundle) -> dict[str, Any]:
     """Scientific review content; omit transient failures and retrieval clocks."""
     state = lookup_state(project)
@@ -193,7 +201,7 @@ def apply_lookup_result(project: ProjectBundle, result: Any) -> None:
             })
         state["result"] = deepcopy(payload)
         state["generated_summaries"] = {
-            key: "\n\n".join(item["text"] for item in payload.get("findings", []) if key in item.get("endpoint_keys", []))
+            key: _reference_draft(payload.get("findings", []), key)
             for key in PROFILE_BY_KEY
         }
         document = _reference_document(payload)

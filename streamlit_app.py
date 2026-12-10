@@ -513,47 +513,53 @@ def _render_compound_lookup(endpoint_key: str | None = None) -> None:
             key=f"{p.project_id}_lookup_domain",
         )
     findings = endpoint_lookup_findings(p, endpoint_key)
-    if not findings:
-        if status == "unavailable" and not identity:
-            st.info(L("검색이 완료되지 않아 항목 자료를 표시할 수 없습니다. 다시 검색하거나 검토 내용을 직접 작성하세요.", "The incomplete search cannot provide domain references. Retry or write your review manually."))
+    edit_tab, source_tab = st.tabs([
+        L("검토 내용 수정", "Edit review"),
+        L(f"원문 발췌 {len(findings)}건", f"Source excerpts ({len(findings)})"),
+    ])
+    with edit_tab:
+        summary = endpoint_lookup_summary(p, endpoint_key)
+        generated = (state.get("generated_summaries") or {}).get(endpoint_key, "")
+        if endpoint_key in (state.get("notes") or {}):
+            st.caption(L("직접 수정한 검토 내용 · 원문은 아래에서 비교할 수 있습니다.", "Manually edited review · the original draft is available below."))
+        with st.form(f"lookup_summary_{p.project_id}_{endpoint_key}"):
+            summary_revision = sha256(summary.encode("utf-8")).hexdigest()[:12]
+            edited = st.text_area(
+                L("항목별 검토 내용 · 직접 수정 가능", "Domain review · editable"), value=summary, height=170,
+                key=f"{p.project_id}_lookup_summary_{endpoint_key}_{summary_revision}",
+            )
+            if st.form_submit_button(L("검토 수정사항 저장", "Save review edits")):
+                before = project_snapshot(p)
+                save_lookup_summary(p, endpoint_key, edited)
+                if project_snapshot(p) != before:
+                    st.session_state.assessment_result = None
+                get_store().save(p)
+                st.success(L("검토 수정사항을 저장했습니다.", "Review edits saved."))
+        if generated and generated != summary:
+            with st.expander(L("수정 전 자동 초안 보기", "View the original generated draft")):
+                st.text(generated)
+    with source_tab:
+        if not findings:
+            if status == "unavailable" and not identity:
+                st.info(L("검색이 완료되지 않아 항목 자료를 표시할 수 없습니다. 다시 검색하거나 검토 내용을 직접 작성하세요.", "The incomplete search cannot provide domain references. Retry or write your review manually."))
+            else:
+                st.info(L("검색 범위 내 이 항목의 독성 자료가 확인되지 않았습니다. 필요한 자료를 추가하거나 검토 내용을 직접 작성하세요.", "No references for this domain were identified within this search. Add evidence or write your review below."))
         else:
-            st.info(L("검색 범위 내 이 항목의 독성 자료가 확인되지 않았습니다. 필요한 자료를 추가하거나 검토 내용을 직접 작성하세요.", "No references for this domain were identified within this search. Add evidence or write your review below."))
-    else:
-        st.caption(L(f"원문 발췌 {len(findings)}건 · 자동 항목 분류는 확인이 필요합니다.", f"{len(findings)} source excerpt(s) · verify the automatic domain tags."))
-        for index, item in enumerate(findings):
-            with st.expander(f"{index + 1}. {item.get('heading') or item.get('source_name') or L('공개 자료', 'Public reference')}", expanded=False):
-                st.text(str(item.get("text") or ""))
-                _lookup_source_link(str(item.get("source_name") or L("원문 출처", "Original source")), item.get("source_url"))
-                if item.get("pubchem_url") != item.get("source_url"):
-                    _lookup_source_link(L("PubChem 출처·원문 위치", "PubChem source location"), item.get("pubchem_url"))
-    other_findings = [item for item in saved.get("findings", []) if not item.get("endpoint_keys") or ("general_toxicity" in item.get("endpoint_keys", []) and endpoint_key != "general_toxicity")]
-    if other_findings:
-        with st.expander(L(f"일반 독성·미분류 원문 {len(other_findings)}건", f"General toxicity and unclassified sources: {len(other_findings)}")):
-            st.caption(L("장기별로 분류되지 않은 원문도 검토하세요. 항목 분류는 독성 판정이 아닙니다.", "Review excerpts without an organ-specific tag as well. Domain tagging is not a toxicity assessment."))
-            for item in other_findings:
-                st.text(str(item.get("heading") or ""))
-                st.text(str(item.get("text") or ""))
-                _lookup_source_link(str(item.get("source_name") or L("원문 출처", "Original source")), item.get("source_url") or item.get("pubchem_url"))
-    summary = endpoint_lookup_summary(p, endpoint_key)
-    generated = (state.get("generated_summaries") or {}).get(endpoint_key, "")
-    if endpoint_key in (state.get("notes") or {}):
-        st.caption(L("직접 수정한 검토 내용 · 원문은 아래에서 비교할 수 있습니다.", "Manually edited review · the original draft is available below."))
-    with st.form(f"lookup_summary_{p.project_id}_{endpoint_key}"):
-        summary_revision = sha256(summary.encode("utf-8")).hexdigest()[:12]
-        edited = st.text_area(
-            L("항목별 검토 내용 · 직접 수정 가능", "Domain review · editable"), value=summary, height=170,
-            key=f"{p.project_id}_lookup_summary_{endpoint_key}_{summary_revision}",
-        )
-        if st.form_submit_button(L("검토 수정사항 저장", "Save review edits")):
-            before = project_snapshot(p)
-            save_lookup_summary(p, endpoint_key, edited)
-            if project_snapshot(p) != before:
-                st.session_state.assessment_result = None
-            get_store().save(p)
-            st.success(L("검토 수정사항을 저장했습니다.", "Review edits saved."))
-    if generated and generated != summary:
-        with st.expander(L("수정 전 자동 초안 보기", "View the original generated draft")):
-            st.text(generated)
+            st.caption(L(f"원문 발췌 {len(findings)}건 · 자동 항목 분류는 확인이 필요합니다.", f"{len(findings)} source excerpt(s) · verify the automatic domain tags."))
+            for index, item in enumerate(findings):
+                with st.expander(f"{index + 1}. {item.get('heading') or item.get('source_name') or L('공개 자료', 'Public reference')}", expanded=False):
+                    st.text(str(item.get("text") or ""))
+                    _lookup_source_link(str(item.get("source_name") or L("원문 출처", "Original source")), item.get("source_url"))
+                    if item.get("pubchem_url") != item.get("source_url"):
+                        _lookup_source_link(L("PubChem 출처·원문 위치", "PubChem source location"), item.get("pubchem_url"))
+        other_findings = [item for item in saved.get("findings", []) if not item.get("endpoint_keys") or ("general_toxicity" in item.get("endpoint_keys", []) and endpoint_key != "general_toxicity")]
+        if other_findings:
+            with st.expander(L(f"일반 독성·미분류 원문 {len(other_findings)}건", f"General toxicity and unclassified sources: {len(other_findings)}")):
+                st.caption(L("장기별로 분류되지 않은 원문도 검토하세요. 항목 분류는 독성 판정이 아닙니다.", "Review excerpts without an organ-specific tag as well. Domain tagging is not a toxicity assessment."))
+                for item in other_findings:
+                    st.text(str(item.get("heading") or ""))
+                    st.text(str(item.get("text") or ""))
+                    _lookup_source_link(str(item.get("source_name") or L("원문 출처", "Original source")), item.get("source_url") or item.get("pubchem_url"))
 
 
 def _compound_entry() -> bool:

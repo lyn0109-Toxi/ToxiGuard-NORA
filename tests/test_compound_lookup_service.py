@@ -43,7 +43,10 @@ class CompoundLookupServiceTests(unittest.TestCase):
         self.assertFalse(self.project.assertions)
         self.assertEqual(self.project.documents[0].source_kind, "external_reference")
         self.assertIn("https://www.ncbi.nlm.nih.gov/books/", self.project.documents[0].extracted_text)
-        self.assertEqual(endpoint_lookup_summary(self.project, "liver"), lookup_fixture()["findings"][0]["text"])
+        summary = endpoint_lookup_summary(self.project, "liver")
+        self.assertIn(lookup_fixture()["findings"][0]["text"], summary)
+        self.assertIn("[Toxicity > Hepatotoxicity]", summary)
+        self.assertIn("https://www.ncbi.nlm.nih.gov/books/", summary)
         self.assertEqual(endpoint_lookup_summary(self.project, "kidney"), "")
         self.assertEqual(len(endpoint_lookup_findings(self.project, "liver")), 1)
         self.assertEqual(assess_project(self.project).evidence_role_code, "R0")
@@ -56,8 +59,8 @@ class CompoundLookupServiceTests(unittest.TestCase):
         apply_lookup_result(self.project, changed)
         state = lookup_state(self.project)
         self.assertEqual(endpoint_lookup_summary(self.project, "liver"), "Reviewed: requires exposure-specific interpretation.")
-        self.assertEqual(state["generated_summaries"]["liver"], "Updated public source excerpt.")
-        self.assertEqual(state["edit_history"][0]["before"], lookup_fixture()["findings"][0]["text"])
+        self.assertIn("Updated public source excerpt.", state["generated_summaries"]["liver"])
+        self.assertIn(lookup_fixture()["findings"][0]["text"], state["edit_history"][0]["before"])
         self.assertEqual(state["search_history"][0]["result"]["findings"][0]["text"], lookup_fixture()["findings"][0]["text"])
 
     def test_cleared_summary_stays_empty_after_refresh(self) -> None:
