@@ -11,11 +11,12 @@ from . import __ontology_version__, __rule_set_version__
 from .assertions import _coerce, reviewed_assertion_conflicts
 from .engine import evaluate
 from .evidence_review import application_blockers
-from .models import AssessmentInput, AssessmentResult, input_type_issues
+from .models import AssessmentInput, AssessmentResult, DataGap, GateResult, input_type_issues
 from .role_policy import nam_run_is_valid, uses_assay_specific_exposure
 from .ntr_ontology import build_review_graph, validate_review_graph
 from .projects import ProjectBundle
 from .endpoint_profiles import profile_for_endpoint
+from .compound_review import compound_identity_issue, normalize_compound_name
 
 REVIEW_FIELDS = ("expert_reviewer", "expert_reviewed_at", "expert_review_scope", "expert_review_snapshot")
 
@@ -33,6 +34,14 @@ def project_snapshot(project: ProjectBundle) -> str:
         "ontology": __ontology_version__,
         "policy": __rule_set_version__,
     }
+    # A matching declared name is already part of the hashed active substance.
+    # Keep equivalent legacy bindings stable, while hashing conflicting labels.
+    declared = getattr(project, "compound_name", "")
+    if declared:
+        actual = inp["product"]["active_substance"]
+        actual_name = normalize_compound_name(actual) if actual else ""
+        if normalize_compound_name(declared) != actual_name:
+            payload["declared_compound_name"] = declared
     encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return sha256(encoded.encode("utf-8")).hexdigest()
 
@@ -61,7 +70,7 @@ def record_expert_review(project: ProjectBundle, reviewer: str, scope: str) -> s
     return metadata.expert_review_snapshot
 
 
-def critical_source_fields(inp: AssessmentInput) -> list[str]:
+def critical_source_fields(inp: AssessmentInput, *, require_compound_identity: bool = False) -> list[str]:
     """Facts that must be source-backed before high-impact use under this profile."""
     paths = [f"product.{field}" for field in (
         "product_name", "modality", "route", "exposure_pattern", "frequency", "treatment_duration",
@@ -72,6 +81,8 @@ def critical_source_fields(inp: AssessmentInput) -> list[str]:
     if assay_exposure:
         paths.remove("product.distribution_status")
     paths += ["review_metadata.product_version", "review_metadata.test_article_batch"]
+    if require_compound_identity:
+        paths.append("product.active_substance")
     if inp.review_metadata.endpoint_criteria:
         paths.append("review_metadata.endpoint_criteria")
     if inp.ai_model.use_ai:
@@ -114,7 +125,7 @@ def _field_value(inp: AssessmentInput, path: str) -> Any:
 def missing_source_fields(project: ProjectBundle) -> list[str]:
     reviewed = [a for a in project.assertions if a.review_status in {"승인", "수정"}]
     missing = []
-    for path in critical_source_fields(project.assessment_input):
+    for path in critical_source_fields(project.assessment_input, require_compound_identity=bool(getattr(project, "compound_name", ""))):
         actual = _field_value(project.assessment_input, path)
         candidates = [a for a in reviewed if a.field_path == path]
         if isinstance(actual, list):
@@ -186,6 +197,9 @@ def assess_project(project: ProjectBundle) -> AssessmentResult:
         snapshot = "invalid-noncanonical-input"
     selected = [a for a in project.assertions if a.review_status in {"승인", "수정"}]
     blockers = application_blockers(project.assertions, project.documents)
+    identity_issue = compound_identity_issue(project)
+    if identity_issue:
+        blockers["compound_identity"] = [identity_issue]
     conflicts = reviewed_assertion_conflicts(project.assertions)
     review_missing = [a.assertion_id for a in selected
                       if not a.reviewed_by.strip() or not _valid_timestamp(a.reviewed_at_utc)]
@@ -229,7 +243,10 @@ def assess_project(project: ProjectBundle) -> AssessmentResult:
         "provenance_verified": assurance["provenance_verified"],
         "accepted_assertion_ids": sorted(a.assertion_id for a in selected),
         "verified_endpoint_criteria": assurance["verified_endpoint_criteria"],
+        "compound_name": getattr(project, "compound_name", ""),
+        "compound_identity_issue": identity_issue,
     })
+    _attach_compound_issue(assessed, identity_issue)
     final_graph = build_review_graph(inp, result=assessed, assertions=project.assertions, documents=project.documents,
                                      project_id=project.project_id, project_name=project.project_name)
     assessed.ontology_validation = validate_review_graph(final_graph)
@@ -239,5 +256,17 @@ def assess_project(project: ProjectBundle) -> AssessmentResult:
         rejected = evaluate(inp, assurance=assurance)
         rejected.audit.update(assessed.audit)
         rejected.ontology_validation = assessed.ontology_validation
+        _attach_compound_issue(rejected, identity_issue)
         return rejected
     return assessed
+
+
+def _attach_compound_issue(result: AssessmentResult, issue: str) -> None:
+    if not issue:
+        return
+    result.rule_trace.append({"rule_id": "ET-R014", "gate": "compound_identity", "status": "FAIL",
+                              "maximum_role": 0, "reason": issue})
+    result.gates.append(GateResult("성분 식별", "미통과", issue, "Evidence Role R0"))
+    result.data_gaps.append(DataGap("CMP-G001", "검토 성분과 입력·근거의 식별 불일치", issue,
+                                   "결정 제한", "ET-R014", "Evidence Role R0",
+                                   "현재 성분과 원문의 성분을 확인하십시오. 다른 성분은 새 검토로 시작하십시오."))

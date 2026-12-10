@@ -23,9 +23,13 @@ ToxiGuard NTR is an ontology-driven evidence-assurance workspace for evaluating 
 
 NTR does not certify product safety, grant animal-test waivers, predict regulatory approval, or replace expert toxicology judgment.
 
-## NTR 0.11 integration
+## NTR 0.12 integration
 
-The visual workspace includes 12 transparent PNG domain illustrations, grouped browsing, individual/all-PNG downloads, and an evidence-use result track. [Asset catalogue and prompts](assets/preclinical/README.md). Each domain now has its own input, reviewed assertions, expert snapshot and R0–R5 result. Browsing a picture does not change inputs; **Assess this domain** opens its independent workspace. Cached roles are recalculated from the evidence snapshot and become stale when source information changes.
+Start by entering the compound or active-ingredient name on the overview. Each compound has an independent project with its own documents, reviewed assertions, twelve endpoint workspaces and result history. Starting another compound saves the current review and opens clean inputs; selecting a saved review restores that compound. Names identify the subject and do not create toxicity predictions.
+
+**Explore domain** opens that compound's assessment input immediately. The selected domain and compound remain visible while entering evidence and reading results.
+
+The visual workspace includes 12 transparent PNG domain illustrations, grouped browsing, individual/all-PNG downloads, and an evidence-use result track. [Asset catalogue and prompts](assets/preclinical/README.md). Each domain has its own input, reviewed assertions, expert snapshot and R0–R5 result. Cached roles are recalculated from the evidence snapshot and become stale when source information changes.
 
 The Streamlit assessment now uses the source-verified project pipeline: local NTR RDF/SHACL validation, reviewed source assertions, scientific evidence groups, versioned hard gates, and an expert review bound to the current evidence and COU snapshot. R0–R5, the technical ceiling, rule trace, validation issues, and exported RDF share the same result.
 

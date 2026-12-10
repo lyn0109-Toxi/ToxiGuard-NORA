@@ -162,6 +162,32 @@ def png_archive() -> bytes:
     return output.getvalue()
 
 
+def _render_domain_detail(selected: PreclinicalDomain, language: str, key: str,
+                          on_assess: Callable[[str], None] | None = None) -> None:
+    with st.expander(_label("선택한 영역 · ", "Selected domain · ", language) + (selected.en if language == "en" else selected.ko), expanded=True):
+        left, right = st.columns([1, 2])
+        with left:
+            _picture(selected, language, 250)
+        with right:
+            st.markdown(f'<div class="pc-hero-title">{escape(selected.en if language == "en" else selected.ko)}</div>', unsafe_allow_html=True)
+            st.write(" · ".join(selected.focus_en if language == "en" else selected.focus_ko))
+            st.caption(_label("각 영역은 해당 성분의 근거와 필수 조건으로 계산합니다. ‘영역 보기’에서 해당 영역의 검토 화면으로 바로 이동합니다." if on_assess else "선택한 그림의 검토 범위입니다. 그림 탐색은 저장된 평가 입력을 바꾸지 않습니다.",
+                              "Each domain uses this compound's evidence and required conditions. Explore domain opens its review workspace directly." if on_assess else "Review scope for the selected illustration. Browsing does not change saved assessment inputs.", language))
+            if on_assess and st.button(_label("이 영역 평가", "Assess this domain", language), type="primary", key=f"pc_assess_{key}_{selected.key}"):
+                on_assess(selected.key)
+                st.rerun()
+            if selected.image.exists():
+                st.download_button(_label("이 항목 PNG", "Download this PNG", language), selected.image.read_bytes(), file_name=selected.image.name,
+                                   mime="image/png", key=f"pc_png_{key}_{selected.key}")
+            st.caption(_label("연결된 가이드라인", "Linked guidance", language))
+            from .guideline_references import load_guideline_references
+            references = {item["id"]: item for item in load_guideline_references()}
+            for identifier in selected.references:
+                reference = references.get(identifier)
+                if reference:
+                    st.link_button(identifier, reference["url"])
+
+
 def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult | None, language: str = "ko", *,
                                key: str = "overview", states: dict[str, dict] | None = None,
                                on_assess: Callable[[str], None] | None = None) -> None:
@@ -177,6 +203,8 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
     if selected_key not in {item.key for item in domains}:
         selected_key = domains[0].key
         st.session_state["preclinical_focus"] = selected_key
+    if on_assess is None:
+        _render_domain_detail(DOMAIN_BY_KEY[selected_key], language, key)
     for start in range(0, len(domains), 3):
         columns = st.columns(3)
         for column, domain in zip(columns, domains[start:start + 3]):
@@ -187,33 +215,14 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
                 words = domain.focus_en if language == "en" else domain.focus_ko
                 st.markdown(f'<div class="pc-card-heading"><strong>{escape(name)}</strong><span class="pc-pill {state["tone"]}">{escape(state[language])}</span></div>'
                             f'<div class="pc-keywords">{escape(" · ".join(words))}</div>', unsafe_allow_html=True)
-                if st.button(_label("보고 있는 영역", "Selected domain", language) if selected_key == domain.key else _label("영역 보기", "Explore domain", language),
+                if st.button(_label("영역 보기", "Explore domain", language),
                              key=f"pc_domain_{key}_{domain.key}", use_container_width=True):
                     st.session_state["preclinical_focus"] = domain.key
+                    if on_assess is not None:
+                        on_assess(domain.key)
                     st.rerun()
-    selected = DOMAIN_BY_KEY.get(st.session_state.get("preclinical_focus", "liver"), DOMAINS[0])
-    with st.expander(_label("선택한 영역 · ", "Selected domain · ", language) + (selected.en if language == "en" else selected.ko), expanded=True):
-        left, right = st.columns([1, 2])
-        with left:
-            _picture(selected, language, 250)
-        with right:
-            st.markdown(f'<div class="pc-hero-title">{escape(selected.en if language == "en" else selected.ko)}</div>', unsafe_allow_html=True)
-            st.write(" · ".join(selected.focus_en if language == "en" else selected.focus_ko))
-            st.caption(_label("12개 영역을 각각의 근거와 필수 조건으로 계산합니다. 그림 탐색은 입력을 바꾸지 않으며, ‘이 영역 평가’에서 해당 영역의 입력과 결과를 엽니다.",
-                              "Each of the 12 domains is assessed using its own evidence and required conditions. Browsing does not change inputs; choose Assess this domain to open its workspace.", language))
-            if on_assess and st.button(_label("이 영역 평가", "Assess this domain", language), type="primary", key=f"pc_assess_{key}_{selected.key}"):
-                on_assess(selected.key)
-                st.rerun()
-            if selected.image.exists():
-                st.download_button(_label("이 항목 PNG", "Download this PNG", language), selected.image.read_bytes(), file_name=selected.image.name,
-                                   mime="image/png", key=f"pc_png_{key}_{selected.key}")
-            st.caption(_label("연결된 가이드라인", "Linked guidance", language))
-            from .guideline_references import load_guideline_references
-            references = {item["id"]: item for item in load_guideline_references()}
-            for identifier in selected.references:
-                reference = references.get(identifier)
-                if reference:
-                    st.link_button(identifier, reference["url"])
+    if on_assess is not None:
+        _render_domain_detail(DOMAIN_BY_KEY.get(st.session_state.get("preclinical_focus", "liver"), DOMAINS[0]), language, key, on_assess)
     st.download_button(_label("12개 항목 PNG 세트 받기", "Download all 12 PNGs", language), png_archive(),
                        file_name="ToxiGuard_preclinical_PNGs.zip", mime="application/zip", key=f"pc_all_{key}")
     st.caption(_label("그림은 검토 항목을 설명하는 개념도입니다. 색이나 장기 모양은 독성 결과·위험도·시험 대체 가능성을 뜻하지 않습니다.",

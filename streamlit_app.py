@@ -30,6 +30,7 @@ from nora.assurance_demo import build_demo_project
 from nora.preclinical_visuals import render_current_domain, render_preclinical_explorer, render_visual_result
 from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
 from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
+from nora.compound_review import start_compound_review, compound_identity_issue, save_review_if_meaningful
 from nora.guideline_references import (
     load_guideline_references,
     references_for_context,
@@ -239,7 +240,8 @@ def render_guideline_library() -> None:
 
 
 @st.cache_resource
-def get_store() -> ProjectStore:
+def get_store(store_schema: str = "compound-reviews-v1") -> ProjectStore:
+    """The schema token also refreshes cached store instances after upgrade."""
     data_dir = Path(os.environ.get("NORA_DATA_DIR", APP_ROOT / ".nora_data"))
     return ProjectStore(data_dir / "projects.db")
 
@@ -250,7 +252,7 @@ def project() -> ProjectBundle:
     current = st.session_state.nora_project
     assay = getattr(getattr(current, "assessment_input", None), "nam_assay", None)
     metadata = getattr(getattr(current, "assessment_input", None), "review_metadata", None)
-    if (not isinstance(current, ProjectBundle) or not hasattr(current, "endpoint_workspaces")
+    if (not isinstance(current, ProjectBundle) or not hasattr(current, "endpoint_workspaces") or not hasattr(current, "compound_name")
             or not hasattr(assay, "assessed_endpoint") or not hasattr(metadata, "endpoint_criteria")):
         # Streamlit preserves live session objects when modules are reloaded.
         # Rehydrate through the project serializer to add new defaults while
@@ -268,6 +270,8 @@ def set_project(value: ProjectBundle, page: str = "overview") -> None:
     st.session_state.endpoint_navigation_revision = st.session_state.get("endpoint_navigation_revision", 0) + 1
     st.session_state.nora_project = value
     st.session_state.assessment_result = None
+    st.session_state.compound_name_required = False
+    st.session_state.compound_name_error = ""
     queue_navigation(page)
 
 
@@ -295,12 +299,83 @@ def _clear_assessment_widgets(project_id: str, key: str = "") -> None:
 
 
 def _open_endpoint_assessment(key: str) -> None:
-    switch_endpoint(project(), key)
+    current = project()
+    if not current.compound_name.strip():
+        active = current.assessment_input.product.active_substance.strip()
+        if not active:
+            st.session_state.compound_name_required = True
+            queue_navigation("overview")
+            return
+        try:
+            current = start_compound_review(current, active, get_store())
+            set_project(current, "overview")
+        except ValueError as exc:
+            st.session_state.compound_name_error = str(exc)
+            queue_navigation("overview")
+            return
+    try:
+        switch_endpoint(current, key)
+    except ValueError as exc:
+        st.session_state.compound_name_error = str(exc)
+        queue_navigation("overview")
+        return
+    st.session_state.compound_name_required = False
+    st.session_state.compound_name_error = ""
     _clear_assessment_widgets(project().project_id, key)
     st.session_state.endpoint_navigation_revision = st.session_state.get("endpoint_navigation_revision", 0) + 1
     st.session_state.assessment_result = None
     st.session_state.preclinical_focus = key
     queue_navigation("assessment")
+
+
+def _compound_entry() -> bool:
+    p = project()
+    name = p.compound_name or p.assessment_input.product.active_substance
+    st.markdown(f"### {safe_html(L('성분별 전임상 검토', 'Review a compound'))}")
+    with st.form(f"compound_start_{p.project_id}"):
+        left, right = st.columns([3, 1.4])
+        entered = left.text_input(
+            L("화합물·성분명", "Compound / active substance name"), value=name,
+            placeholder=L("검토할 화합물 또는 성분명을 입력하세요", "Enter the compound or substance to review"),
+            key=f"{p.project_id}_compound_name",
+        )
+        submitted = right.form_submit_button(L("이 성분으로 검토 시작", "Start this compound review"), use_container_width=True)
+    if submitted:
+        try:
+            value = start_compound_review(p, entered, get_store())
+            set_project(value, "overview")
+            st.rerun()
+        except ValueError as exc:
+            st.session_state.compound_name_error = str(exc)
+    if st.session_state.get("compound_name_required") and not name.strip():
+        st.error(L("먼저 화합물·성분명을 입력해 검토를 시작하세요.", "Enter a compound or substance name to start the review first."))
+    if st.session_state.get("compound_name_error"):
+        st.error(st.session_state.compound_name_error)
+    st.caption(L("성분별로 12개 항목의 입력·원문·평가 결과를 따로 보관합니다. 이름만으로 독성 결과를 생성하지 않습니다.",
+                 "Each compound keeps its own inputs, sources and results across 12 domains. A name alone does not generate a toxicity result."))
+    saved = get_store().list_compound_projects()
+    if saved:
+        labels = {row["project_id"]: row["compound_name"] for row in saved}
+        repeated = {label for label in labels.values() if list(labels.values()).count(label) > 1}
+        labels = {identifier: label + (f" · {identifier[-6:]}" if label in repeated else "") for identifier, label in labels.items()}
+        placeholder = L("저장된 성분 검토 선택", "Choose a saved compound review")
+        selected = st.selectbox(
+            L("저장된 성분 검토", "Saved compound reviews"), ["__choose__", *labels],
+            format_func=lambda value, labels=labels, placeholder=placeholder: labels.get(value, placeholder),
+            key=f"compound_saved_{p.project_id}_{st.session_state.get('endpoint_navigation_revision', 0)}",
+        )
+        if selected != "__choose__" and selected != p.project_id:
+            try:
+                save_review_if_meaningful(p, get_store())
+                restored = get_store().load(selected)
+                if restored is None:
+                    st.error(L("선택한 검토를 찾을 수 없습니다.", "The selected review could not be found."))
+                else:
+                    set_project(restored, "overview")
+                    st.rerun()
+            except ValueError as exc:
+                st.error(str(exc))
+    return bool(name.strip())
 
 
 def add_event(action: str, detail: str) -> None:
@@ -369,6 +444,16 @@ def header() -> None:
             key="nora_language",
             label_visibility="collapsed",
         )
+    p = project()
+    name = p.compound_name or p.assessment_input.product.active_substance
+    st.markdown(
+        f'<div class="nora-trust-line" style="font-size:1rem"><span>{safe_html(L("현재 검토 성분", "Current compound"))}</span>'
+        f'<strong>{safe_html(name or L("성분 미입력", "Compound not entered"))}</strong></div>',
+        unsafe_allow_html=True,
+    )
+    identity_error = compound_identity_issue(p)
+    if identity_error:
+        st.error(identity_error)
     st.markdown(
         f'<div class="nora-trust-line"><strong>{safe_html(T("tagline"))}</strong>'
         '</div>',
@@ -805,11 +890,17 @@ def page_consulting_studio() -> None:
 def page_project_overview() -> None:
     p = project()
 
+    compound_ready = _compound_entry()
+    if st.session_state.get("compound_name_error") or (st.session_state.get("compound_name_required") and not compound_ready):
+        return
+
     cou = p.assessment_input.context_of_use
     product = p.assessment_input.product
     current = result()
     render_preclinical_explorer(p.assessment_input, current, language(), states=endpoint_result_states(p),
                                on_assess=_open_endpoint_assessment)
+    if not compound_ready:
+        return
     render_guideline_library()
     next_title, next_description, next_page = _next_action_state()
     render_next_action(next_title, next_description, T("next_best_action"))
@@ -1338,12 +1429,13 @@ def _assessment_form() -> AssessmentInput | None:
                 L("필수 맥락", "Required context"),
             )
             p1, p2, p3 = st.columns(3)
-            product_name = p1.text_input(L("후보물질명", "Candidate Name"), value=current.product.product_name, key=f"{prefix}_product_name")
+            product_name = p1.text_input(L("후보·제품명", "Candidate / Product Name"), value=current.product.product_name, key=f"{prefix}_product_name")
             modality_options = ["저분자 NME", "올리고뉴클레오타이드", "siRNA 치료제", "나노의약품", "siRNA + 나노의약품", "바이오의약품", "유전자치료제"]
             modality = sb(p2, "제품 Modality", "Product Modality", modality_options, current.product.modality, "product_modality")
             indication = p3.text_input(L("적응증", "Indication"), value=current.product.indication, key=f"{prefix}_product_indication")
             p4, p5, p6 = st.columns(3)
-            active_substance = p4.text_input(L("유효성분·서열", "Active Substance / Sequence"), value=current.product.active_substance, key=f"{prefix}_product_active")
+            active_substance = p4.text_input(L("유효성분·서열", "Active Substance / Sequence"), value=current.product.active_substance,
+                                             disabled=bool(p.compound_name), key=f"{prefix}_product_active")
             target_mechanism = p5.text_input(L("표적·작용기전", "Target / Mechanism of Action"), value=current.product.target_mechanism, key=f"{prefix}_product_target")
             carrier_formulation = p6.text_input(L("전달체·제형", "Carrier / Formulation"), value=current.product.carrier_formulation, key=f"{prefix}_product_carrier")
             p7, p8, p9 = st.columns(3)

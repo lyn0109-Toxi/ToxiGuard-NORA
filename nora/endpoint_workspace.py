@@ -11,6 +11,7 @@ import json
 from typing import Any
 
 from .assessment_service import assess_project, project_snapshot
+from .compound_review import compound_identity_issue
 from .endpoint_profiles import PROFILES, profile_for_endpoint
 from .evidence import EvidenceAssertion
 from .models import AssessmentInput, AssessmentResult
@@ -39,6 +40,9 @@ def remember_endpoint_result(project: ProjectBundle, result: AssessmentResult) -
 
 def switch_endpoint(project: ProjectBundle, key: str, *, updated_input: AssessmentInput | None = None) -> None:
     """Save the old workspace before switching; never transplant its NAM result."""
+    identity_issue = compound_identity_issue(project)
+    if identity_issue:
+        raise ValueError(identity_issue)
     profile = profile_for_endpoint(key)
     if profile is None:
         raise ValueError("지원하지 않는 전임상 영역입니다: " + str(key))
@@ -48,6 +52,11 @@ def switch_endpoint(project: ProjectBundle, key: str, *, updated_input: Assessme
         saved_profile = profile_for_endpoint(saved_input.context_of_use.target_endpoint)
         if saved_profile is None or saved_profile.key != profile.key:
             raise ValueError("저장한 작업공간과 평가 영역이 일치하지 않습니다.")
+        saved_candidate = deepcopy(project)
+        saved_candidate.assessment_input = saved_input
+        saved_issue = compound_identity_issue(saved_candidate)
+        if saved_issue:
+            raise ValueError(saved_issue)
     old = profile_for_endpoint(project.assessment_input.context_of_use.target_endpoint)
     if old and old.key == profile.key and updated_input is None:
         return
@@ -55,6 +64,11 @@ def switch_endpoint(project: ProjectBundle, key: str, *, updated_input: Assessme
         target = profile_for_endpoint(updated_input.context_of_use.target_endpoint)
         if target is None or target.key != profile.key:
             raise ValueError("입력과 선택한 영역이 일치하지 않습니다.")
+        updated_candidate = deepcopy(project)
+        updated_candidate.assessment_input = updated_input
+        updated_issue = compound_identity_issue(updated_candidate)
+        if updated_issue:
+            raise ValueError(updated_issue)
     previous_input = project.assessment_input
     previous_claims = project.assertions
     if old:
@@ -74,11 +88,19 @@ def switch_endpoint(project: ProjectBundle, key: str, *, updated_input: Assessme
         inp.ai_model.use_ai = False
         inp.ai_model.endpoint = profile.endpoint
         inp.ai_model.result = "미평가"
+        inp.nam_assay.use_nam = False
         inp.nam_assay.assessed_endpoint = profile.endpoint
         inp.nam_assay.nam_type = ""
+        inp.nam_assay.system_origin = "불명확"
         inp.nam_assay.cell_types = []
         inp.nam_assay.endpoints = []
         inp.nam_assay.result = "미측정"
+        inp.nam_assay.metabolic_competence = "불명확"
+        inp.nam_assay.immune_competence = "불명확"
+        inp.nam_assay.exposure_design = "불명확"
+        inp.nam_assay.reproducibility = "불명확"
+        inp.nam_assay.measured_exposure = "불명확"
+        inp.nam_assay.qivive_pbpk = "불명확"
         inp.nam_assay.positive_control = "불명확"
         inp.nam_assay.negative_control = "불명확"
         inp.nam_assay.protocol_completeness = "불명확"
@@ -107,6 +129,12 @@ def endpoint_result_states(project: ProjectBundle) -> dict[str, dict[str, Any]]:
     active = profile_for_endpoint(project.assessment_input.context_of_use.target_endpoint)
     if active:
         entries[active.key] = _entry(project)
+    if compound_identity_issue(project):
+        return {
+            profile.key: {"role": None, "stale": isinstance(entries.get(profile.key), dict)
+                          and isinstance(entries[profile.key].get("last_result"), dict)}
+            for profile in PROFILES
+        }
     states = {}
     for profile in PROFILES:
         saved = entries.get(profile.key, {})
@@ -119,6 +147,9 @@ def endpoint_result_states(project: ProjectBundle) -> dict[str, dict[str, Any]]:
                 candidate = deepcopy(project)
                 candidate.assessment_input = AssessmentInput.from_dict(saved["assessment_input"])
                 candidate.assertions = [EvidenceAssertion.from_dict(item) for item in saved.get("assertions", [])]
+                if compound_identity_issue(candidate):
+                    states[profile.key] = state
+                    continue
                 same_endpoint = profile_for_endpoint(candidate.assessment_input.context_of_use.target_endpoint)
                 snapshot = result.get("audit", {}).get("snapshot_hash")
                 if (same_endpoint and same_endpoint.key == profile.key and type(role) is int
@@ -126,6 +157,7 @@ def endpoint_result_states(project: ProjectBundle) -> dict[str, dict[str, Any]]:
                     # Imported JSON can contain an edited result. Re-evaluate
                     # the source snapshot rather than trusting its saved role.
                     payload = {"project_id": candidate.project_id,
+                               "compound_name": getattr(candidate, "compound_name", ""),
                                "assessment_input": candidate.assessment_input.to_dict(),
                                "documents": [item.to_dict() for item in candidate.documents],
                                "assertions": [item.to_dict() for item in candidate.assertions]}
