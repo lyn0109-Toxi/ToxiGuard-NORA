@@ -3,15 +3,17 @@ from __future__ import annotations
 
 import io
 import zipfile
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from html import escape
 from pathlib import Path
+from typing import Callable
 
 import streamlit as st
 
 from .i18n import localize_result
 from .models import AssessmentInput, AssessmentResult
+from .endpoint_profiles import PROFILE_BY_KEY, profile_for_endpoint
 
 ASSET_DIR = Path(__file__).resolve().parents[1] / "assets" / "preclinical"
 
@@ -47,6 +49,7 @@ DOMAINS = (
     PreclinicalDomain("general_toxicity", "일반·반복투여 독성", "General & repeat-dose toxicity", "design", ("용량", "기간", "다장기 영향"), ("Dose", "Duration", "Multiple organs"), ("ICH-M3-R2", "ICH-S4")),
     PreclinicalDomain("exposure", "PK·TK / 노출 번역", "PK/TK & exposure", "design", ("농도·시간", "조직 분포", "사람 노출"), ("Concentration & time", "Distribution", "Human exposure"), ("ICH-S3A", "ICH-S3B")),
 )
+DOMAINS = tuple(replace(item, endpoint=PROFILE_BY_KEY[item.key].endpoint, automated=True) for item in DOMAINS)
 DOMAIN_BY_KEY = {item.key: item for item in DOMAINS}
 GROUPS = {"all": ("전체", "All"), "organ": ("장기·기능", "Organs & function"),
           "special": ("특수독성", "Special toxicity"), "design": ("노출·시험설계", "Exposure & study design")}
@@ -57,17 +60,26 @@ def _label(ko: str, en: str, language: str) -> str:
 
 
 def domain_for_endpoint(endpoint: str) -> PreclinicalDomain | None:
-    return next((item for item in DOMAINS if item.endpoint == endpoint and item.endpoint), None)
+    profile = profile_for_endpoint(endpoint)
+    return DOMAIN_BY_KEY.get(profile.key) if profile else None
 
 
-def domain_state(domain: PreclinicalDomain, inp: AssessmentInput, result: AssessmentResult | None) -> dict[str, str]:
-    if not domain.automated:
-        return {"ko": "영역 안내", "en": "Domain guide", "tone": "guide"}
-    if domain.endpoint != inp.context_of_use.target_endpoint:
-        return {"ko": "간독성 평가 지원", "en": "Liver assessment available", "tone": "available"}
-    if result is None:
-        return {"ko": "현재 검토 · 미평가", "en": "Current review · not assessed", "tone": "current"}
-    return {"ko": f"현재 검토 · {result.evidence_role_code}", "en": f"Current review · {result.evidence_role_code}", "tone": "current"}
+def domain_state(domain: PreclinicalDomain, inp: AssessmentInput, result: AssessmentResult | None,
+                 states: dict[str, dict] | None = None) -> dict[str, str]:
+    current = domain_for_endpoint(inp.context_of_use.target_endpoint)
+    is_current = current is not None and current.key == domain.key
+    # A role belongs to the endpoint named in the result, never to every card.
+    result_key = result.audit.get("endpoint_profile", "liver") if result else None
+    if is_current and result is not None and result_key == domain.key:
+        return {"ko": f"현재 검토 · {result.evidence_role_code}", "en": f"Current review · {result.evidence_role_code}", "tone": "current"}
+    saved = (states or {}).get(domain.key, {})
+    role = saved.get("role")
+    if saved.get("stale"):
+        prefix = f"R{role} · " if type(role) is int and 0 <= role <= 5 else ""
+        return {"ko": prefix + "재계산 필요", "en": prefix + "Recalculate", "tone": "stale"}
+    if type(role) is int and 0 <= role <= 5:
+        return {"ko": f"저장된 평가 · R{role}", "en": f"Saved assessment · R{role}", "tone": "available"}
+    return {"ko": "현재 검토 · 미평가" if is_current else "미평가", "en": "Current review · not assessed" if is_current else "Not assessed", "tone": "current" if is_current else "unknown"}
 
 
 def evidence_steps(result: AssessmentResult | None) -> list[dict[str, str]]:
@@ -106,6 +118,7 @@ def _inject_css() -> None:
     .pc-card-heading strong{font-size:1.03rem;color:#142c40;letter-spacing:-.035em}
     .pc-pill{font-size:.65rem;font-weight:700;border-radius:20px;padding:.25rem .5rem;background:#edf2f4;color:#627583}
     .pc-pill.current,.pc-pill.available{background:#e2f2ee;color:#087a70}
+    .pc-pill.stale{background:#fff1e7;color:#805131}
     .pc-keywords{color:#6b7e8a;font-size:.74rem;min-height:1.2rem;margin-bottom:.6rem}
     .pc-hero-title{font-size:1.9rem;letter-spacing:-.045em;color:#142c40;font-weight:850;margin:.4rem 0}
     .pc-source-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin:1rem 0}
@@ -149,7 +162,9 @@ def png_archive() -> bytes:
     return output.getvalue()
 
 
-def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult | None, language: str = "ko", *, key: str = "overview") -> None:
+def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult | None, language: str = "ko", *,
+                               key: str = "overview", states: dict[str, dict] | None = None,
+                               on_assess: Callable[[str], None] | None = None) -> None:
     _inject_css()
     st.markdown(f"""<div class="pc-intro"><div><div class="pc-eyebrow">Preclinical evidence atlas</div>
       <h2>{_label('그림으로 보는 전임상 검토', 'Explore nonclinical evidence visually', language)}</h2>
@@ -167,7 +182,7 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
         for column, domain in zip(columns, domains[start:start + 3]):
             with column, st.container(border=True):
                 _picture(domain, language)
-                state = domain_state(domain, inp, result)
+                state = domain_state(domain, inp, result, states)
                 name = domain.en if language == "en" else domain.ko
                 words = domain.focus_en if language == "en" else domain.focus_ko
                 st.markdown(f'<div class="pc-card-heading"><strong>{escape(name)}</strong><span class="pc-pill {state["tone"]}">{escape(state[language])}</span></div>'
@@ -184,8 +199,11 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
         with right:
             st.markdown(f'<div class="pc-hero-title">{escape(selected.en if language == "en" else selected.ko)}</div>', unsafe_allow_html=True)
             st.write(" · ".join(selected.focus_en if language == "en" else selected.focus_ko))
-            st.caption(_label("현재 자동 역할 판정: 초기 간독성. 다른 카드는 영역 안내이며, 선택해도 평가 입력을 바꾸지 않습니다.",
-                              "Automated role assessment currently covers early liver toxicity. Other cards are domain guides; selection does not change assessment inputs.", language))
+            st.caption(_label("12개 영역을 각각의 근거와 필수 조건으로 계산합니다. 그림 탐색은 입력을 바꾸지 않으며, ‘이 영역 평가’에서 해당 영역의 입력과 결과를 엽니다.",
+                              "Each of the 12 domains is assessed using its own evidence and required conditions. Browsing does not change inputs; choose Assess this domain to open its workspace.", language))
+            if on_assess and st.button(_label("이 영역 평가", "Assess this domain", language), type="primary", key=f"pc_assess_{key}_{selected.key}"):
+                on_assess(selected.key)
+                st.rerun()
             if selected.image.exists():
                 st.download_button(_label("이 항목 PNG", "Download this PNG", language), selected.image.read_bytes(), file_name=selected.image.name,
                                    mime="image/png", key=f"pc_png_{key}_{selected.key}")
@@ -213,8 +231,7 @@ def render_current_domain(inp: AssessmentInput, language: str = "ko") -> None:
     with right:
         st.markdown(f'<div class="pc-eyebrow">Current review domain</div><div class="pc-hero-title">{escape(domain.en if language == "en" else domain.ko)}</div>', unsafe_allow_html=True)
         st.caption(" · ".join(domain.focus_en if language == "en" else domain.focus_ko))
-        if not domain.automated:
-            st.caption(_label("현재는 영역 안내만 제공하며 이 endpoint의 자동 역할 판정은 지원하지 않습니다.", "Domain guide only; automated role assessment for this endpoint is not available.", language))
+        st.caption(_label("이 영역의 원문·시험계·측정항목과 필수 조건으로 R0–R5를 계산합니다.", "R0–R5 is calculated from this domain's sources, test system, readouts and required conditions.", language))
 
 
 def render_visual_result(inp: AssessmentInput, result: AssessmentResult, language: str = "ko") -> None:
@@ -229,18 +246,25 @@ def render_visual_result(inp: AssessmentInput, result: AssessmentResult, languag
         st.markdown(f'<div class="pc-eyebrow">Evidence use · {_label("안전성 등급 아님", "not a safety rating", language)}</div>', unsafe_allow_html=True)
         domain_name = domain.en if domain and language == "en" else inp.context_of_use.target_endpoint
         st.markdown(f'<div class="pc-hero-title">{escape(domain_name)} · {escape(result.evidence_role_code)}</div>', unsafe_allow_html=True)
+        profile = PROFILE_BY_KEY.get(domain.key) if domain else None
         roles_ko = ("평가 불가", "가설", "선별", "보조", "축소 지원", "대체 후보")
         roles_en = ("Unassessable", "Hypothesis", "Screening", "Supporting", "Reduction", "Replacement candidate")
+        if profile and profile.is_exposure_only:
+            roles_ko = ("평가 불가", "노출 가설", "노출 선별", "번역 보조", "노출시험 축소", "노출시험 대체 후보")
+            roles_en = ("Unassessable", "Exposure hypothesis", "Exposure screening", "Translation support", "Exposure reduction", "Exposure replacement")
         track = "".join(f'<div class="pc-role {"active" if role == result.evidence_role else ""}"><strong>R{role}</strong><small>{escape((roles_en if language == "en" else roles_ko)[role])}</small></div>' for role in range(6))
         st.markdown(f'<div class="pc-role-track">{track}</div>', unsafe_allow_html=True)
         st.caption(_label(f"자료 상한 R{result.candidate_role} → 검토 후 사용범위 {result.evidence_role_code}", f"Evidence ceiling R{result.candidate_role} → assigned scope {result.evidence_role_code}", language))
         attention = result.toxicity_direction in {"일관된 양성 신호", "양성 신호", "상충 신호"}
-        st.markdown(f'<div class="pc-signals"><div class="pc-signal {"attention" if attention else ""}">{_label("독성 신호", "Toxicity signal", language)} · <strong>{escape(localized["toxicity_direction"])}</strong></div>'
+        signal_label = _label("노출 해석", "Exposure interpretation", language) if profile and profile.is_exposure_only else _label("독성 신호", "Toxicity signal", language)
+        st.markdown(f'<div class="pc-signals"><div class="pc-signal {"attention" if attention else ""}">{signal_label} · <strong>{escape(localized["toxicity_direction"])}</strong></div>'
                     f'<div class="pc-signal {"attention" if attention else ""}">{_label("개발 우려", "Development concern", language)} · <strong>{escape(localized["development_concern"])}</strong></div></div>', unsafe_allow_html=True)
         status_words = {"PASS": "확인", "GAP": "보완", "BOUND": "일치"}
         steps = "".join(f'<div class="pc-step {item["tone"]}"><small>{escape(item[language])}</small><strong>{escape(status_words.get(item["value"], item["value"]) if language == "ko" else item["value"])}</strong></div>' for item in evidence_steps(result))
         st.markdown(f'<div class="pc-source-row">{steps}</div>', unsafe_allow_html=True)
         st.caption(_label("그림은 대상 장기, 아래 상태는 실제 프로젝트의 근거·검토 기록입니다.", "The illustration identifies the domain; the states below come from the project's evidence and review records.", language))
+        if profile and profile.is_exposure_only:
+            st.caption(_label("PK/TK 역할은 특정 노출시험 범위에 한정됩니다. 독성 방향이나 안전성을 판정하지 않습니다.", "PK/TK roles are limited to the specific exposure study. They do not determine toxicity direction or safety.", language))
     gaps = localized["data_gaps"][:3]
     if gaps:
         gap_html = "".join(f'<div class="pc-gap"><span>{escape(gap["rule_id"])}</span><strong>{escape(gap["title"])}</strong></div>' for gap in gaps)

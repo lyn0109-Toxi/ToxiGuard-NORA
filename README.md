@@ -23,9 +23,9 @@ ToxiGuard NTR is an ontology-driven evidence-assurance workspace for evaluating 
 
 NTR does not certify product safety, grant animal-test waivers, predict regulatory approval, or replace expert toxicology judgment.
 
-## NTR 0.10 integration
+## NTR 0.11 integration
 
-The visual workspace includes 12 transparent PNG domain illustrations, grouped browsing, individual/all-PNG downloads, and an evidence-use result track. [Asset catalogue and prompts](assets/preclinical/README.md). Illustrations are conceptual; only the current project's data supply its result states. Exploring another domain never changes the saved COU or extends the liver-only assessment policy.
+The visual workspace includes 12 transparent PNG domain illustrations, grouped browsing, individual/all-PNG downloads, and an evidence-use result track. [Asset catalogue and prompts](assets/preclinical/README.md). Each domain now has its own input, reviewed assertions, expert snapshot and R0–R5 result. Browsing a picture does not change inputs; **Assess this domain** opens its independent workspace. Cached roles are recalculated from the evidence snapshot and become stale when source information changes.
 
 The Streamlit assessment now uses the source-verified project pipeline: local NTR RDF/SHACL validation, reviewed source assertions, scientific evidence groups, versioned hard gates, and an expert review bound to the current evidence and COU snapshot. R0–R5, the technical ceiling, rule trace, validation issues, and exported RDF share the same result.
 
@@ -50,7 +50,9 @@ Question of Interest
 
 ## Current scientific scope
 
-The v0.4 vertical slice focuses on **early hepatotoxicity** for:
+The internal evidence-use calculation covers liver, kidney, cardiovascular, neural, respiratory, immune, genetic, reproductive/developmental, carcinogenicity, local-tolerance, general/repeat-dose and PK/TK domains. [Domain policy and source basis](docs/ENDPOINT_POLICY_KR.md). These are review profiles, not validated predictions or regulatory acceptance criteria. PK/TK evaluates exposure evidence without inferring toxicity absence; its quantitative-AI path is capped at R2 until an appropriate regression-validation schema is available.
+
+Product context includes:
 
 - small-molecule NMEs,
 - oligonucleotides and siRNA,

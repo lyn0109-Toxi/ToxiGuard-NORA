@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 import uuid
+from copy import deepcopy
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -13,6 +14,7 @@ from typing import Any
 from . import __project_schema_version__
 from .evidence import DocumentRecord, EvidenceAssertion
 from .models import AssessmentInput
+from .endpoint_profiles import PROFILE_BY_KEY, profile_for_endpoint
 
 
 def utc_now() -> str:
@@ -65,6 +67,7 @@ class ProjectBundle:
     audit_events: list[AuditEvent] = field(default_factory=list)
     last_result: dict[str, Any] | None = None
     assessment_history: list[dict[str, Any]] = field(default_factory=list)
+    endpoint_workspaces: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @classmethod
     def new(cls, name: str = "새 NTR 프로젝트", owner: str = "") -> "ProjectBundle":
@@ -107,10 +110,27 @@ class ProjectBundle:
             "audit_events": [item.to_dict() for item in self.audit_events],
             "last_result": self.last_result,
             "assessment_history": self.assessment_history,
+            "endpoint_workspaces": self.endpoint_workspaces,
         }
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> "ProjectBundle":
+        workspaces = payload.get("endpoint_workspaces", {})
+        if not isinstance(workspaces, dict):
+            raise ValueError("endpoint_workspaces must be an object.")
+        for key, entry in workspaces.items():
+            if not isinstance(key, str) or not isinstance(entry, dict):
+                raise ValueError("Each endpoint workspace must be an object with a string key.")
+            saved_input = AssessmentInput.from_dict(entry.get("assessment_input", {}))
+            profile = profile_for_endpoint(saved_input.context_of_use.target_endpoint)
+            if key not in PROFILE_BY_KEY or profile is None or profile.key != key:
+                raise ValueError("Workspace key and input endpoint must match.")
+            if not isinstance(entry.get("assertions", []), list) or not all(isinstance(a, dict) for a in entry.get("assertions", [])):
+                raise ValueError("Workspace assertions must be a list of objects.")
+            if entry.get("last_result") is not None and not isinstance(entry["last_result"], dict):
+                raise ValueError("Workspace last_result must be an object or null.")
+            if not isinstance(entry.get("assessment_history", []), list):
+                raise ValueError("Workspace assessment_history must be a list.")
         return cls(
             project_id=str(payload.get("project_id") or f"PRJ-{uuid.uuid4().hex[:12]}"),
             project_name=str(payload.get("project_name", "NTR 프로젝트")),
@@ -124,6 +144,7 @@ class ProjectBundle:
             audit_events=[AuditEvent.from_dict(item) for item in payload.get("audit_events", [])],
             last_result=payload.get("last_result"),
             assessment_history=list(payload.get("assessment_history", [])),
+            endpoint_workspaces=deepcopy(workspaces),
         )
 
 

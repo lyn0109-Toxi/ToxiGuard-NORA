@@ -7,8 +7,9 @@ from typing import Iterable
 
 from . import __ontology_version__, __rule_set_version__
 from .ai_credibility import assess_ai_credibility
+from .endpoint_profiles import DOMAIN_POLICY_VERSION, profile_for_endpoint
 from .models import AssessmentInput, AssessmentResult, DataGap, GateResult
-from .role_policy import POLICY_VERSION, apply_role_policy, nam_run_is_valid, numeric_input_issues
+from .role_policy import POLICY_VERSION, apply_role_policy, endpoints_match, nam_run_is_valid, numeric_input_issues, uses_assay_specific_exposure
 
 
 ROLE_DEFINITIONS = {
@@ -53,6 +54,15 @@ def _bounded(value: float, low: float = 0.0, high: float = 4.0) -> float:
 def _average(values: Iterable[float]) -> float:
     data = list(values)
     return sum(data) / len(data) if data else 0.0
+
+
+def _endpoint_audit(inp: AssessmentInput) -> dict[str, str | None]:
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    return {
+        "endpoint_profile": profile.key if profile else None,
+        "target_endpoint": profile.endpoint if profile else inp.context_of_use.target_endpoint,
+        "endpoint_policy_version": DOMAIN_POLICY_VERSION,
+    }
 
 
 def _modality_covered(inp: AssessmentInput) -> bool:
@@ -232,7 +242,7 @@ def _candidate_applicability(inp: AssessmentInput, gaps: list[DataGap]) -> float
             "Unknown": 1.0,
             "해당 없음": 0.0,
         }.get(status, 1.0)
-        if inp.ai_model.endpoint != inp.context_of_use.target_endpoint:
+        if not endpoints_match(inp.ai_model.endpoint, inp.context_of_use.target_endpoint):
             score = 0.0
             _add_gap(
                 gaps,
@@ -270,8 +280,8 @@ def _candidate_applicability(inp: AssessmentInput, gaps: list[DataGap]) -> float
 
     if inp.nam_assay.use_nam:
         score = 2.5
-        if inp.context_of_use.target_endpoint != "초기 간독성":
-            score = 1.3
+        if not endpoints_match(getattr(inp.nam_assay, "assessed_endpoint", "초기 간독성"), inp.context_of_use.target_endpoint):
+            score = 0.0
         if inp.nam_assay.system_origin == "사람 유래":
             score += 0.5
         if inp.product.test_article_representativeness == "임상제품 대표성 확인":
@@ -286,6 +296,47 @@ def _candidate_applicability(inp: AssessmentInput, gaps: list[DataGap]) -> float
 def _human_relevance(inp: AssessmentInput, gaps: list[DataGap]) -> float:
     nam = inp.nam_assay
     supporting = inp.supporting_evidence
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    if profile is None:
+        return 0.0
+    if profile and profile.key != "liver":
+        if not nam.use_nam:
+            score = (1.2 if supporting.human_evidence else 0.0) + (0.6 if supporting.mechanistic_evidence else 0.0)
+            _add_gap(gaps, "EP-G-HUMAN", "선택 endpoint의 사람 관련 시험근거 부족",
+                     f"{profile.ko}의 모델과 관찰값을 확인할 수 있는 사람 관련 근거가 필요합니다.",
+                     "주요 보완", "ET-R010", "사람 관련성 및 근거 역할 제한",
+                     "현재 endpoint에 적합한 시험계와 사람·기전 근거를 확보하십시오.")
+            return _bounded(score)
+        model_matches = bool(set(nam.cell_types).intersection(profile.cells))
+        readout_matches = bool(set(nam.endpoints).intersection(profile.readouts))
+        score = {"사람 유래": 1.0, "사람·동물 혼합": 0.5}.get(nam.system_origin, 0.0)
+        score += 1.0 if model_matches else 0.0
+        score += 1.0 if readout_matches else 0.0
+        score += 0.5 if supporting.human_evidence else 0.0
+        score += 0.5 if supporting.mechanistic_evidence else 0.0
+        if not model_matches:
+            _add_gap(gaps, "EP-G-MODEL", "선택 endpoint의 모델 구성 미확인",
+                     f"{profile.ko}에 대응하는 세포·모델이 선택되지 않았습니다. 간세포를 다른 장기의 근거로 자동 전용하지 않습니다.",
+                     "결정 제한", "ET-R002", "현재 endpoint의 Evidence Role 최대 R1",
+                     "현재 endpoint의 모델 구성·기능을 보고서에서 확인하십시오.")
+        if not readout_matches:
+            _add_gap(gaps, "EP-G-READOUT", "선택 endpoint의 측정값 미확인",
+                     f"입력된 측정 항목이 {profile.ko}의 등록된 readout과 일치하지 않습니다.",
+                     "결정 제한", "ET-R002", "현재 endpoint의 Evidence Role 최대 R1",
+                     "현재 독성질문에 대응하는 측정 항목과 해석 범위를 명시하십시오.")
+        if profile.needs_metabolism and nam.metabolic_competence != "충분히 확인":
+            score = min(score, 2.4)
+            _add_gap(gaps, "EP-G-METABOLISM", "endpoint별 대사·활성화 조건 미확인",
+                     "이 시험계에 적절한 대사능 또는 대사활성화 조건이 충분히 확인되지 않았습니다.",
+                     "주요 보완", "ET-R010", "현재 endpoint의 Evidence Role 최대 R2",
+                     "선택 endpoint와 물질에 필요한 대사·활성화 조건을 확인하십시오.")
+        if profile.needs_immune and nam.immune_competence != "충분":
+            score = min(score, 2.4)
+            _add_gap(gaps, "EP-G-IMMUNE", "endpoint별 면역 기능 미확인",
+                     "면역세포의 기능과 적절한 반응 조건이 확인되지 않았습니다.",
+                     "주요 보완", "ET-R010", "현재 endpoint의 Evidence Role 최대 R2",
+                     "면역세포 구성·기능·반응성을 원자료와 함께 확인하십시오.")
+        return _bounded(score)
     if not nam.use_nam:
         score = 0.0
         if supporting.human_evidence:
@@ -301,7 +352,7 @@ def _human_relevance(inp: AssessmentInput, gaps: list[DataGap]) -> float:
                 "주요 보완",
                 "ET-R010",
                 "사람 관련성 및 Evidence Role 제한",
-                "사람 유래 간 모델, 임상 class 또는 사람 조직 기반 기전근거를 추가하십시오.",
+                "현재 endpoint의 사람 관련 모델, 임상 class 또는 사람 조직 기반 기전근거를 추가하십시오.",
             )
         return _bounded(score)
 
@@ -368,6 +419,37 @@ def _human_relevance(inp: AssessmentInput, gaps: list[DataGap]) -> float:
 def _exposure_relevance(inp: AssessmentInput, gaps: list[DataGap]) -> float:
     product = inp.product
     nam = inp.nam_assay
+    if uses_assay_specific_exposure(inp):
+        profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+        metadata = inp.review_metadata
+        if not nam.use_nam:
+            _add_gap(gaps, "EP-G-ASSAY-EXPOSURE", "assay별 노출 조건 미확인",
+                     "특수독성 시험의 농도·관찰창·기간·접촉 조건을 현재 NAM 자료에서 확인할 수 없습니다.",
+                     "주요 보완", "ET-R007", "노출 맥락 및 근거 역할 제한",
+                     "현재 endpoint에 맞는 시험 노출 조건과 임상 맥락의 연결을 확보하십시오.")
+            return 0.0
+        concentration_defined = bool(nam.nominal_exposure.strip())
+        condition_values = (metadata.nam_exposure_duration, metadata.nam_exposure_schedule, metadata.nam_exposure_route)
+        condition_count = sum(bool(value.strip()) for value in condition_values)
+        clinical_context_count = sum(bool(value.strip()) for value in (product.route, product.treatment_duration))
+        criterion = next((item.key for item in profile.criteria if item.required_role == 4), "")
+        coverage_claimed = criterion in metadata.endpoint_criteria
+        # These diagnostic contributions summarize declared scope, not measured
+        # predictive validity. The strict policy separately requires accepted
+        # source assertions, assay criteria and snapshot-bound expert review.
+        score = (1.0 if concentration_defined else 0.0) + 0.4 * condition_count
+        score += 0.4 * clinical_context_count + (1.0 if coverage_claimed else 0.0)
+        if not concentration_defined or condition_count != 3 or clinical_context_count != 2:
+            _add_gap(gaps, "EP-G-ASSAY-EXPOSURE", "assay별 노출 맥락 불완전",
+                     "시험농도, 실제 실험 기간·일정·경로와 임상 경로·기간 맥락을 모두 명시해야 합니다.",
+                     "주요 보완", "ET-R007", "현재 assay의 고영향 근거 역할 제한",
+                     "유전독성 시험의 실험조건, 생식·발생 관찰창, 발암성 WoE 또는 국소 접촉 조건에 맞는 노출 맥락을 보완하십시오.")
+        if not coverage_claimed:
+            _add_gap(gaps, "EP-G-ASSAY-TRANSLATION", "assay별 R4 범위 확인 필요",
+                     f"{profile.ko}의 assay별 노출·관찰창·범위 기준이 확인되지 않았습니다.",
+                     "주요 보완", "ET-R007", "현재 endpoint의 Evidence Role 최대 R3",
+                     "해당 항목의 R4 기준을 실제 보고서와 검토기록에서 확인하십시오.")
+        return _bounded(score)
     score = 0.0
 
     if product.human_cmax or product.human_auc:
@@ -446,7 +528,7 @@ def _exposure_relevance(inp: AssessmentInput, gaps: list[DataGap]) -> float:
             "주요 보완",
             "ET-R007",
             "조직 노출 번역 제한",
-            "정량적 간·비장 biodistribution과 시간경과별 잔류를 확보하십시오.",
+            "현재 endpoint와 관련된 조직의 정량 분포와 시간경과별 잔류를 확보하십시오.",
         )
 
     return _bounded(score)
@@ -476,6 +558,19 @@ def _evidence_concordance(inp: AssessmentInput, gaps: list[DataGap]) -> tuple[fl
         if enabled:
             streams += 1
             score += 0.35
+
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    if profile and profile.is_exposure_only:
+        # ADME/PK/TK values are not positive or negative toxicity observations.
+        # Cross-source quantitative validation is a separate source-backed
+        # endpoint criterion; a pair of negative labels grants no agreement.
+        score += 1.7 if streams >= 2 else 1.2 if streams == 1 else 0.0
+        if streams < 2:
+            _add_gap(gaps, "ET-G024", "독립적 노출 근거 흐름 부족",
+                     "단일 노출 자료만으로 정량 번역의 일치성을 확인할 수 없습니다.",
+                     "주요 보완", "ET-R012", "R4/R5 판정 불가",
+                     "현재 노출 범위의 독립적인 정량 검증 근거를 추가하십시오.")
+        return _bounded(score), streams, False
 
     if ai_result and nam_result:
         ai_direction = "negative" if ai_result.startswith("음성") else "positive" if ai_result.startswith("양성") else "equivocal"
@@ -518,6 +613,9 @@ def _evidence_concordance(inp: AssessmentInput, gaps: list[DataGap]) -> tuple[fl
 
 
 def _toxicity_direction(inp: AssessmentInput, conflict: bool) -> str:
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    if profile and profile.is_exposure_only:
+        return "노출 근거 — 독성 방향 미판정"
     if conflict:
         return "상충"
     directions: list[str] = []
@@ -585,6 +683,8 @@ def _development_concern(
     exposure: float,
     uncertainty: str,
 ) -> str:
+    if direction == "노출 근거 — 독성 방향 미판정":
+        return "독성 우려 미판정 — 노출 근거만 평가"
     if direction in {"일관된 양성 신호", "양성 신호"}:
         if evidence_confidence in {"높음", "중간"} or human >= 2.5 or exposure >= 2.5:
             return "높음 — 신뢰 가능한 독성신호의 확인·기전규명 우선"
@@ -609,6 +709,15 @@ def _development_concern(
 
 
 def _animal_use_text(role: int, direction: str, concern: str) -> tuple[str, str]:
+    if direction == "노출 근거 — 독성 방향 미판정":
+        return {
+            0: ("노출 근거 평가 불가", "현재 노출 자료를 평가할 필수정보 또는 유효한 실행이 부족합니다."),
+            1: ("노출 가설 생성", "노출 기전 또는 모델 가정을 제안할 수 있으나 시험 축소를 지지하지 않습니다."),
+            2: ("노출 선별 근거", "노출 조건과 후속 측정의 선별에만 사용합니다. 독성 안전성을 판단하지 않습니다."),
+            3: ("노출 번역 보조", "정의된 PK/TK·분포 범위에서 다른 근거의 해석을 보조합니다."),
+            4: ("특정 노출시험 축소 지원", "검토된 특정 PK/TK·분포 시험의 sampling 또는 중복 측정 축소 논의에 한정됩니다. 독성시험 축소를 포괄하지 않습니다."),
+            5: ("특정 노출시험 대체 후보", "검증된 좁은 COU의 특정 PK/TK·분포 시험 대체 후보입니다. 독성 endpoint 또는 전체 독성패키지 대체를 뜻하지 않습니다."),
+        }[role]
     if direction in {"일관된 양성 신호", "양성 신호"} or concern.startswith("높음") or concern.startswith("중간–높음"):
         return (
             "축소보다 독성신호 확인 우선",
@@ -650,7 +759,8 @@ def evaluate(inp: AssessmentInput, *, assurance: dict | None = None) -> Assessme
                        "ontology_version": __ontology_version__, "rule_set_version": __rule_set_version__,
                        "input_hash": sha256(repr(inp.to_dict()).encode("utf-8")).hexdigest()[:16],
                        "role_policy_version": POLICY_VERSION, "legacy_attestation_mode": False,
-                       "invalid_numeric_fields": issues, "evidence_snapshot_hash": assurance.get("snapshot_hash", "")},
+                       "invalid_numeric_fields": issues, "evidence_snapshot_hash": assurance.get("snapshot_hash", ""),
+                       **_endpoint_audit(inp)},
                 candidate_role=0, conclusion_state="NotReviewed", rule_trace=trace,
                 ontology_validation={"mode": "strict", "schema_conforms": assurance.get("schema_conforms"),
                                      "schema_issues": assurance.get("schema_issues", []), "numeric_issues": issues},
@@ -662,6 +772,7 @@ def evaluate(inp: AssessmentInput, *, assurance: dict | None = None) -> Assessme
     ai = inp.ai_model
     nam = inp.nam_assay
     support = inp.supporting_evidence
+    profile = profile_for_endpoint(cou.target_endpoint)
 
     if not cou.question_of_interest.strip():
         _add_gap(
@@ -673,11 +784,21 @@ def evaluate(inp: AssessmentInput, *, assurance: dict | None = None) -> Assessme
             gaps, "ET-G001B", "후보물질 미정의", "평가 대상 후보물질을 확인할 수 없습니다.",
             "결정 제한", "ET-R001", "Evidence Role R0", "후보물질명과 modality를 정의하십시오.",
         )
-    if cou.target_endpoint != "초기 간독성":
+    if profile is None:
         _add_gap(
-            gaps, "ET-G000", "MVP 활성범위 밖", "현재 v0.8의 상세 규칙은 초기 간독성에 한정됩니다.",
-            "결정 제한", "ET-R001", "Evidence Role R0", "초기 간독성 vertical slice로 평가하거나 검증된 endpoint 모듈을 추가하십시오.",
+            gaps, "ET-G000", "등록되지 않은 endpoint", "현재 선택값에 해당하는 endpoint 정책이 등록되지 않았습니다.",
+            "결정 제한", "ET-R001", "Evidence Role R0", "등록된 검토 항목을 선택하고 해당 항목의 근거와 사용범위를 정의하십시오.",
         )
+    if nam.use_nam and not endpoints_match(getattr(nam, "assessed_endpoint", "초기 간독성"), cou.target_endpoint):
+        _add_gap(gaps, "EP-G-ENDPOINT", "NAM 평가 endpoint 불일치",
+                 "NAM이 실제로 평가한 endpoint와 현재 COU가 다릅니다. 다른 장기의 결과를 이전하지 않습니다.",
+                 "결정 제한", "ET-R002", "Evidence Role R0",
+                 "현재 endpoint의 시험자료를 연결하고 실제 평가한 endpoint를 명시하십시오.")
+    if profile and profile.is_exposure_only and ai.use_ai:
+        _add_gap(gaps, "EP-G-QUANTITATIVE-AI", "정량 노출 AI 검증 스키마 없음",
+                 "현재 AI 카드의 분류 성능은 PK/TK 정량 예측오차의 검증을 대신하지 않습니다.",
+                 "결정 제한", "ET-R005", "노출 AI 근거 역할 최대 R2",
+                 "정량 AI 오차 검증 모듈이 준비되기 전에는 ADME/NAM과 독립 정량 근거를 이용하여 높은 역할을 검토하십시오.")
     if not ai.use_ai and not nam.use_nam:
         _add_gap(
             gaps, "ET-G000B", "평가방법 없음", "AI 또는 NAM 근거 중 하나 이상을 입력해야 합니다.",
@@ -787,7 +908,7 @@ def evaluate(inp: AssessmentInput, *, assurance: dict | None = None) -> Assessme
             [
                 GateResult("독성 질문·COU", "통과" if cou.question_of_interest and product.product_name else "미통과", "질문과 제품이 정의되어야 합니다.", "미통과 시 R0"),
                 GateResult("방법 식별·버전", "통과" if (not ai.use_ai or (ai.model_name and ai.model_version)) else "미통과", "정확한 모델/시험법 버전이 필요합니다.", "미통과 시 R0 또는 R1"),
-                GateResult("Endpoint 일치", "통과" if (not ai.use_ai or ai.endpoint == cou.target_endpoint) and cou.target_endpoint == "초기 간독성" else "미통과", "방법 endpoint와 독성질문이 일치해야 합니다.", "미통과 시 R0"),
+                GateResult("Endpoint 일치", "통과" if profile and (not ai.use_ai or endpoints_match(ai.endpoint, cou.target_endpoint)) and (not nam.use_nam or endpoints_match(getattr(nam, "assessed_endpoint", "초기 간독성"), cou.target_endpoint)) else "미통과", "방법 endpoint와 현재 검토 질문이 일치해야 합니다.", "미통과 시 R0"),
                 GateResult("후보 적용범위", "통과" if not ai.use_ai or domain in {"In-domain", "Borderline"} else "미통과", f"AI domain status: {domain}", "Out-of-domain 음성은 최대 R1"),
                 GateResult("NAM 실행 유효성", "통과" if not nam.use_nam or nam_run_is_valid(inp) else "미통과", "대조군·프로토콜과 실행상태가 유효해야 합니다.", "무효 실행은 근거 제외"),
                 GateResult("사람 관련성", "통과" if human >= 2.5 else "조건부", "관련 세포·대사·면역기능을 확인합니다.", "낮으면 R3 이상 제한"),
@@ -810,6 +931,9 @@ def evaluate(inp: AssessmentInput, *, assurance: dict | None = None) -> Assessme
         displayed_stream_count = min(verified_count, declared_count) if type(verified_count) is int and verified_count >= 0 else 0
     role_code, role_name, role_desc = ROLE_DEFINITIONS[role]
     animal_status, animal_desc = _animal_use_text(role, toxicity_direction, development_concern)
+    if profile and profile.is_exposure_only:
+        role_name = ("평가 불가", "노출 가설 생성", "노출 선별", "노출 번역 보조", "특정 노출시험 축소 지원", "특정 노출시험 대체 후보")[role]
+        role_desc = animal_desc
 
     observations: list[str] = [
         f"평가 대상은 {product.product_name or '미정 후보물질'}이며 제품 modality는 {product.modality}, 투여경로는 {product.route}입니다.",
@@ -823,6 +947,8 @@ def evaluate(inp: AssessmentInput, *, assurance: dict | None = None) -> Assessme
         observations.append(f"{nam.nam_type} NAM에서 {nam.result} 결과가 입력되었고 노출설계는 {nam.exposure_design}입니다.")
 
     interpretations: list[str] = []
+    if profile and profile.is_exposure_only:
+        interpretations.append("PK/TK·분포 자료의 R0–R5는 정의된 노출 연구에서의 근거 사용범위입니다. 정량 노출값 또는 모델의 음성·양성 라벨로 독성 방향이나 안전성을 판정하지 않습니다.")
     if ai.use_ai and domain == "Out-of-domain":
         interpretations.append("AI 모델의 일반적 성능과 별개로 현재 후보는 적용범위 밖이므로 음성예측을 낮은 독성우려로 해석할 수 없습니다.")
     if ai.use_ai and ai.probability_percent is not None and ai.probability_type != "보정된 확률":
@@ -833,9 +959,9 @@ def evaluate(inp: AssessmentInput, *, assurance: dict | None = None) -> Assessme
         interpretations.append("이번 NAM 실행은 대조군·프로토콜·결과 해석 요건을 충족하지 못하여 점수, 근거 일치성 및 독성 방향 집계에서 제외했습니다. 입력된 한계는 데이터 갭에 보존했습니다.")
     if ai.use_ai and ai.leakage_assessment in {"누수 확인", "누수 가능성"}:
         interpretations.append("Data leakage 가능성 때문에 보고된 검증성능이 과대평가됐을 수 있습니다.")
-    if nam.use_nam and nam.result == "음성" and nam.measured_exposure == "측정 안 됨":
+    if nam.use_nam and nam.result == "음성" and nam.measured_exposure == "측정 안 됨" and not (profile and profile.is_exposure_only) and not uses_assay_specific_exposure(inp):
         interpretations.append("실제 free 또는 세포내 노출이 입증되지 않아 NAM 음성결과는 Reliable Negative가 아닙니다.")
-    if nam.use_nam and product.exposure_pattern in {"반복 노출", "지속 노출"} and nam.exposure_design == "단회/급성 노출":
+    if nam.use_nam and product.exposure_pattern in {"반복 노출", "지속 노출"} and nam.exposure_design == "단회/급성 노출" and not uses_assay_specific_exposure(inp):
         interpretations.append("반복 또는 지속 투여계획을 급성 단회 NAM으로만 평가하여 누적·적응·지연독성의 불확실성이 남습니다.")
     if conflict:
         interpretations.append("AI와 NAM 근거가 상충하므로 어느 결과도 우선하지 않고 원인 규명과 독립적 확인이 필요합니다.")
@@ -874,7 +1000,8 @@ def evaluate(inp: AssessmentInput, *, assurance: dict | None = None) -> Assessme
         "evidence_traceable": support.evidence_traceable,
         "version_locked": support.version_locked,
         "expert_review_note": support.expert_review_note,
-        "prototype_boundary": "초기 간독성 vertical slice; 연구 및 의사결정 지원용",
+        "prototype_boundary": f"{profile.endpoint if profile else cou.target_endpoint}의 정의된 COU; 연구 및 의사결정 지원용",
+        **_endpoint_audit(inp),
         "role_policy_version": POLICY_VERSION,
         "legacy_attestation_mode": assurance is None,
         "candidate_role": decision.candidate_role,

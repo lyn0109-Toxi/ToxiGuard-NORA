@@ -13,7 +13,7 @@
     "governance": "https://toxiguard.ai/ontology/earlytox/governance#",
     "ntr": "https://toxiguard.ai/ontology/ntr#"
   },
-  "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:case",
+  "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:case",
   "@type": [
     "assessment:AssessmentRun",
     "ntr:ReviewCase"
@@ -21,7 +21,7 @@
   "core:hasIdentifier": "NORA-SAMPLE-GP-L-CT",
   "core:hasTimestamp": "2026-08-26T00:00:00+00:00",
   "core:isPartOfProject": {
-    "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:program",
+    "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:program",
     "@type": "core:DevelopmentProgram",
     "core:hasName": "GP-L-CT NTR"
   },
@@ -36,10 +36,10 @@
     "decision:hasModelInfluence": 3,
     "decision:hasDecisionConsequence": 3,
     "decision:hasDecisionOwner": "독성책임자",
-    "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:question"
+    "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:question"
   },
   "assessment:evaluatesProduct": {
-    "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:product",
+    "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:product",
     "@type": [
       "product:InvestigationalProduct",
       "product:siRNANanomedicine"
@@ -239,7 +239,7 @@
       {
         "gate": "Endpoint 일치",
         "status": "통과",
-        "rationale": "방법 endpoint와 독성질문이 일치해야 합니다.",
+        "rationale": "방법 endpoint와 현재 검토 질문이 일치해야 합니다.",
         "effect": "미통과 시 R0"
       },
       {
@@ -287,7 +287,7 @@
       {
         "gate": "defined_context",
         "status": "PASS",
-        "rationale": "제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다.",
+        "rationale": "제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다.",
         "effect": "현재 정책의 역할 상한 R5"
       },
       {
@@ -312,6 +312,18 @@
         "gate": "endpoint_match",
         "status": "PASS",
         "rationale": "AI endpoint와 현재 독성질문이 일치해야 합니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "nam_endpoint_match",
+        "status": "PASS",
+        "rationale": "NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "exposure_ai_quantitative_validation",
+        "status": "NOT_APPLICABLE",
+        "rationale": "현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오.",
         "effect": "현재 정책의 역할 상한 R5"
       },
       {
@@ -862,9 +874,9 @@
   "governance:hasAudit": {
     "assessment_id": "NORA-SAMPLE-GP-L-CT",
     "assessment_timestamp_utc": "2026-08-26T00:00:00+00:00",
-    "ontology_version": "TG-PTO-ET v0.9 + NTR 0.9.0-draft",
-    "rule_set_version": "ET + AI Credibility + NTR Hard Gates 1.0.0",
-    "input_hash": "4b6adc33788adc40",
+    "ontology_version": "TG-PTO-ET v0.9 + NTR 0.10.0-draft",
+    "rule_set_version": "ET + AI Credibility + NTR Hard Gates 2.0.0",
+    "input_hash": "c64ad367da550bf4",
     "ai_domain_status": "Out-of-domain",
     "ai_prediction_reliability": "평가 불가",
     "evidence_confidence": "낮음",
@@ -875,8 +887,11 @@
     "evidence_traceable": true,
     "version_locked": true,
     "expert_review_note": "",
-    "prototype_boundary": "초기 간독성 vertical slice; 연구 및 의사결정 지원용",
-    "role_policy_version": "ntr-hard-gates-1.0.0",
+    "prototype_boundary": "초기 간독성의 정의된 COU; 연구 및 의사결정 지원용",
+    "endpoint_profile": "liver",
+    "target_endpoint": "초기 간독성",
+    "endpoint_policy_version": "ntr-endpoints-1.0.0",
+    "role_policy_version": "ntr-hard-gates-2.0.0",
     "legacy_attestation_mode": true,
     "candidate_role": 1,
     "diagnostic_stream_count": 3,
@@ -886,11 +901,20 @@
   },
   "@included": [
     {
-      "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831",
+      "@id": "https://toxiguard.ai/ontology/ntr#endpoint/liver",
       "@type": [
         "http://www.w3.org/2004/02/skos/core#Concept"
       ],
+      "http://www.w3.org/2004/02/skos/core#notation": [
+        {
+          "@value": "liver"
+        }
+      ],
       "http://www.w3.org/2004/02/skos/core#prefLabel": [
+        {
+          "@language": "en",
+          "@value": "Liver toxicity"
+        },
         {
           "@language": "ko",
           "@value": "초기 간독성"
@@ -898,7 +922,7 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-method",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:ai-method",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#MethodVersion"
       ],
@@ -914,13 +938,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-output-observation",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:ai-output-observation",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#Observation"
       ],
       "https://toxiguard.ai/ontology/ntr#endpoint": [
         {
-          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831"
+          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/liver"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#observationState": [
@@ -935,23 +959,23 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-prediction",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:ai-prediction",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/ai#PredictionResult"
       ],
       "https://toxiguard.ai/ontology/ntr#predictionMethod": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-method"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:ai-method"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#predictionObservation": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:ai-output-observation"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:ai-output-observation"
         }
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:biological-model",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:biological-model",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#BiologicalModel"
       ],
@@ -967,176 +991,186 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:case",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:case",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#ReviewCase"
       ],
       "https://toxiguard.ai/ontology/ntr#dataSnapshot": [
         {
-          "@value": "aebb29b4b9ab52ce938722700debb79df90f773b81c866e0f511080ed1059b4d"
+          "@value": "d5244e57b9edf7834ea878c8c2581b48276ef34dde8885585dd22679deadccb0"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#domainPolicyVersion": [
+        {
+          "@value": "ntr-endpoints-1.0.0"
+        }
+      ],
+      "https://toxiguard.ai/ontology/ntr#endpointProfile": [
+        {
+          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/liver"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#evaluatesProduct": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:product"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:product"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#hasConclusion": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:conclusion"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:conclusion"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#hasContext": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#hasDataGap": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-0-93937771b85b"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-0-93937771b85b"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-1-3e7af72a719c"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-1-3e7af72a719c"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-10-e45d7141004c"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-10-e45d7141004c"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-11-336dd1889927"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-11-336dd1889927"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-12-8bccc4f2940f"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-12-8bccc4f2940f"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-13-5e8b485e4e94"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-13-5e8b485e4e94"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-14-0c79a635f829"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-14-0c79a635f829"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-15-a3a3677fdfd8"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-15-a3a3677fdfd8"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-16-007a78979d6a"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-16-007a78979d6a"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-17-4d1c419b148e"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-17-4d1c419b148e"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-18-72fafd0c1e7a"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-18-72fafd0c1e7a"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-19-37b6612c484a"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-19-37b6612c484a"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-2-a06abcc3d38a"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-2-a06abcc3d38a"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-20-077429c044f8"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-20-077429c044f8"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-21-30598b219b57"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-21-30598b219b57"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-22-2e6b2087bcb8"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-22-2e6b2087bcb8"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-23-b5dfea80b26e"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-23-b5dfea80b26e"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-24-d113c5a8cb89"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-24-d113c5a8cb89"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-25-6f6859c0a7e4"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-25-6f6859c0a7e4"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-26-dab7a4db97b0"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-26-dab7a4db97b0"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-27-b0c30d516ac5"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-27-b0c30d516ac5"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-28-d4bbddf252f2"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-28-d4bbddf252f2"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-29-0deaff384cf8"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-29-0deaff384cf8"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-3-bf18d4009d9d"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-3-bf18d4009d9d"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-30-39c457e812bc"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-30-39c457e812bc"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-31-b6c626811d9b"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-31-b6c626811d9b"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-32-fc235e936c52"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-32-fc235e936c52"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-33-8540283b99d3"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-33-8540283b99d3"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-34-7b7f4700e6cb"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-34-7b7f4700e6cb"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-35-bb0186ef0dbb"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-35-bb0186ef0dbb"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-36-085d0e4578cb"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-36-085d0e4578cb"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-37-b768dd8bfde3"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-37-b768dd8bfde3"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-38-a6acb919c0f4"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-38-a6acb919c0f4"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-39-50039fb1700a"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-39-50039fb1700a"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-4-b8bca17add45"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-4-b8bca17add45"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-40-b01aefa7b38d"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-40-b01aefa7b38d"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-41-ae97618bb5ee"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-41-ae97618bb5ee"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-5-c1c69c0873ce"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-5-c1c69c0873ce"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-6-7650ab8eda2f"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-6-7650ab8eda2f"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-7-3c04ff4a09ab"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-7-3c04ff4a09ab"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-8-11d4817808e5"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-8-11d4817808e5"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-9-0b780adbb982"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-9-0b780adbb982"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#hasQuestion": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:question"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:question"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#policyVersion": [
         {
-          "@value": "ET + AI Credibility + NTR Hard Gates 1.0.0"
+          "@value": "ET + AI Credibility + NTR Hard Gates 2.0.0"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#program": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:program"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:program"
         }
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:component-active",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:component-active",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#ProductComponent"
       ],
@@ -1147,7 +1181,7 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:component-carrier",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:component-carrier",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#ProductComponent"
       ],
@@ -1158,7 +1192,7 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:conclusion",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:conclusion",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#Conclusion"
       ],
@@ -1180,7 +1214,7 @@
       "https://toxiguard.ai/ontology/ntr#policyTrace": [
         {
           "@type": "http://www.w3.org/1999/02/22-rdf-syntax-ns#JSON",
-          "@value": "[{\"gate\": \"defined_context\", \"maximum_role\": 5, \"reason\": \"제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"usable_primary_method\", \"maximum_role\": 5, \"reason\": \"무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.\", \"rule_id\": \"ET-R006\", \"status\": \"PASS\"}, {\"gate\": \"nam_run_validity\", \"maximum_role\": 3, \"reason\": \"NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.\", \"rule_id\": \"ET-R006\", \"status\": \"FAIL\"}, {\"gate\": \"ai_identity\", \"maximum_role\": 5, \"reason\": \"사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"endpoint_match\", \"maximum_role\": 5, \"reason\": \"AI endpoint와 현재 독성질문이 일치해야 합니다.\", \"rule_id\": \"ET-R002\", \"status\": \"PASS\"}, {\"gate\": \"R2_screening_ceiling\", \"maximum_role\": 1, \"reason\": \"R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"FAIL\"}, {\"gate\": \"R3_supporting_ceiling\", \"maximum_role\": 2, \"reason\": \"R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.\", \"rule_id\": \"ET-R010\", \"status\": \"FAIL\"}, {\"gate\": \"R4_reduction_ceiling\", \"maximum_role\": 3, \"reason\": \"R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"R5_replacement_ceiling\", \"maximum_role\": 4, \"reason\": \"R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"ai_applicability\", \"maximum_role\": 1, \"reason\": \"Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"FAIL\"}, {\"gate\": \"ai_negative_characterization\", \"maximum_role\": 2, \"reason\": \"고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"FAIL\"}, {\"gate\": \"ai_numeric_integrity\", \"maximum_role\": 5, \"reason\": \"모델 퍼센트는 유한한 0–100 값이어야 하며 입력된 확률은 임상 독성 발생확률을 뜻하지 않습니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_no_confirmed_leakage\", \"maximum_role\": 5, \"reason\": \"학습·시험 비독립 또는 누수 확인 시 보고 성능에 의한 승격을 제한합니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_leakage_review\", \"maximum_role\": 2, \"reason\": \"영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"UNKNOWN\"}, {\"gate\": \"ai_ground_truth_performance\", \"maximum_role\": 2, \"reason\": \"모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"FAIL\"}, {\"gate\": \"ai_individual_prediction\", \"maximum_role\": 1, \"reason\": \"모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다.\", \"rule_id\": \"ET-R003\", \"status\": \"FAIL\"}, {\"gate\": \"ai_probability_interpretation\", \"maximum_role\": 3, \"reason\": \"모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다.\", \"rule_id\": \"ET-R005\", \"status\": \"FAIL\"}, {\"gate\": \"ai_lifecycle\", \"maximum_role\": 3, \"reason\": \"고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}, {\"gate\": \"unresolved_conflict\", \"maximum_role\": 5, \"reason\": \"유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"PASS\"}, {\"gate\": \"determinate_result\", \"maximum_role\": 5, \"reason\": \"경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"PASS\"}, {\"gate\": \"positive_signal_action\", \"maximum_role\": 5, \"reason\": \"양성신호의 높은 신뢰성은 안전성 또는 시험 축소 근거가 아닙니다.\", \"rule_id\": \"ET-R010\", \"status\": \"PASS\"}, {\"gate\": \"version_lock\", \"maximum_role\": 5, \"reason\": \"고영향 사용에는 방법·규칙 버전과 snapshot이 고정되어야 합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"legacy_attestation_mode\", \"maximum_role\": 5, \"reason\": \"호환 경로: 수동 확인값만 사용하며 원문·승인·독립성을 검증한 실행이 아닙니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_provenance\", \"maximum_role\": 5, \"reason\": \"호환 경로의 수동 추적성 확인이며 실제 원문 검증을 대체하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_evidence_streams\", \"maximum_role\": 5, \"reason\": \"호환 경로의 흐름 수는 독립성을 입증한 집단 수가 아닙니다.\", \"rule_id\": \"ET-R012\", \"status\": \"PASS\"}, {\"gate\": \"manual_assertion_review\", \"maximum_role\": 3, \"reason\": \"미검토 assertion은 고영향 역할에 사용할 수 없습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}, {\"gate\": \"manual_expert_review\", \"maximum_role\": 3, \"reason\": \"호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}]"
+          "@value": "[{\"gate\": \"defined_context\", \"maximum_role\": 5, \"reason\": \"제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"usable_primary_method\", \"maximum_role\": 5, \"reason\": \"무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.\", \"rule_id\": \"ET-R006\", \"status\": \"PASS\"}, {\"gate\": \"nam_run_validity\", \"maximum_role\": 3, \"reason\": \"NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.\", \"rule_id\": \"ET-R006\", \"status\": \"FAIL\"}, {\"gate\": \"ai_identity\", \"maximum_role\": 5, \"reason\": \"사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"endpoint_match\", \"maximum_role\": 5, \"reason\": \"AI endpoint와 현재 독성질문이 일치해야 합니다.\", \"rule_id\": \"ET-R002\", \"status\": \"PASS\"}, {\"gate\": \"nam_endpoint_match\", \"maximum_role\": 5, \"reason\": \"NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다.\", \"rule_id\": \"ET-R002\", \"status\": \"PASS\"}, {\"gate\": \"exposure_ai_quantitative_validation\", \"maximum_role\": 5, \"reason\": \"현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오.\", \"rule_id\": \"ET-R005\", \"status\": \"NOT_APPLICABLE\"}, {\"gate\": \"R2_screening_ceiling\", \"maximum_role\": 1, \"reason\": \"R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"FAIL\"}, {\"gate\": \"R3_supporting_ceiling\", \"maximum_role\": 2, \"reason\": \"R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.\", \"rule_id\": \"ET-R010\", \"status\": \"FAIL\"}, {\"gate\": \"R4_reduction_ceiling\", \"maximum_role\": 3, \"reason\": \"R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"R5_replacement_ceiling\", \"maximum_role\": 4, \"reason\": \"R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"ai_applicability\", \"maximum_role\": 1, \"reason\": \"Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"FAIL\"}, {\"gate\": \"ai_negative_characterization\", \"maximum_role\": 2, \"reason\": \"고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"FAIL\"}, {\"gate\": \"ai_numeric_integrity\", \"maximum_role\": 5, \"reason\": \"모델 퍼센트는 유한한 0–100 값이어야 하며 입력된 확률은 임상 독성 발생확률을 뜻하지 않습니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_no_confirmed_leakage\", \"maximum_role\": 5, \"reason\": \"학습·시험 비독립 또는 누수 확인 시 보고 성능에 의한 승격을 제한합니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_leakage_review\", \"maximum_role\": 2, \"reason\": \"영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"UNKNOWN\"}, {\"gate\": \"ai_ground_truth_performance\", \"maximum_role\": 2, \"reason\": \"모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"FAIL\"}, {\"gate\": \"ai_individual_prediction\", \"maximum_role\": 1, \"reason\": \"모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다.\", \"rule_id\": \"ET-R003\", \"status\": \"FAIL\"}, {\"gate\": \"ai_probability_interpretation\", \"maximum_role\": 3, \"reason\": \"모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다.\", \"rule_id\": \"ET-R005\", \"status\": \"FAIL\"}, {\"gate\": \"ai_lifecycle\", \"maximum_role\": 3, \"reason\": \"고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}, {\"gate\": \"unresolved_conflict\", \"maximum_role\": 5, \"reason\": \"유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"PASS\"}, {\"gate\": \"determinate_result\", \"maximum_role\": 5, \"reason\": \"경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"PASS\"}, {\"gate\": \"positive_signal_action\", \"maximum_role\": 5, \"reason\": \"양성신호의 높은 신뢰성은 안전성 또는 시험 축소 근거가 아닙니다.\", \"rule_id\": \"ET-R010\", \"status\": \"PASS\"}, {\"gate\": \"version_lock\", \"maximum_role\": 5, \"reason\": \"고영향 사용에는 방법·규칙 버전과 snapshot이 고정되어야 합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"legacy_attestation_mode\", \"maximum_role\": 5, \"reason\": \"호환 경로: 수동 확인값만 사용하며 원문·승인·독립성을 검증한 실행이 아닙니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_provenance\", \"maximum_role\": 5, \"reason\": \"호환 경로의 수동 추적성 확인이며 실제 원문 검증을 대체하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_evidence_streams\", \"maximum_role\": 5, \"reason\": \"호환 경로의 흐름 수는 독립성을 입증한 집단 수가 아닙니다.\", \"rule_id\": \"ET-R012\", \"status\": \"PASS\"}, {\"gate\": \"manual_assertion_review\", \"maximum_role\": 3, \"reason\": \"미검토 assertion은 고영향 역할에 사용할 수 없습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}, {\"gate\": \"manual_expert_review\", \"maximum_role\": 3, \"reason\": \"호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}]"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#rationale": [
@@ -1190,18 +1224,18 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/decision#ContextOfUse"
       ],
       "https://toxiguard.ai/ontology/ntr#endpoint": [
         {
-          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831"
+          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/liver"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#intendedExposure": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:intended-exposure"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:intended-exposure"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#scope": [
@@ -1221,7 +1255,7 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:experimental-exposure",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:experimental-exposure",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#ExposureScenario"
       ],
@@ -1232,13 +1266,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-0-93937771b85b",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-0-93937771b85b",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1253,13 +1287,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-1-3e7af72a719c",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-1-3e7af72a719c",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1274,13 +1308,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-10-e45d7141004c",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-10-e45d7141004c",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1295,13 +1329,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-11-336dd1889927",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-11-336dd1889927",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1316,13 +1350,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-12-8bccc4f2940f",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-12-8bccc4f2940f",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1337,13 +1371,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-13-5e8b485e4e94",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-13-5e8b485e4e94",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1358,13 +1392,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-14-0c79a635f829",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-14-0c79a635f829",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1379,13 +1413,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-15-a3a3677fdfd8",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-15-a3a3677fdfd8",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1400,13 +1434,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-16-007a78979d6a",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-16-007a78979d6a",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1421,13 +1455,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-17-4d1c419b148e",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-17-4d1c419b148e",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1442,13 +1476,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-18-72fafd0c1e7a",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-18-72fafd0c1e7a",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1463,13 +1497,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-19-37b6612c484a",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-19-37b6612c484a",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1484,13 +1518,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-2-a06abcc3d38a",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-2-a06abcc3d38a",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1505,13 +1539,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-20-077429c044f8",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-20-077429c044f8",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1526,13 +1560,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-21-30598b219b57",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-21-30598b219b57",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1547,13 +1581,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-22-2e6b2087bcb8",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-22-2e6b2087bcb8",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1568,13 +1602,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-23-b5dfea80b26e",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-23-b5dfea80b26e",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1589,13 +1623,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-24-d113c5a8cb89",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-24-d113c5a8cb89",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1610,13 +1644,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-25-6f6859c0a7e4",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-25-6f6859c0a7e4",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1631,13 +1665,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-26-dab7a4db97b0",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-26-dab7a4db97b0",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1652,13 +1686,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-27-b0c30d516ac5",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-27-b0c30d516ac5",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1673,13 +1707,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-28-d4bbddf252f2",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-28-d4bbddf252f2",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1694,13 +1728,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-29-0deaff384cf8",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-29-0deaff384cf8",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1715,13 +1749,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-3-bf18d4009d9d",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-3-bf18d4009d9d",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1736,13 +1770,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-30-39c457e812bc",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-30-39c457e812bc",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1757,13 +1791,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-31-b6c626811d9b",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-31-b6c626811d9b",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1778,13 +1812,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-32-fc235e936c52",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-32-fc235e936c52",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1799,13 +1833,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-33-8540283b99d3",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-33-8540283b99d3",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1820,13 +1854,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-34-7b7f4700e6cb",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-34-7b7f4700e6cb",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1841,13 +1875,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-35-bb0186ef0dbb",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-35-bb0186ef0dbb",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1862,13 +1896,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-36-085d0e4578cb",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-36-085d0e4578cb",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1883,13 +1917,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-37-b768dd8bfde3",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-37-b768dd8bfde3",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1904,13 +1938,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-38-a6acb919c0f4",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-38-a6acb919c0f4",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1925,13 +1959,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-39-50039fb1700a",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-39-50039fb1700a",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1946,13 +1980,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-4-b8bca17add45",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-4-b8bca17add45",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1967,13 +2001,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-40-b01aefa7b38d",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-40-b01aefa7b38d",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -1988,13 +2022,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-41-ae97618bb5ee",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-41-ae97618bb5ee",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -2009,13 +2043,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-5-c1c69c0873ce",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-5-c1c69c0873ce",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -2030,13 +2064,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-6-7650ab8eda2f",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-6-7650ab8eda2f",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -2051,13 +2085,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-7-3c04ff4a09ab",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-7-3c04ff4a09ab",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -2072,13 +2106,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-8-11d4817808e5",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-8-11d4817808e5",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -2093,13 +2127,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:gap-9-0b780adbb982",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:gap-9-0b780adbb982",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/assessment#DataGap"
       ],
       "https://toxiguard.ai/ontology/ntr#gapAbout": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:context"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:context"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -2114,7 +2148,7 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:intended-exposure",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:intended-exposure",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#ExposureScenario"
       ],
@@ -2140,7 +2174,7 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-method",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:nam-method",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#MethodVersion"
       ],
@@ -2151,13 +2185,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-overall-observation",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:nam-overall-observation",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#Observation"
       ],
       "https://toxiguard.ai/ontology/ntr#endpoint": [
         {
-          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831"
+          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/liver"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#observationState": [
@@ -2172,34 +2206,34 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-protocol",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:nam-protocol",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#ProtocolVersion"
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-study",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:nam-study",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#StudyRun"
       ],
       "https://toxiguard.ai/ontology/ntr#biologicalModel": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:biological-model"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:biological-model"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#hasObservation": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-overall-observation"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:nam-overall-observation"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#method": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-method"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:nam-method"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#protocol": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:nam-protocol"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:nam-protocol"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#qcRationale": [
@@ -2209,12 +2243,12 @@
       ],
       "https://toxiguard.ai/ontology/ntr#studyExposure": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:experimental-exposure"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:experimental-exposure"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#testArticle": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:test-article"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:test-article"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#validityStatus": [
@@ -2224,7 +2258,7 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:product",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:product",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/product#Nanomedicine",
         "https://toxiguard.ai/ontology/earlytox/product#siRNAProduct",
@@ -2232,10 +2266,10 @@
       ],
       "https://toxiguard.ai/ontology/ntr#hasComponent": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:component-active"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:component-active"
         },
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:component-carrier"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:component-carrier"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#identifier": [
@@ -2245,7 +2279,7 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:program",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:program",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/core#DevelopmentProgram"
       ],
@@ -2261,13 +2295,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:question",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:question",
       "@type": [
         "https://toxiguard.ai/ontology/earlytox/decision#QuestionOfInterest"
       ],
       "https://toxiguard.ai/ontology/ntr#endpoint": [
         {
-          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831"
+          "@id": "https://toxiguard.ai/ontology/ntr#endpoint/liver"
         }
       ],
       "https://toxiguard.ai/ontology/ntr#statement": [
@@ -2277,13 +2311,13 @@
       ]
     },
     {
-      "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:test-article",
+      "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:test-article",
       "@type": [
         "https://toxiguard.ai/ontology/ntr#TestArticle"
       ],
       "https://toxiguard.ai/ontology/ntr#instanceOfProduct": [
         {
-          "@id": "urn:toxiguard:ntr:eef84aff445ba2cd904ddc8c:product"
+          "@id": "urn:toxiguard:ntr:fcaca0a4907d7c02967bd15f:product"
         }
       ]
     }

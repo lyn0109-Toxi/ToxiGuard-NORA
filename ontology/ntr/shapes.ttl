@@ -6,6 +6,7 @@
 @prefix decision: <https://toxiguard.ai/ontology/earlytox/decision#> .
 @prefix assessment: <https://toxiguard.ai/ontology/earlytox/assessment#> .
 @prefix ai: <https://toxiguard.ai/ontology/earlytox/ai#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
 # Draft assertions can be retained. Strict provenance and accepted-review checks
 # target the EvidenceLink actually selected in a review snapshot.
@@ -21,6 +22,21 @@ ntr:ReviewCaseShape a sh:NodeShape ; sh:targetClass ntr:ReviewCase ;
   sh:property [ sh:path ntr:hasDataGap ; sh:class assessment:DataGap ] ;
   sh:property [ sh:path ntr:exposureComparison ; sh:class ntr:ExposureComparison ] ;
   sh:property [ sh:path ntr:hasDimensionAssessment ; sh:class ntr:DimensionAssessment ] ;
+  sh:property [ sh:path ntr:endpointProfile ; sh:maxCount 1 ; sh:class skos:Concept ] ;
+  sh:property [ sh:path ntr:domainPolicyVersion ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+  sh:property [ sh:path ntr:sourceVerifiedCriterion ; sh:class skos:Concept ] ;
+  sh:sparql [ sh:message "영역 프로파일은 현재 COU endpoint와 일치해야 합니다."@ko ; sh:select """
+    PREFIX ntr: <https://toxiguard.ai/ontology/ntr#>
+    SELECT $this WHERE {
+      $this ntr:endpointProfile ?profile ; ntr:hasContext ?context .
+      FILTER NOT EXISTS { ?context ntr:endpoint ?profile }
+    }""" ] ;
+  sh:sparql [ sh:message "원문으로 확인한 영역 조건은 해당 COU에 선언된 조건이어야 합니다."@ko ; sh:select """
+    PREFIX ntr: <https://toxiguard.ai/ontology/ntr#>
+    SELECT $this WHERE {
+      $this ntr:sourceVerifiedCriterion ?criterion ; ntr:hasContext ?context .
+      FILTER NOT EXISTS { ?context ntr:declaredCriterion ?criterion }
+    }""" ] ;
   sh:sparql [ sh:message "평가축 판단은 같은 검토 건에서 선택한 근거 연결만 평가할 수 있습니다."@ko ; sh:select """
     PREFIX ntr: <https://toxiguard.ai/ontology/ntr#>
     SELECT $this WHERE {
@@ -96,7 +112,7 @@ ntr:StudyShape a sh:NodeShape ; sh:targetClass ntr:StudyRun ;
 ntr:ObservationShape a sh:NodeShape ; sh:targetClass ntr:Observation ;
   sh:property [ sh:path ntr:endpoint ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
   sh:property [ sh:path ntr:observationState ; sh:minCount 1 ; sh:maxCount 1 ;
-    sh:in ( ntr:Detected ntr:NotDetected ntr:NotMeasured ntr:NotReported ntr:BelowQuantification ntr:Inconclusive ) ] ;
+    sh:in ( ntr:Detected ntr:NotDetected ntr:NotMeasured ntr:NotReported ntr:BelowQuantification ntr:Inconclusive ntr:QuantitativeExposureReported ntr:QuantitativeExposurePredicted ) ] ;
   sh:property [ sh:path ntr:observationValue ; sh:maxCount 1 ; sh:class ntr:QuantityValue ] ;
   sh:sparql [ sh:message "미측정·미보고 결과에 측정값을 부여할 수 없습니다."@ko ; sh:select """
     PREFIX ntr: <https://toxiguard.ai/ontology/ntr#>

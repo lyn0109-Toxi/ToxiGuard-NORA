@@ -11,10 +11,12 @@ from math import isfinite
 from typing import Any
 
 from .models import AssessmentInput
+from .endpoint_profiles import DOMAIN_POLICY_VERSION, profile_for_endpoint
 
 
-POLICY_VERSION = "ntr-hard-gates-1.0.0"
+POLICY_VERSION = "ntr-hard-gates-2.0.0"
 TRACE_STATUSES = {"PASS", "FAIL", "UNKNOWN", "NOT_APPLICABLE"}
+ASSAY_SPECIFIC_EXPOSURE_KEYS = frozenset({"genetic", "reproductive", "carcinogenic", "local_tolerance"})
 
 
 @dataclass(frozen=True)
@@ -25,14 +27,30 @@ class RoleDecision:
     trace: list[dict[str, Any]]
 
 
+def endpoints_match(left: str, right: str) -> bool:
+    """Match registered endpoint identities, never an arbitrary display label."""
+    left_profile, right_profile = profile_for_endpoint(left), profile_for_endpoint(right)
+    return bool(left_profile and right_profile and left_profile.key == right_profile.key)
+
+
+def uses_assay_specific_exposure(inp: AssessmentInput) -> bool:
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    return bool(profile and profile.key in ASSAY_SPECIFIC_EXPOSURE_KEYS)
+
+
 def nam_run_is_valid(inp: AssessmentInput) -> bool:
     nam = inp.nam_assay
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    results = {"음성", "양성", "경계 / 불명확", "경계 / 불확실", "불확실", "경계"}
+    if profile and profile.is_exposure_only:
+        results.add("정량 노출자료")
     return (
         nam.use_nam
+        and endpoints_match(getattr(nam, "assessed_endpoint", "초기 간독성"), inp.context_of_use.target_endpoint)
         and nam.positive_control == "유효"
         and nam.negative_control == "유효"
         and nam.protocol_completeness == "완결"
-        and nam.result in {"음성", "양성", "경계 / 불명확", "경계 / 불확실", "불확실", "경계"}
+        and nam.result in results
     )
 
 
@@ -105,19 +123,47 @@ def apply_role_policy(
         return getattr(metadata, name, default)
 
     valid_nam = nam_run_is_valid(inp)
+    profile = profile_for_endpoint(cou.target_endpoint)
     enabled = ai.use_ai or nam.use_nam
     usable = ai.use_ai or valid_nam
     context_known = bool(cou.question_of_interest.strip() and inp.product.product_name.strip() and enabled)
-    gate("ET-R001", "defined_context", context_known and cou.target_endpoint == "초기 간독성", 0,
-         "제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다.")
+    gate("ET-R001", "defined_context", context_known and profile is not None, 0,
+         "제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다.")
     gate("ET-R006", "usable_primary_method", usable, 0,
          "무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.")
     gate("ET-R006", "nam_run_validity", valid_nam if nam.use_nam else True, 3 if ai.use_ai else 0,
          "NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.", applicable=nam.use_nam)
     gate("ET-R001", "ai_identity", bool(ai.model_name.strip() and ai.model_version.strip()), 1,
          "사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다.", applicable=ai.use_ai)
-    gate("ET-R002", "endpoint_match", ai.endpoint == cou.target_endpoint, 0,
+    gate("ET-R002", "endpoint_match", endpoints_match(ai.endpoint, cou.target_endpoint), 0,
          "AI endpoint와 현재 독성질문이 일치해야 합니다.", applicable=ai.use_ai)
+    gate("ET-R002", "nam_endpoint_match", endpoints_match(getattr(nam, "assessed_endpoint", "초기 간독성"), cou.target_endpoint), 0,
+         "NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다.", applicable=nam.use_nam)
+    gate("ET-R005", "exposure_ai_quantitative_validation", None, 2,
+         "현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오.",
+         applicable=bool(profile and profile.is_exposure_only and ai.use_ai))
+    if profile and profile.key != "liver":
+        gate("ET-R002", "endpoint_model_relevance", bool(set(nam.cell_types).intersection(profile.cells)), 1,
+             f"{profile.ko}의 모델·세포 구성을 현재 시험에서 확인해야 합니다.", applicable=nam.use_nam)
+        gate("ET-R002", "endpoint_readout_relevance", bool(set(nam.endpoints).intersection(profile.readouts)), 1,
+             f"{profile.ko}에 대응하는 측정 endpoint가 필요합니다. 다른 장기의 readout은 대신할 수 없습니다.", applicable=nam.use_nam)
+        generic_readouts = {"Cell viability / ATP", "미토콘드리아 기능", "산화스트레스", "세포독성·증식"}
+        functional_readouts = set(profile.readouts).difference(generic_readouts)
+        gate("ET-R002", "endpoint_functional_readout", bool(set(nam.endpoints).intersection(functional_readouts)), 2,
+             f"{profile.ko}의 R3 이상에는 해당 기능·손상에 특이적인 readout이 필요합니다. 생존율·일반 스트레스만으로 장기 기능 또는 유전손상 범위를 확인하지 않습니다.", applicable=nam.use_nam)
+        gate("ET-R010", "endpoint_metabolic_competence", nam.metabolic_competence == "충분히 확인", 2,
+             "이 endpoint는 시험계의 적절한 대사·활성화 조건 확인이 필요합니다.", applicable=nam.use_nam and profile.needs_metabolism)
+        gate("ET-R010", "endpoint_immune_competence", nam.immune_competence == "충분", 2,
+             "이 endpoint는 적절한 면역세포 기능 및 반응 조건 확인이 필요합니다.", applicable=nam.use_nam and profile.needs_immune)
+        claimed = meta("endpoint_criteria", [])
+        claimed = claimed if isinstance(claimed, list) else []
+        verified = attestation.get("verified_endpoint_criteria", []) if strict else claimed
+        verified = verified if isinstance(verified, list) else []
+        for criterion in profile.criteria:
+            supported = criterion.key in claimed and criterion.key in verified
+            gate("ET-R015", "endpoint_criterion_" + criterion.key, True if supported else None,
+                 criterion.required_role - 1,
+                 f"{profile.ko}: {criterion.label_ko}. R{criterion.required_role} 이상에는 현재 endpoint의 원문과 검토기록으로 확인해야 합니다. 정책 {DOMAIN_POLICY_VERSION}.")
 
     method, applicability, human, exposure, concordance = (diagnostics[k] for k in (
         "method", "applicability", "human", "exposure", "concordance"))
@@ -133,7 +179,8 @@ def apply_role_policy(
         ai.external_validation == "확인됨" and ai.false_negative_rate_percent is not None
         and float(ai_profile["개별 예측 신뢰성"]) >= 3.5
         and float(ai_profile["Lifecycle·Governance"]) >= 3.0)
-    gate("ET-R015", "R5_replacement_ceiling", cou.objective == "특정 독성시험 대체 후보 평가" and method >= 3.5 and applicability >= 3.5 and human >= 3.5 and exposure >= 3.5 and concordance >= 3.5 and ai_r5, 4,
+    replacement_objective = cou.objective == "특정 독성시험 대체 후보 평가" or bool(profile and profile.is_exposure_only and cou.objective == "특정 노출시험 대체 후보 평가")
+    gate("ET-R015", "R5_replacement_ceiling", replacement_objective and method >= 3.5 and applicability >= 3.5 and human >= 3.5 and exposure >= 3.5 and concordance >= 3.5 and ai_r5, 4,
          "R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.")
 
     if ai.use_ai:
@@ -168,19 +215,37 @@ def apply_role_policy(
              "고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.")
 
     if valid_nam:
+        assay_specific = uses_assay_specific_exposure(inp)
         gate("ET-R008", "negative_actual_exposure", nam.measured_exposure == "측정됨" if nam.measured_exposure in {"측정됨", "측정 안 됨", "부분 측정"} else None, 2,
-             "음성 NAM의 명목 농도는 free·세포내 실제 노출을 입증하지 않습니다.", applicable=nam.result == "음성")
+             "전신 장기독성 NAM의 음성에는 free·세포내 실제 노출 확인이 필요합니다. 특수독성의 시험농도·관찰창·접촉 조건은 해당 assay 프로파일에서 확인합니다.", applicable=nam.result == "음성" and not assay_specific)
         repeated = inp.product.exposure_pattern in {"반복 노출", "지속 노출"}
         gate("ET-R009", "repeat_exposure_alignment", nam.exposure_design in {"반복노출", "지속노출"}, 2,
-             "반복·지속 개발노출은 단회 결과만으로 축소·대체를 지원할 수 없습니다.", applicable=repeated)
+             "전신 장기독성의 반복·지속 개발노출에는 반복 노출의 확인이 필요합니다. 특수독성은 시험 목적·발생단계·장기위험·접촉 조건을 별도로 확인합니다.", applicable=repeated and not assay_specific)
         gate("ET-R007", "quantitative_exposure_translation", bool(inp.product.human_cmax or inp.product.human_auc) and nam.qivive_pbpk == "수행됨" and inp.product.distribution_status == "정량적 자료", 3,
-             "고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 모두 필요합니다.")
+             "전신 장기독성의 고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 필요합니다. 특수독성은 assay별 노출 맥락을 확인합니다.", applicable=not assay_specific)
+        if assay_specific and profile:
+            condition_identity = bool(nam.nominal_exposure.strip() and inp.product.route.strip()
+                                      and inp.product.treatment_duration.strip()
+                                      and all(_present(meta(key)) for key in ("nam_exposure_duration", "nam_exposure_schedule", "nam_exposure_route")))
+            exposure_criterion = next((item.key for item in profile.criteria if item.required_role == 4), "")
+            claimed = meta("endpoint_criteria", [])
+            claimed = claimed if isinstance(claimed, list) else []
+            verified = attestation.get("verified_endpoint_criteria", []) if strict else claimed
+            verified = verified if isinstance(verified, list) else []
+            condition_supported = exposure_criterion in claimed and exposure_criterion in verified
+            gate("ET-R007", "assay_exposure_context", condition_identity and condition_supported, 3,
+                 f"{profile.ko}는 명시된 시험농도·실험 기간·일정·경로, 임상 경로·기간 맥락과 원문에서 확인한 assay별 R4 기준이 필요합니다. PBPK 또는 반복 NAM을 모든 특수독성 시험에 일률적으로 강제하지 않습니다.")
         carrier = inp.product.modality in {"나노의약품", "siRNA + 나노의약품"}
         gate("ET-R010", "carrier_attribution", nam.carrier_only_control == "포함" and nam.active_only_control == "포함", 3,
              "전달체 제형은 carrier-only와 active-only 대조군으로 기여를 분리해야 합니다.", applicable=carrier)
     gate("ET-R011", "unresolved_conflict", not conflict, 2,
          "유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다.")
-    determinate = (not ai.use_ai or ai.result in {"음성 / 낮은 위험 예측", "양성 / 위험 신호"}) and (not valid_nam or nam.result in {"음성", "양성"})
+    ai_results = {"음성 / 낮은 위험 예측", "양성 / 위험 신호"}
+    nam_results = {"음성", "양성"}
+    if profile and profile.is_exposure_only:
+        ai_results.add("정량 노출예측")
+        nam_results.add("정량 노출자료")
+    determinate = (not ai.use_ai or ai.result in ai_results) and (not valid_nam or nam.result in nam_results)
     gate("ET-R011", "determinate_result", True if determinate else None, 3,
          "경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다.")
     gate("ET-R010", "positive_signal_action", toxicity_direction not in {"일관된 양성 신호", "양성 신호"}, 3,
@@ -223,7 +288,7 @@ def apply_role_policy(
         gate("ET-R015", "nam_external_validation", meta("nam_external_validation", False) is True, 4,
              "NAM을 사용하는 R5에는 현재 방법·COU의 외부검증이 필요합니다.", applicable=nam.use_nam)
         gate("ET-R015", "nam_false_negative_characterization", meta("nam_false_negative_characterized", False) is True, 4,
-             "NAM 대체 후보는 해당 COU에서의 false-negative 특성을 확인해야 합니다.", applicable=nam.use_nam)
+             "독성 NAM 대체 후보는 해당 COU에서의 false-negative 특성을 확인해야 합니다. 노출 자료는 별도의 정량 오차·범위 검증 기준을 사용합니다.", applicable=nam.use_nam and not (profile and profile.is_exposure_only))
     else:
         gate("ET-R014", "legacy_attestation_mode", True, 5,
              "호환 경로: 수동 확인값만 사용하며 원문·승인·독립성을 검증한 실행이 아닙니다.")

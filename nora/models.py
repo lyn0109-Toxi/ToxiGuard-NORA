@@ -123,6 +123,7 @@ class AIModelCard:
 @dataclass
 class NAMAssayCard:
     use_nam: bool = True
+    assessed_endpoint: str = "초기 간독성"
     nam_type: str = "2D 세포시험"
     system_origin: str = "사람 유래"
     result: str = "음성"
@@ -177,6 +178,7 @@ class ReviewMetadata:
     nam_false_negative_characterized: bool = False
     narrow_cou: bool = False
     replacement_target: str = ""
+    endpoint_criteria: list[str] = field(default_factory=list)
     independence_groups: dict[str, str] = field(default_factory=dict)
     expert_reviewer: str = ""
     expert_reviewed_at: str = ""

@@ -20,6 +20,8 @@ ntr:NotMeasured a skos:Concept ; skos:inScheme ntr:ObservationStates ; skos:pref
 ntr:NotReported a skos:Concept ; skos:inScheme ntr:ObservationStates ; skos:prefLabel "미보고"@ko .
 ntr:BelowQuantification a skos:Concept ; skos:inScheme ntr:ObservationStates ; skos:prefLabel "정량한계 미만"@ko .
 ntr:Inconclusive a skos:Concept ; skos:inScheme ntr:ObservationStates ; skos:prefLabel "판정 불확정"@ko .
+ntr:QuantitativeExposureReported a skos:Concept ; skos:inScheme ntr:ObservationStates ; skos:prefLabel "정량 노출자료 보고"@ko ; rdfs:comment "An entered quantitative exposure report category, not a negative toxicity result or a fabricated numerical measurement."@en .
+ntr:QuantitativeExposurePredicted a skos:Concept ; skos:inScheme ntr:ObservationStates ; skos:prefLabel "정량 노출예측 보고"@ko ; rdfs:comment "An entered quantitative exposure prediction category; not a physical measurement or a toxicity direction."@en .
 
 ntr:AssessmentDimensions a skos:ConceptScheme ; skos:prefLabel "근거 평가축"@ko .
 ntr:MethodCredibility a skos:Concept ; skos:inScheme ntr:AssessmentDimensions ; skos:prefLabel "방법 신뢰성"@ko .

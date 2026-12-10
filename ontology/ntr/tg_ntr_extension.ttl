@@ -15,7 +15,7 @@
 ntr:Ontology a owl:Ontology ;
   rdfs:label "ToxiGuard NTR evidence review extension"@en,
     "ToxiGuard NTR 근거 검토 확장 온톨로지"@ko ;
-  owl:versionInfo "0.9.0-draft" ;
+  owl:versionInfo "0.10.0-draft" ;
   rdfs:comment "Load as a local union with the preserved EarlyTox 0.8.0 baseline and the NTR controlled vocabulary. No network imports are required. This draft models context-bound evidence review; it does not certify scientific validity, regulatory acceptance, or product safety."@en ;
   rdfs:comment "프레임 수준 데이터 검증과 과학적 타당성 검토는 별개이다. 모델명, NAM 유형, 문서 제출, 내부 근거 역할에서 규제 수용 또는 품목 허가를 추론하지 않는다. 통제어는 별도 SKOS 어휘 파일에서 정의한다."@ko .
 
@@ -258,3 +258,10 @@ ntr:policyVersion a owl:DatatypeProperty ; rdfs:range xsd:string .
 ntr:dataSnapshot a owl:DatatypeProperty ; rdfs:range xsd:string .
 ntr:isSynthetic a owl:DatatypeProperty ; rdfs:range xsd:boolean .
 ntr:regulatoryNote a owl:DatatypeProperty ; rdfs:range xsd:string .
+
+# Explicit domain identity and condition provenance; declaration is not proof.
+ntr:endpointProfile a owl:ObjectProperty ; rdfs:domain ntr:ReviewCase ; rdfs:range skos:Concept .
+ntr:domainPolicyVersion a owl:DatatypeProperty ; rdfs:range xsd:string .
+ntr:declaredCriterion a owl:ObjectProperty ; rdfs:domain decision:ContextOfUse ; rdfs:range skos:Concept .
+ntr:sourceVerifiedCriterion a owl:ObjectProperty ; rdfs:domain ntr:ReviewCase ; rdfs:range skos:Concept .
+ntr:requiredRole a owl:ObjectProperty ; rdfs:range skos:Concept .

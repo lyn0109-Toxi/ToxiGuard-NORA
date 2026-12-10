@@ -11,6 +11,7 @@ from typing import Any
 from .assessment_service import critical_source_fields, record_expert_review
 from .cases import concordant_case
 from .evidence import DocumentRecord, EvidenceAssertion, SourceSegment
+from .endpoint_profiles import profile_for_endpoint
 from .models import ReviewMetadata
 from .projects import ProjectBundle
 
@@ -29,13 +30,26 @@ def _serialized_value(value: Any) -> tuple[str, str]:
     return str(value), "str"
 
 
-def build_demo_project() -> ProjectBundle:
-    """Build a fictional R4 example with two explicitly distinct source groups."""
-    project = ProjectBundle.new(name="가상 사례 · 온톨로지 연동 R4", owner="가상 검토자")
-    project.project_id = "PRJ-SYNTHETIC-ASSURANCE-DEMO"
+def build_demo_project(endpoint: str = "liver", *, replacement: bool = False) -> ProjectBundle:
+    """Build a source-linked software fixture, never a qualified scientific case.
+
+    The no-argument liver R4 example is preserved. Each other endpoint has its
+    own identity, method/readouts, approved coverage statements and source IDs.
+    All values, source groups and reviewers remain explicitly fictional.
+    """
+    profile = profile_for_endpoint(endpoint)
+    if profile is None:
+        raise ValueError("지원하지 않는 가상 전임상 영역입니다: " + str(endpoint))
+    role = 5 if replacement else 4
+    name = "가상 사례 · 온톨로지 연동 R4" if profile.key == "liver" and not replacement else f"가상 사례 · {profile.ko} R{role}"
+    project = ProjectBundle.new(name=name, owner="가상 검토자")
+    project.project_id = ("PRJ-SYNTHETIC-ASSURANCE-DEMO" if profile.key == "liver" and not replacement
+                          else f"PRJ-SYNTHETIC-ASSURANCE-DEMO-{profile.key.upper()}-R{role}")
+    independent_source = "가상 ADME·노출 검증 원자료" if profile.is_exposure_only else "가상 AI 원자료"
     project.description = (
-        "모든 업체·물질·수치·문서·검토자는 가상이다. 서로 독립인 가상 AI 원자료와 "
+        f"모든 업체·물질·수치·문서·검토자는 가상이다. 서로 독립인 {independent_source}와 "
         "가상 NAM 원자료라는 시나리오로 연결과 계산을 검증한다. 실제 과학적 검증이나 규제 수용 사례가 아니다."
+        " 4주·성인·모델 및 수치는 임의의 소프트웨어 fixture이며 해당 영역의 적정 시험설계를 제안하지 않는다."
     )
     inp = concordant_case()
     inp.product.product_name = "SYNTHETIC-SM-NME-01"
@@ -44,12 +58,47 @@ def build_demo_project() -> ProjectBundle:
         "가상 저분자 후보의 정의된 4주 반복투여 간독성 endpoint에서 "
         "용량군·중복 sampling 범위 축소 논의를 지원할 수 있는가?"
     )
+    inp.nam_assay.assessed_endpoint = profile.endpoint
+    if profile.key != "liver":
+        inp.context_of_use.target_endpoint = profile.endpoint
+        inp.context_of_use.question_of_interest = (
+            f"가상 후보의 명시된 {profile.endpoint} 조건과 측정 범위에서 특정 시험 요소 축소 논의를 지원할 수 있는가?"
+        )
+        inp.product.product_name = f"SYNTHETIC-{profile.key.upper()}-01"
+        inp.product.target_organs = profile.ko
+        inp.ai_model.model_name = f"Synthetic {profile.en} model"
+        inp.ai_model.endpoint = profile.endpoint
+        inp.ai_model.endpoint_definition = f"가상 COU에 한정한 {profile.endpoint} 측정·해석 endpoint"
+        inp.ai_model.dataset_source = f"가상 {profile.endpoint} 독립 검증 자료"
+        inp.ai_model.training_data_hash = f"sha256:synthetic-{profile.key}-dataset"
+        inp.ai_model.known_limitations = "실제 모델이 아닌 소프트웨어 fixture이며 실제 예측 타당성을 입증하지 않음"
+        inp.nam_assay.nam_type = "영역별 가상 NAM"
+        inp.nam_assay.cell_types = list(profile.cells[:2])
+        inp.nam_assay.endpoints = list(profile.readouts)
+        inp.supporting_evidence.expert_review_note = f"가상 {profile.endpoint}의 명시된 시험 요소에 한정한 소프트웨어 검증"
+    if profile.is_exposure_only:
+        # Quantitative exposure is not a toxicity classifier. Independent ADME
+        # support supplies the second source group instead of unused AI fields.
+        inp.ai_model.use_ai = False
+        inp.ai_model.result = "정량 노출예측"
+        inp.ai_model.probability_percent = None
+        inp.nam_assay.result = "정량 노출자료"
+        inp.supporting_evidence.existing_in_vivo_evidence = True
+    if replacement:
+        inp.context_of_use.objective = "특정 독성시험 대체 후보 평가"
+        inp.context_of_use.intended_evidence_role = "R5 · 특정 시험 대체 후보"
+        inp.context_of_use.question_of_interest = (
+            f"가상 {profile.endpoint}의 명시된 단일 측정 요소와 조건에 한정하여 특정 시험 대체 후보를 논의할 수 있는가?"
+        )
+    ai_doc_id = ("DOC-SYNTHETIC-AI" if profile.key == "liver"
+                 else f"DOC-SYNTHETIC-{profile.key.upper()}-{'ADME' if profile.is_exposure_only else 'AI'}")
+    nam_doc_id = "DOC-SYNTHETIC-NAM" if profile.key == "liver" else f"DOC-SYNTHETIC-{profile.key.upper()}-NAM"
     inp.review_metadata = ReviewMetadata(
         sponsor_name="가상 NAM 개발사 Synthetic Sponsor",
         product_version="synthetic-formulation-1.0",
         test_article_batch="SYNTHETIC-BATCH-001",
         population="가상 성인 임상시험 대상 집단",
-        nam_method_id="SYNTHETIC-LIVER-SPHEROID",
+        nam_method_id="SYNTHETIC-LIVER-SPHEROID" if profile.key == "liver" else f"SYNTHETIC-{profile.key.upper()}-METHOD",
         nam_method_version="1.0",
         nam_protocol_id="SYNTHETIC-PROTOCOL-001",
         nam_protocol_version="1.0",
@@ -58,22 +107,29 @@ def build_demo_project() -> ProjectBundle:
         nam_exposure_route="가상 배양 시스템에 반복 첨가",
         nam_external_validation=True,
         nam_false_negative_characterized=True,
+        narrow_cou=replacement,
+        replacement_target=f"가상 {profile.endpoint} 단일 측정 요소: {profile.readouts[0]}" if replacement else "",
+        endpoint_criteria=[criterion.key for criterion in profile.criteria],
         independence_groups={
-            "DOC-SYNTHETIC-AI": "SYNTHETIC-ORIGINAL-DATA-AI",
-            "DOC-SYNTHETIC-NAM": "SYNTHETIC-ORIGINAL-DATA-NAM",
+            ai_doc_id: f"SYNTHETIC-{profile.key.upper()}-ORIGINAL-DATA-{'ADME' if profile.is_exposure_only else 'AI'}",
+            nam_doc_id: f"SYNTHETIC-{profile.key.upper()}-ORIGINAL-DATA-NAM",
         },
     )
     project.assessment_input = inp
     paths_by_document = {
-        "DOC-SYNTHETIC-AI": [],
-        "DOC-SYNTHETIC-NAM": [],
+        ai_doc_id: [],
+        nam_doc_id: [],
     }
     for path in critical_source_fields(inp):
-        document_id = "DOC-SYNTHETIC-AI" if path.startswith("ai_model.") else "DOC-SYNTHETIC-NAM"
+        adme_path = profile.is_exposure_only and path in {
+            "supporting_evidence.pk_tk_evidence", "supporting_evidence.quantitative_biodistribution",
+            "supporting_evidence.human_evidence", "supporting_evidence.existing_in_vivo_evidence",
+        }
+        document_id = ai_doc_id if path.startswith("ai_model.") or adme_path else nam_doc_id
         paths_by_document[document_id].append(path)
 
     for document_id, paths in paths_by_document.items():
-        name = "가상 AI 원자료 보고서.txt" if document_id.endswith("AI") else "가상 NAM·제품 원자료 보고서.txt"
+        name = ("가상 ADME·노출 검증 원자료 보고서.txt" if profile.is_exposure_only else "가상 AI 원자료 보고서.txt") if document_id == ai_doc_id else "가상 NAM·제품 원자료 보고서.txt"
         segments = []
         assertions = []
         for index, path in enumerate(paths, 1):
@@ -118,6 +174,8 @@ def build_demo_project() -> ProjectBundle:
     record_expert_review(
         project,
         "가상 독성전문가 Synthetic Expert",
-        "가상 제품 버전 1.0의 4주 반복노출 간독성 endpoint와 용량군·중복 sampling 축소 논의 범위",
+        ("가상 제품 버전 1.0의 4주 반복노출 간독성 endpoint와 용량군·중복 sampling 축소 논의 범위"
+         if profile.key == "liver" and not replacement
+         else f"가상 제품 버전 1.0의 {profile.endpoint} COU와 특정 시험 요소 {'대체 후보' if replacement else '축소 지원'} 논의 범위"),
     )
     return project

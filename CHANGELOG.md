@@ -2,6 +2,14 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.11.0] - 2026-12-09
+
+- Connected all twelve preclinical domains to profile-specific R0–R5 assessment, with 33 source-verified domain conditions and explicit NAM endpoint identity.
+- Added independent endpoint inputs, assertion reviews, results and histories to project JSON/SQLite. Domain switches retain prior work without copying liver assay evidence or expert approvals.
+- Recalculate cached roles from their evidence snapshot; changed sources invalidate them, and imported result labels cannot override the engine.
+- Separated assay-specific exposure conditions from systemic exposure rules; PK/TK evidence never produces a negative toxicity or product-safety conclusion.
+- Added domain identity, declared conditions and source-verified conditions to RDF, with SHACL consistency checks and domain-aware synthetic regression cases.
+
 ## [0.10.1] - 2026-12-09
 
 - Added twelve original transparent PNG illustrations and a visual preclinical domain atlas with grouped navigation and PNG downloads.
