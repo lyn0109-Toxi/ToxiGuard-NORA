@@ -5,6 +5,7 @@ import unittest
 
 from nora.assessment_service import assess_project, record_expert_review
 from nora.assurance_demo import build_demo_project
+from nora.i18n import localize_result
 
 
 def _acute_source_linked_project(endpoint: str):
@@ -56,20 +57,28 @@ class EndpointExposurePolicyTests(unittest.TestCase):
     def test_specialty_assay_source_can_support_r4_without_systemic_pbpk(self):
         for endpoint in ("genetic", "reproductive", "carcinogenic", "local_tolerance"):
             with self.subTest(endpoint=endpoint):
-                result = assess_project(_acute_source_linked_project(endpoint))
+                project = _acute_source_linked_project(endpoint)
+                result = assess_project(project)
                 self.assertTrue(result.ontology_validation["conforms"])
                 self.assertTrue(result.audit["provenance_verified"])
                 self.assertEqual(result.evidence_role, 4)
+                english = " ".join(localize_result(result, project.assessment_input, "en")["interpretations"])
+                self.assertNotIn("not a Reliable Negative", english)
+                self.assertNotIn("acute single-exposure NAM", english)
                 gates = {item["gate"]: item for item in result.rule_trace}
                 self.assertEqual(gates["assay_exposure_context"]["status"], "PASS")
                 for name in ("negative_actual_exposure", "repeat_exposure_alignment", "quantitative_exposure_translation"):
                     self.assertEqual(gates[name]["status"], "NOT_APPLICABLE")
 
     def test_liver_still_requires_systemic_repeat_exposure_translation(self):
-        result = assess_project(_acute_source_linked_project("liver"))
+        project = _acute_source_linked_project("liver")
+        result = assess_project(project)
         self.assertTrue(result.ontology_validation["conforms"])
         self.assertTrue(result.audit["provenance_verified"])
         self.assertLessEqual(result.evidence_role, 2)
+        english = " ".join(localize_result(result, project.assessment_input, "en")["interpretations"])
+        self.assertIn("not a Reliable Negative", english)
+        self.assertIn("acute single-exposure NAM", english)
         gates = {item["gate"]: item for item in result.rule_trace}
         for name in ("negative_actual_exposure", "repeat_exposure_alignment", "quantitative_exposure_translation"):
             self.assertEqual(gates[name]["status"], "FAIL")

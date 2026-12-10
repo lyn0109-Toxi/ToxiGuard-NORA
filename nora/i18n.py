@@ -6,6 +6,7 @@ from typing import Any, Iterable
 from .evidence import EvidenceAssertion
 from .models import AssessmentInput, AssessmentResult, DataGap, GateResult
 from .endpoint_profiles import PROFILES, profile_for_endpoint
+from .role_policy import uses_assay_specific_exposure
 
 LANGUAGE_NAMES = {"ko": "한국어", "en": "English"}
 
@@ -780,9 +781,9 @@ def _english_interpretations(inp: AssessmentInput, result: AssessmentResult) -> 
         items.append("This role applies only to the specified PK/TK or distribution question. Quantitative exposure data do not establish a negative toxicity result, low toxicity concern, or replacement of the full toxicology package.")
     if ai.use_ai and domain == "Out-of-domain":
         items.append("Regardless of the model's general performance, the candidate is outside the model's applicability domain; therefore, a negative prediction cannot be interpreted as evidence of low toxicity concern.")
-    if nam.use_nam and nam.result == "음성" and nam.measured_exposure == "측정 안 됨":
+    if nam.use_nam and not uses_assay_specific_exposure(inp) and nam.result == "음성" and nam.measured_exposure == "측정 안 됨":
         items.append("The negative NAM result is not a Reliable Negative because free or intracellular exposure was not demonstrated.")
-    if nam.use_nam and product.exposure_pattern in {"반복 노출", "지속 노출"} and nam.exposure_design == "단회/급성 노출":
+    if nam.use_nam and not uses_assay_specific_exposure(inp) and product.exposure_pattern in {"반복 노출", "지속 노출"} and nam.exposure_design == "단회/급성 노출":
         items.append("An acute single-exposure NAM is being used to support a repeated or continuous dosing plan, leaving uncertainty about accumulation, adaptation, and delayed toxicity.")
     if ai.use_ai and ai.probability_percent is not None and ai.probability_type != "보정된 확률":
         items.append("The displayed percentage has not been confirmed as a calibrated probability and therefore must not be described as the actual probability of toxicity.")
