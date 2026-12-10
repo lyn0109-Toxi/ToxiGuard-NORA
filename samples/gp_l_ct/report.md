@@ -58,12 +58,15 @@
 - **근거 추적성: 통과** — 문서·페이지·표·원자료로 추적되어야 합니다. (미통과 시 최대 R2)
 - **전문가 검토: 미통과** — R4/R5에는 독성전문가 승인이 필수입니다. (미검토 시 최대 R3)
 - **defined_context: PASS** — 제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다. (현재 정책의 역할 상한 R5)
-- **usable_primary_method: PASS** — 무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다. (현재 정책의 역할 상한 R5)
+- **usable_primary_method: PASS** — 현재 후보의 해석 가능한 AI 출력 또는 유효한 NAM 실행이 필요합니다. 모델 카드만 있고 출력이 없는 상태는 사용할 수 있는 주 평가방법이 아닙니다. (현재 정책의 역할 상한 R5)
+- **ai_output_availability: PASS** — 빈 값·미평가·미등록 AI 출력은 현재 후보의 예측 근거가 아닙니다. 등록된 경계·불확실 출력은 음성으로 바꾸지 않고 기존 조건부 상한으로 평가합니다. (현재 정책의 역할 상한 R5)
 - **nam_run_validity: FAIL** — NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다. (현재 정책의 역할 상한 R3)
 - **ai_identity: PASS** — 사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다. (현재 정책의 역할 상한 R5)
 - **endpoint_match: PASS** — AI endpoint와 현재 독성질문이 일치해야 합니다. (현재 정책의 역할 상한 R5)
 - **nam_endpoint_match: PASS** — NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다. (현재 정책의 역할 상한 R5)
 - **exposure_ai_quantitative_validation: NOT_APPLICABLE** — 현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오. (현재 정책의 역할 상한 R5)
+- **endpoint_readout_relevance: PASS** — 간독성에 대응하는 측정 endpoint가 필요합니다. 다른 장기의 readout은 대신할 수 없습니다. (현재 정책의 역할 상한 R5)
+- **endpoint_functional_readout: FAIL** — 간독성의 R3 이상에는 해당 기능·손상에 특이적인 readout이 필요합니다. 생존율·일반 스트레스만으로 장기 기능 또는 유전손상 범위를 확인하지 않습니다. (현재 정책의 역할 상한 R2)
 - **R2_screening_ceiling: FAIL** — R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다. (현재 정책의 역할 상한 R1)
 - **R3_supporting_ceiling: FAIL** — R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다. (현재 정책의 역할 상한 R2)
 - **R4_reduction_ceiling: FAIL** — R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다. (현재 정책의 역할 상한 R3)
@@ -95,12 +98,15 @@
 - **Snapshot:** legacy attestation
 
 - **ET-R001 · defined_context · PASS** — 제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다. (maximum R5)
-- **ET-R006 · usable_primary_method · PASS** — 무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다. (maximum R5)
+- **ET-R006 · usable_primary_method · PASS** — 현재 후보의 해석 가능한 AI 출력 또는 유효한 NAM 실행이 필요합니다. 모델 카드만 있고 출력이 없는 상태는 사용할 수 있는 주 평가방법이 아닙니다. (maximum R5)
+- **ET-R006 · ai_output_availability · PASS** — 빈 값·미평가·미등록 AI 출력은 현재 후보의 예측 근거가 아닙니다. 등록된 경계·불확실 출력은 음성으로 바꾸지 않고 기존 조건부 상한으로 평가합니다. (maximum R5)
 - **ET-R006 · nam_run_validity · FAIL** — NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다. (maximum R3)
 - **ET-R001 · ai_identity · PASS** — 사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다. (maximum R5)
 - **ET-R002 · endpoint_match · PASS** — AI endpoint와 현재 독성질문이 일치해야 합니다. (maximum R5)
 - **ET-R002 · nam_endpoint_match · PASS** — NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다. (maximum R5)
 - **ET-R005 · exposure_ai_quantitative_validation · NOT_APPLICABLE** — 현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오. (maximum R5)
+- **ET-R002 · endpoint_readout_relevance · PASS** — 간독성에 대응하는 측정 endpoint가 필요합니다. 다른 장기의 readout은 대신할 수 없습니다. (maximum R5)
+- **ET-R002 · endpoint_functional_readout · FAIL** — 간독성의 R3 이상에는 해당 기능·손상에 특이적인 readout이 필요합니다. 생존율·일반 스트레스만으로 장기 기능 또는 유전손상 범위를 확인하지 않습니다. (maximum R2)
 - **ET-R001 · R2_screening_ceiling · FAIL** — R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다. (maximum R1)
 - **ET-R010 · R3_supporting_ceiling · FAIL** — R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다. (maximum R2)
 - **ET-R015 · R4_reduction_ceiling · FAIL** — R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다. (maximum R3)
@@ -266,6 +272,9 @@
 - **POL-NAM_RUN_VALIDITY · nam_run_validity** — NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.  
   영향: 현재 정책의 역할 상한 R3  
   권고: 해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.
+- **POL-ENDPOINT_FUNCTIONAL_READOUT · endpoint_functional_readout** — 간독성의 R3 이상에는 해당 기능·손상에 특이적인 readout이 필요합니다. 생존율·일반 스트레스만으로 장기 기능 또는 유전손상 범위를 확인하지 않습니다.  
+  영향: 현재 정책의 역할 상한 R2  
+  권고: 해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.
 - **POL-R2_SCREENING_CEILING · R2_screening_ceiling** — R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.  
   영향: 현재 정책의 역할 상한 R1  
   권고: 해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.
@@ -319,7 +328,7 @@
 - **Assessment ID:** NORA-SAMPLE-GP-L-CT
 - **평가 시각(UTC):** 2026-08-26T00:00:00+00:00
 - **Ontology:** TG-PTO-ET v0.9 + NTR 0.10.0-draft
-- **Rule Set:** ET + AI Credibility + NTR Hard Gates 2.0.0
+- **Rule Set:** ET + AI Credibility + NTR Hard Gates 2.0.1
 - **Input Hash:** c64ad367da550bf4
 - **AI Domain Status:** Out-of-domain
 - **Evidence Traceability:** True

@@ -28,6 +28,7 @@ AI-G030,개별 예측 입력 품질 미검증,"구조, 염형, 이성질체, 서
 AI-G031,OOD 탐지 근거 부족,개별 후보가 학습분포 밖에 있는지 탐지하는 정량적 근거가 부족합니다.,주요 보완,AI-R014,Applicability 판단의 객관성 제한,"Nearest-neighbor distance, leverage, domain density 또는 별도 OOD detector를 보고하십시오."
 AI-G032,생물학적 설명가능성 제한,"모델이 강조한 feature가 알려진 독성기전, 제품 특성 및 관찰 가능한 endpoint와 충분히 연결되지 않았습니다.",주요 보완,AI-R015,기전적 해석과 후속시험 설계 제한,Prediction explanation을 알려진 독성기전 및 orthogonal NAM endpoint와 연결하십시오.
 POL-NAM_RUN_VALIDITY,nam_run_validity,"NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.",주요 보완,ET-R006,현재 정책의 역할 상한 R3,해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.
+POL-ENDPOINT_FUNCTIONAL_READOUT,endpoint_functional_readout,간독성의 R3 이상에는 해당 기능·손상에 특이적인 readout이 필요합니다. 생존율·일반 스트레스만으로 장기 기능 또는 유전손상 범위를 확인하지 않습니다.,결정 제한,ET-R002,현재 정책의 역할 상한 R2,해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.
 POL-R2_SCREENING_CEILING,R2_screening_ceiling,R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.,결정 제한,ET-R001,현재 정책의 역할 상한 R1,해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.
 POL-R3_SUPPORTING_CEILING,R3_supporting_ceiling,R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.,결정 제한,ET-R010,현재 정책의 역할 상한 R2,해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.
 POL-R4_REDUCTION_CEILING,R4_reduction_ceiling,R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.,주요 보완,ET-R015,현재 정책의 역할 상한 R3,해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오.

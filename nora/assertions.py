@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import copy
 from datetime import datetime, timezone
+from decimal import Decimal, InvalidOperation
+import math
 import re
+import sys
 import uuid
 from dataclasses import fields, is_dataclass
 from typing import Any, Iterable
@@ -266,20 +269,51 @@ def extract_assertions_from_documents(documents: Iterable[DocumentRecord]) -> li
     return assertions
 
 
+def coerce_numeric_value(value: str, value_type: str) -> int | float | None:
+    """Parse numeric claims without truncating integers or accepting NaN/Inf.
+
+    The integer digit limit is Python's JSON serialization boundary, not an
+    assay or sample-size threshold. Keep the source text for reviewer repair.
+    """
+    if not isinstance(value, str) or value_type not in {"int", "float"}:
+        return None
+    text = value.strip()
+    if value_type == "float" and text.endswith("%"):
+        text = text[:-1].strip()
+    try:
+        number = Decimal(text)
+        if not number.is_finite():
+            return None
+        if value_type == "int":
+            if number != number.to_integral_value():
+                return None
+            if number.is_zero():
+                return 0
+            digit_limit = sys.get_int_max_str_digits() or 4300
+            if number.adjusted() >= digit_limit:
+                return None
+            return int(number)
+        converted = float(number)
+        if not math.isfinite(converted) or (converted == 0 and not number.is_zero()):
+            return None
+        return converted
+    except (InvalidOperation, ValueError, OverflowError):
+        return None
+
+
+def assertion_value_issue(assertion: EvidenceAssertion) -> str:
+    """Return a numeric-value blocker without modifying reviewed source text."""
+    if assertion.value_type in {"int", "float"} and coerce_numeric_value(assertion.proposed_value, assertion.value_type) is None:
+        return "assertion_numeric_value_invalid"
+    return ""
+
+
 def _coerce(value: str, value_type: str) -> Any:
     value = (value or "").strip()
     if value_type == "bool":
         return value.lower() in {"true", "1", "yes", "y", "예", "있음", "확인"}
-    if value_type == "float":
-        try:
-            return float(value.replace("%", "").strip())
-        except ValueError:
-            return None
-    if value_type == "int":
-        try:
-            return int(float(value))
-        except ValueError:
-            return None
+    if value_type in {"float", "int"}:
+        return coerce_numeric_value(value, value_type)
     if value_type == "list":
         return [item.strip() for item in re.split(r"[,;|]", value) if item.strip()]
     return value
@@ -313,12 +347,27 @@ def _set_path(root: Any, path: str, value: Any, value_type: str) -> None:
 
 def reviewed_assertion_conflicts(assertions: Iterable[EvidenceAssertion]) -> dict[str, list[str]]:
     """Return scalar field paths that have more than one reviewed value."""
-    grouped: dict[str, set[str]] = {}
+    grouped: dict[str, list[EvidenceAssertion]] = {}
     for item in assertions:
         if item.review_status not in REVIEWED_STATUSES or item.value_type == "list":
             continue
-        grouped.setdefault(item.field_path, set()).add(str(item.proposed_value).strip())
-    return {path: sorted(values) for path, values in grouped.items() if len(values) > 1}
+        grouped.setdefault(item.field_path, []).append(item)
+
+    def comparison_value(item: EvidenceAssertion):
+        text = str(item.proposed_value).strip()
+        if item.value_type in {"int", "float"} and not assertion_value_issue(item):
+            if item.value_type == "float" and text.endswith("%"):
+                text = text[:-1].strip()
+            # Compare source numbers exactly; keep their lexical forms in the
+            # conflict report and snapshot rather than rounding through float.
+            return ("numeric", Decimal(text))
+        return ("literal", text)
+
+    return {
+        path: sorted({str(item.proposed_value).strip() for item in items})
+        for path, items in grouped.items()
+        if len({comparison_value(item) for item in items}) > 1
+    }
 
 
 def apply_reviewed_assertions(inp: AssessmentInput, assertions: Iterable[EvidenceAssertion], *, documents: Iterable[DocumentRecord] | None = None) -> AssessmentInput:
@@ -329,6 +378,10 @@ def apply_reviewed_assertions(inp: AssessmentInput, assertions: Iterable[Evidenc
         blockers = application_blockers(assertions, documents)
         if blockers:
             raise ValueError("Source review required before application: " + ", ".join(blockers))
+    invalid_values = [item.assertion_id for item in assertions
+                      if item.review_status in REVIEWED_STATUSES and assertion_value_issue(item)]
+    if invalid_values:
+        raise ValueError("Numeric value review required before application: " + ", ".join(invalid_values))
     updated = copy.deepcopy(inp)
     reviewed = [item for item in assertions if item.review_status in REVIEWED_STATUSES]
     conflicts = reviewed_assertion_conflicts(reviewed)

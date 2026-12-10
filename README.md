@@ -23,13 +23,17 @@ ToxiGuard NTR is an ontology-driven evidence-assurance workspace for evaluating 
 
 NTR does not certify product safety, grant animal-test waivers, predict regulatory approval, or replace expert toxicology judgment.
 
-## NTR 0.12 integration
+## NTR 0.13 integration
+
+The validation update adds strict numeric input checks, stable snapshots for unchanged form saves, safer project transitions, and consistent liver-readout/AI-output gates. [Validation findings and scope](docs/validation/VALIDATION_AND_IMPROVEMENTS_KR.md) · [Synthetic case-study results](docs/validation/CASE_STUDY_RESULTS_KR.md).
 
 Start by entering the compound or active-ingredient name on the overview. Each compound has an independent project with its own documents, reviewed assertions, twelve endpoint workspaces and result history. Starting another compound saves the current review and opens clean inputs; selecting a saved review restores that compound. Names identify the subject and do not create toxicity predictions.
 
 **Explore domain** opens that compound's assessment input immediately. The selected domain and compound remain visible while entering evidence and reading results.
 
 The visual workspace includes 12 transparent PNG domain illustrations, grouped browsing, individual/all-PNG downloads, and an evidence-use result track. [Asset catalogue and prompts](assets/preclinical/README.md). Each domain has its own input, reviewed assertions, expert snapshot and R0–R5 result. Cached roles are recalculated from the evidence snapshot and become stale when source information changes.
+
+Run the reproducible scenario matrix with `python scripts/run_case_studies.py`. It writes JSON and Korean Markdown under `validation_reports/case_studies` and exits unsuccessfully if an expected internal-policy outcome fails. These are synthetic software cases, not measured predictive accuracy or qualified NAM studies.
 
 The Streamlit assessment now uses the source-verified project pipeline: local NTR RDF/SHACL validation, reviewed source assertions, scientific evidence groups, versioned hard gates, and an expert review bound to the current evidence and COU snapshot. R0–R5, the technical ceiling, rule trace, validation issues, and exported RDF share the same result.
 

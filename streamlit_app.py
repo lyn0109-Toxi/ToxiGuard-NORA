@@ -20,6 +20,7 @@ from nora.assertions import (
     apply_reviewed_assertions,
     assertion_table_rows,
     assertions_from_table_rows,
+    coerce_numeric_value,
     extract_assertions_from_documents,
     reviewed_assertion_conflicts,
 )
@@ -240,7 +241,7 @@ def render_guideline_library() -> None:
 
 
 @st.cache_resource
-def get_store(store_schema: str = "compound-reviews-v1") -> ProjectStore:
+def get_store(store_schema: str = "compound-reviews-v2-portable-json") -> ProjectStore:
     """The schema token also refreshes cached store instances after upgrade."""
     data_dir = Path(os.environ.get("NORA_DATA_DIR", APP_ROOT / ".nora_data"))
     return ProjectStore(data_dir / "projects.db")
@@ -265,7 +266,10 @@ def project() -> ProjectBundle:
     return current
 
 
-def set_project(value: ProjectBundle, page: str = "overview") -> None:
+def set_project(value: ProjectBundle, page: str = "overview", *, preserve_current: bool = True) -> None:
+    current = st.session_state.get("nora_project")
+    if preserve_current and current is not None and getattr(current, "project_id", None) != value.project_id:
+        save_review_if_meaningful(project(), get_store())
     _clear_assessment_widgets(value.project_id)
     st.session_state.endpoint_navigation_revision = st.session_state.get("endpoint_navigation_revision", 0) + 1
     st.session_state.nora_project = value
@@ -366,7 +370,6 @@ def _compound_entry() -> bool:
         )
         if selected != "__choose__" and selected != p.project_id:
             try:
-                save_review_if_meaningful(p, get_store())
                 restored = get_store().load(selected)
                 if restored is None:
                     st.error(L("선택한 검토를 찾을 수 없습니다.", "The selected review could not be found."))
@@ -387,28 +390,35 @@ def _optional_number(
     low: float | None = None,
     high: float | None = None,
 ) -> float | None:
-    text = str(value or "").strip()
+    text = str(value if value is not None else "").strip()
     if not text:
         return None
-    try:
-        number = float(text)
-    except (TypeError, ValueError):
-        return None
-    if low is not None:
-        number = max(low, number)
-    if high is not None:
-        number = min(high, number)
+    if text.endswith("%"):
+        raise ValueError(L("백분율 기호 없이 숫자를 입력하십시오.", "Enter a number without a percent sign."))
+    number = coerce_numeric_value(text, "float")
+    if number is None:
+        raise ValueError(L("유한한 숫자를 입력하십시오.", "Enter a finite number."))
+    if low is not None and number < low:
+        raise ValueError(L(f"{low:g} 이상의 값을 입력하십시오.", f"Enter a value of at least {low:g}."))
+    if high is not None and number > high:
+        raise ValueError(L(f"{high:g} 이하의 값을 입력하십시오.", f"Enter a value no greater than {high:g}."))
     return number
 
 
 def _optional_float(value: object) -> float | None:
-    """Parse a percentage and constrain it to 0–100."""
-    return _optional_number(value, 0.0, 100.0)
+    """Parse a percentage without silently changing out-of-range evidence."""
+    text = str(value if value is not None else "").strip()
+    return _optional_number(text.removesuffix("%").strip(), 0.0, 100.0)
 
 
 def _optional_int(value: object) -> int | None:
-    number = _optional_number(value, 0.0, None)
-    return int(number) if number is not None else None
+    text = str(value if value is not None else "").strip()
+    if not text:
+        return None
+    number = coerce_numeric_value(text, "int")
+    if number is None or number < 0:
+        raise ValueError(L("0 이상의 정수를 입력하십시오.", "Enter a nonnegative integer."))
+    return number
 
 
 def _status_counts() -> dict[str, int]:
@@ -572,23 +582,25 @@ def sidebar() -> str:
                     st.error(T("save_failed", error=exc))
 
             saved = get_store().list_projects()
-            saved_map = {f"{item['project_name']} · {item['updated_at_utc'][:16]}": item["project_id"] for item in saved}
+            saved_map = {item["project_id"]: f"{item['project_name']} · {item['updated_at_utc'][:16]} · {item['project_id'][-6:]}" for item in saved}
             none_option = "__none__"
             selected_saved = st.selectbox(
                 T("saved_projects"),
                 [none_option] + list(saved_map),
-                format_func=lambda value, lang=language(): i18n_text("none_selected", lang) if value == none_option else value,
+                format_func=lambda value, lang=language(): i18n_text("none_selected", lang) if value == none_option else saved_map[value],
                 key=f"saved_project_selector_{language()}",
             )
             c3, c4 = st.columns(2)
             if c3.button(T("load"), use_container_width=True, disabled=selected_saved == none_option, key=f"load_saved_{p.project_id}"):
-                loaded = get_store().load(saved_map[selected_saved])
+                loaded = get_store().load(selected_saved)
                 if loaded:
                     loaded.add_event("로컬 프로젝트 불러오기", loaded.project_name)
                     set_project(loaded)
                     st.rerun()
             if c4.button(T("delete"), use_container_width=True, disabled=selected_saved == none_option, key=f"delete_saved_{p.project_id}"):
-                get_store().delete(saved_map[selected_saved])
+                get_store().delete(selected_saved)
+                if selected_saved == p.project_id:
+                    set_project(ProjectBundle.new(name=L("새 NTR 프로젝트", "New NTR Project")), "overview", preserve_current=False)
                 st.success(T("deleted_local"))
                 st.rerun()
 
@@ -1156,7 +1168,7 @@ def page_assertion_review() -> None:
             "all_candidates_rejected": L("후보 모두 거절 · 추가 검토 필요", "All candidates rejected · further review required"),
             "not_extracted": L("미추출 · 원문/추가자료 확인", "Not extracted · inspect source/request evidence"),
             "conflicting_reviewed_values": L("승인값 충돌 · 해결 필요", "Conflicting reviewed values · resolve"),
-            "source_review_required": L("자료 구분/출처 연결 검토 필요", "Source category/linkage review required"),
+            "source_review_required": L("자료 구분/출처·값 검토 필요", "Source category/linkage or value review required"),
             "reviewed_source_linked": L("검토 및 출처 연결됨 · 전문가 판단 필요", "Reviewed and source-linked · expert judgment required"),
             "human_review_pending": L("사람 검토 대기", "Human review pending"),
         }
@@ -1168,8 +1180,8 @@ def page_assertion_review() -> None:
             L("원문 위치", "Source locations"): row["source_locations"],
         } for row in gap_rows]), hide_index=True, use_container_width=True)
         if source_blockers:
-            st.warning(L("승인된 근거의 자료 구분 또는 원문 연결이 확인되지 않아 적용을 보류합니다. 문서 근거에서 자료를 확인하십시오.",
-                "Application is blocked because reviewed claims have unclassified, external, or unresolved sources. Inspect the document workspace."))
+            st.warning(L("승인된 근거의 자료 구분·원문 연결 또는 값 형식을 확인해야 하므로 적용을 보류합니다. 원문과 검토값을 확인하십시오.",
+                "Application is blocked because reviewed claims need source classification/linkage or value-format review. Inspect the source and reviewed value."))
             st.json(source_blockers)
 
     _manual_assertion_form(p)
@@ -1539,7 +1551,7 @@ def _assessment_form() -> AssessmentInput | None:
                 leakage_assessment = sb(d7, "Data leakage 평가", "Data Leakage Assessment", leakage_options, current.ai_model.leakage_assessment, "ai_leakage")
                 duplicate_options = ["평가 완료 — 문제 없음", "중복 제거 / 관리", "일부 확인", "중복 확인", "미평가"]
                 duplicate_assessment = sb(d8, "중복·Scaffold overlap", "Duplicate / Scaffold Overlap", duplicate_options, current.ai_model.duplicate_assessment, "ai_duplicates")
-                domain_values = ["저분자", "올리고뉴클레오타이드", "나노의약품", "바이오의약품"]
+                domain_values = list(dict.fromkeys(["저분자", "올리고뉴클레오타이드", "나노의약품", "바이오의약품", *current.ai_model.domain_modalities]))
                 domain_modalities = st.multiselect(
                     L("학습·검증자료 Modality", "Modalities in Training / Validation Data"),
                     domain_values,
@@ -1689,6 +1701,38 @@ def _assessment_form() -> AssessmentInput | None:
     if not submitted:
         return None
 
+    numeric_specs = [
+        ("probability_percent", L("모델 출력값(%)", "Model Output (%)"), ai_probability, _optional_float),
+        ("training_sample_size", L("학습표본 수", "Training Sample Size"), training_sample_size, _optional_int),
+        ("positive_class_percent", L("독성 양성 비율(%)", "Positive Toxicity Class (%)"), positive_class_percent, _optional_float),
+        ("sensitivity_percent", "Sensitivity (%)", sensitivity, _optional_float),
+        ("specificity_percent", "Specificity (%)", specificity, _optional_float),
+        ("false_negative_rate_percent", "False-negative rate (%)", fnr, _optional_float),
+        ("false_positive_rate_percent", "False-positive rate (%)", fpr, _optional_float),
+        ("ppv_percent", "PPV (%)", ppv, _optional_float),
+        ("npv_percent", "NPV (%)", npv, _optional_float),
+        ("balanced_accuracy_percent", "Balanced accuracy (%)", balanced_accuracy, _optional_float),
+        ("auroc", "AUROC (0–1)", auroc, lambda value: _optional_number(value, 0.0, 1.0)),
+        ("auprc", "AUPRC (0–1)", auprc, lambda value: _optional_number(value, 0.0, 1.0)),
+        ("decision_threshold", L("Decision threshold", "Decision Threshold"), decision_threshold, _optional_number),
+        ("brier_score", "Brier score", brier_score, lambda value: _optional_number(value, 0.0, 1.0)),
+        ("calibration_slope", "Calibration slope", calibration_slope, _optional_number),
+        ("calibration_intercept", "Calibration intercept", calibration_intercept, _optional_number),
+        ("nearest_neighbor_similarity_percent", L("가장 가까운 유사체 유사도(%)", "Nearest-Neighbor Similarity (%)"), nearest_neighbor_similarity, _optional_float),
+    ]
+    numeric_values = {}
+    numeric_errors = []
+    for name, label, value, parser in numeric_specs:
+        try:
+            numeric_values[name] = parser(value)
+        except ValueError as exc:
+            numeric_errors.append(f"{label}: {exc}")
+    if numeric_errors:
+        st.error(L("입력값을 저장하지 않았습니다. 다음 항목을 확인하십시오.", "Inputs were not saved. Correct the following fields."))
+        for error in numeric_errors:
+            st.error(error)
+        return None
+
     return AssessmentInput(
         context_of_use=ContextOfUse(
             objective=objective,
@@ -1726,7 +1770,6 @@ def _assessment_form() -> AssessmentInput | None:
             model_type=model_type,
             endpoint=ai_endpoint,
             result=ai_result,
-            probability_percent=_optional_float(ai_probability),
             probability_type=probability_type,
             endpoint_definition=endpoint_definition,
             reference_standard=reference_standard,
@@ -1736,32 +1779,16 @@ def _assessment_form() -> AssessmentInput | None:
             severity_threshold_defined=severity_threshold_defined,
             dataset_source=dataset_source,
             dataset_version=dataset_version,
-            training_sample_size=_optional_int(training_sample_size),
-            positive_class_percent=_optional_float(positive_class_percent),
             split_strategy=split_strategy,
             test_set_independence=test_set_independence,
             leakage_assessment=leakage_assessment,
             duplicate_assessment=duplicate_assessment,
             external_validation=external_validation,
             external_validation_representativeness=external_validation_representativeness,
-            sensitivity_percent=_optional_float(sensitivity),
-            specificity_percent=_optional_float(specificity),
-            false_negative_rate_percent=_optional_float(fnr),
-            false_positive_rate_percent=_optional_float(fpr),
-            ppv_percent=_optional_float(ppv),
-            npv_percent=_optional_float(npv),
-            balanced_accuracy_percent=_optional_float(balanced_accuracy),
-            auroc=_optional_number(auroc, 0.0, 1.0),
-            auprc=_optional_number(auprc, 0.0, 1.0),
             performance_confidence_intervals=performance_confidence_intervals,
-            decision_threshold=_optional_number(decision_threshold),
             calibration_status=calibration,
-            brier_score=_optional_number(brier_score, 0.0, 1.0),
-            calibration_slope=_optional_number(calibration_slope),
-            calibration_intercept=_optional_number(calibration_intercept),
             domain_modalities=domain_modalities,
             domain_status=domain_status,
-            nearest_neighbor_similarity_percent=_optional_float(nearest_neighbor_similarity),
             ood_detection=ood_detection,
             prediction_interval=prediction_interval,
             prediction_uncertainty=prediction_uncertainty,
@@ -1777,6 +1804,7 @@ def _assessment_form() -> AssessmentInput | None:
             drift_monitoring=drift_monitoring,
             change_control=change_control,
             lifecycle_plan=lifecycle_plan,
+            **numeric_values,
         ),
         nam_assay=NAMAssayCard(
             use_nam=use_nam,

@@ -2,6 +2,17 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.13.0] - 2026-12-10
+
+- Validated twelve domains with reproducible, explicitly synthetic case studies and documented before/after defects.
+- Applied existing readout/functional relevance gates to liver NAMs; absent or unrelated readouts cannot retain R4/R5.
+- Rejected missing/unrecognized AI outputs as a usable primary method and excluded them from independent source-group counts.
+- Replaced numeric truncation, overflow and silent form clamping with exact parsing, finite/range checks and visible errors; malformed reviewed numeric claims block assessment.
+- Compared equivalent numeric claims by value while preserving their source text, and canonicalized typed float snapshots so an unchanged form save retains its expert review.
+- Preserved custom model modalities, disambiguated saved-project IDs, and saved current edits across project transitions.
+- Rejected non-portable JSON values before storage/export and preserved the previous saved review on a failed save.
+- Bumped the internal hard-gate policy to 2.0.1. Existing reviews are not automatically reauthorized under the changed policy.
+
 ## [0.12.0] - 2026-12-09
 
 - Made domain-card actions open the assessment workspace immediately; selected details no longer remain below twelve cards without visible feedback.

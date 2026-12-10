@@ -126,6 +126,14 @@ class ProjectBundle:
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> "ProjectBundle":
+        if not isinstance(payload, dict):
+            raise ValueError("Project data must be an object.")
+        for name in ("documents", "assertions", "audit_events", "assessment_history"):
+            values = payload.get(name, [])
+            if not isinstance(values, list) or not all(isinstance(item, dict) for item in values):
+                raise ValueError(f"{name} must be a list of objects.")
+        if payload.get("last_result") is not None and not isinstance(payload["last_result"], dict):
+            raise ValueError("last_result must be an object or null.")
         compound_name = payload.get("compound_name", "")
         if not isinstance(compound_name, str):
             raise ValueError("compound_name must be a string.")
@@ -145,7 +153,7 @@ class ProjectBundle:
                 raise ValueError("Workspace last_result must be an object or null.")
             if not isinstance(entry.get("assessment_history", []), list):
                 raise ValueError("Workspace assessment_history must be a list.")
-        return cls(
+        project = cls(
             project_id=str(payload.get("project_id") or f"PRJ-{uuid.uuid4().hex[:12]}"),
             project_name=str(payload.get("project_name", "NTR 프로젝트")),
             created_at_utc=str(payload.get("created_at_utc", utc_now())),
@@ -161,6 +169,8 @@ class ProjectBundle:
             endpoint_workspaces=deepcopy(workspaces),
             compound_name=compound_name,
         )
+        _portable_json(project.to_dict())
+        return project
 
 
 def _project_payload(project: ProjectBundle) -> dict[str, Any]:
@@ -171,6 +181,14 @@ def _project_payload(project: ProjectBundle) -> dict[str, Any]:
         raise ValueError("compound_name must be a string.")
     payload["compound_name"] = compound_name
     return payload
+
+
+def _portable_json(payload: dict[str, Any], *, indent: int | None = None) -> str:
+    """SQLite JSON functions and exported projects require finite JSON numbers."""
+    try:
+        return json.dumps(payload, ensure_ascii=False, allow_nan=False, indent=indent)
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError("Project data contains a non-finite or non-JSON value; review the original input.") from exc
 
 
 class ProjectStore:
@@ -217,8 +235,10 @@ class ProjectStore:
             connection.commit()
 
     def save(self, project: ProjectBundle) -> None:
-        project.touch()
-        payload = json.dumps(_project_payload(project), ensure_ascii=False)
+        updated_at = utc_now()
+        data = _project_payload(project)
+        data["updated_at_utc"] = updated_at
+        payload = _portable_json(data)
         with self._connection() as connection:
             connection.execute(
                 """
@@ -235,11 +255,12 @@ class ProjectStore:
                     project.project_name,
                     project.owner,
                     project.created_at_utc,
-                    project.updated_at_utc,
+                    updated_at,
                     payload,
                 ),
             )
             connection.commit()
+        project.updated_at_utc = updated_at
 
     def load(self, project_id: str) -> ProjectBundle | None:
         with self._connection() as connection:
@@ -306,9 +327,12 @@ class ProjectStore:
 
 
 def project_json_bytes(project: ProjectBundle) -> bytes:
-    return json.dumps(_project_payload(project), ensure_ascii=False, indent=2).encode("utf-8")
+    return _portable_json(_project_payload(project), indent=2).encode("utf-8")
 
 
 def load_project_json(data: bytes) -> ProjectBundle:
-    payload = json.loads(data.decode("utf-8-sig"))
-    return ProjectBundle.from_dict(payload)
+    try:
+        payload = json.loads(data.decode("utf-8-sig"))
+        return ProjectBundle.from_dict(payload)
+    except (TypeError, AttributeError, KeyError, OverflowError) as exc:
+        raise ValueError("Invalid project data; review its fields and value types.") from exc

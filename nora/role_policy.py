@@ -38,6 +38,15 @@ def uses_assay_specific_exposure(inp: AssessmentInput) -> bool:
     return bool(profile and profile.key in ASSAY_SPECIFIC_EXPOSURE_KEYS)
 
 
+def ai_result_is_available(inp: AssessmentInput) -> bool:
+    """Recognize a provided output without certifying its predictive quality."""
+    results = {"음성 / 낮은 위험 예측", "양성 / 위험 신호", "경계 / 불명확", "경계 / 불확실", "불확실", "경계"}
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    if profile and profile.is_exposure_only:
+        results.add("정량 노출예측")
+    return inp.ai_model.use_ai and inp.ai_model.result in results
+
+
 def nam_run_is_valid(inp: AssessmentInput) -> bool:
     nam = inp.nam_assay
     profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
@@ -125,12 +134,15 @@ def apply_role_policy(
     valid_nam = nam_run_is_valid(inp)
     profile = profile_for_endpoint(cou.target_endpoint)
     enabled = ai.use_ai or nam.use_nam
-    usable = ai.use_ai or valid_nam
+    available_ai = ai_result_is_available(inp)
+    usable = available_ai or valid_nam
     context_known = bool(cou.question_of_interest.strip() and inp.product.product_name.strip() and enabled)
     gate("ET-R001", "defined_context", context_known and profile is not None, 0,
          "제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다.")
     gate("ET-R006", "usable_primary_method", usable, 0,
-         "무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.")
+         "현재 후보의 해석 가능한 AI 출력 또는 유효한 NAM 실행이 필요합니다. 모델 카드만 있고 출력이 없는 상태는 사용할 수 있는 주 평가방법이 아닙니다.")
+    gate("ET-R006", "ai_output_availability", available_ai if ai.use_ai else True, 3 if valid_nam else 0,
+         "빈 값·미평가·미등록 AI 출력은 현재 후보의 예측 근거가 아닙니다. 등록된 경계·불확실 출력은 음성으로 바꾸지 않고 기존 조건부 상한으로 평가합니다.", applicable=ai.use_ai)
     gate("ET-R006", "nam_run_validity", valid_nam if nam.use_nam else True, 3 if ai.use_ai else 0,
          "NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.", applicable=nam.use_nam)
     gate("ET-R001", "ai_identity", bool(ai.model_name.strip() and ai.model_version.strip()), 1,
@@ -145,12 +157,14 @@ def apply_role_policy(
     if profile and profile.key != "liver":
         gate("ET-R002", "endpoint_model_relevance", bool(set(nam.cell_types).intersection(profile.cells)), 1,
              f"{profile.ko}의 모델·세포 구성을 현재 시험에서 확인해야 합니다.", applicable=nam.use_nam)
+    if profile:
         gate("ET-R002", "endpoint_readout_relevance", bool(set(nam.endpoints).intersection(profile.readouts)), 1,
              f"{profile.ko}에 대응하는 측정 endpoint가 필요합니다. 다른 장기의 readout은 대신할 수 없습니다.", applicable=nam.use_nam)
         generic_readouts = {"Cell viability / ATP", "미토콘드리아 기능", "산화스트레스", "세포독성·증식"}
         functional_readouts = set(profile.readouts).difference(generic_readouts)
         gate("ET-R002", "endpoint_functional_readout", bool(set(nam.endpoints).intersection(functional_readouts)), 2,
              f"{profile.ko}의 R3 이상에는 해당 기능·손상에 특이적인 readout이 필요합니다. 생존율·일반 스트레스만으로 장기 기능 또는 유전손상 범위를 확인하지 않습니다.", applicable=nam.use_nam)
+    if profile and profile.key != "liver":
         gate("ET-R010", "endpoint_metabolic_competence", nam.metabolic_competence == "충분히 확인", 2,
              "이 endpoint는 시험계의 적절한 대사·활성화 조건 확인이 필요합니다.", applicable=nam.use_nam and profile.needs_metabolism)
         gate("ET-R010", "endpoint_immune_competence", nam.immune_competence == "충분", 2,
