@@ -158,11 +158,28 @@ def verify_legacy_session() -> None:
     print("PASS: legacy live session migrates without losing evidence or result history; the old role requires recalculation")
 
 
+def verify_unsupported_endpoint() -> None:
+    project = build_demo_project()
+    project.assessment_input.context_of_use.target_endpoint = "미등록 독성 endpoint"
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
+    app.session_state["nora_project"] = project
+    app.session_state["nav_page"] = "results"
+    app.run()
+    assert not app.exception, [item.message for item in app.exception]
+    app.button(key=f"run_assessment_{project.project_id}").click().run()
+    assert not app.exception, [item.message for item in app.exception]
+    assert app.session_state["assessment_result"].evidence_role == 0
+    assert project.last_result["evidence_role"] == 0
+    assert project.endpoint_workspaces == {}
+    print("PASS: imported unsupported endpoint displays its R0 assessment without a workspace-cache exception")
+
+
 def main() -> int:
     for language in ("한국어", "English"):
         verify_navigation(language)
     verify_domain_demo()
     verify_legacy_session()
+    verify_unsupported_endpoint()
     return 0
 
 

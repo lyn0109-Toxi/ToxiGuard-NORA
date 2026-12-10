@@ -118,7 +118,12 @@ class MultiEndpointTests(unittest.TestCase):
                 else:
                     project.assessment_input.context_of_use.target_endpoint = "미등록 독성 endpoint"
                 record_expert_review(project, "가상 검토자", "endpoint 불일치 상태 검토")
-                self.assertEqual(assess_project(project).evidence_role, 0)
+                result = assess_project(project)
+                self.assertEqual(result.evidence_role, 0)
+                if mismatch == "unknown":
+                    remember_endpoint_result(project, result)
+                    self.assertEqual(project.last_result["evidence_role"], 0)
+                    self.assertNotIn("미등록 독성 endpoint", project.endpoint_workspaces)
 
     def test_expert_review_from_another_domain_cannot_authorize_r4(self):
         original = build_demo_project("liver").assessment_input.review_metadata

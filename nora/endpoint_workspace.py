@@ -29,7 +29,10 @@ def _entry(project: ProjectBundle) -> dict[str, Any]:
 def remember_endpoint_result(project: ProjectBundle, result: AssessmentResult) -> None:
     profile = profile_for_endpoint(project.assessment_input.context_of_use.target_endpoint)
     if profile is None:
-        raise ValueError("지원하지 않는 전임상 영역입니다.")
+        if result.evidence_role != 0:
+            raise ValueError("미등록 영역에는 R0 이외의 역할을 저장할 수 없습니다.")
+        project.last_result = result.to_dict()
+        return
     project.last_result = result.to_dict()
     project.endpoint_workspaces[profile.key] = _entry(project)
 
