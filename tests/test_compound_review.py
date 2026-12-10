@@ -13,6 +13,7 @@ from nora.compound_review import (
     compound_identity_issue,
     create_compound_project,
     normalize_compound_name,
+    save_review_if_meaningful,
     start_compound_review,
 )
 from nora.endpoint_workspace import remember_endpoint_result, switch_endpoint
@@ -217,6 +218,8 @@ class CompoundReviewTests(unittest.TestCase):
             with self.subTest(default_name=name):
                 store.reset_mock()
                 current = ProjectBundle.new(name)
+                self.assertFalse(save_review_if_meaningful(current, store))
+                store.save.assert_not_called()
                 fresh = start_compound_review(current, "Compound A", store)
                 self.assertEqual(store.save.call_count, 1)
                 self.assertIs(store.save.call_args.args[0], fresh)
@@ -225,6 +228,14 @@ class CompoundReviewTests(unittest.TestCase):
         edited.assessment_input.ai_model.model_name = "An existing manually entered model"
         next_project = start_compound_review(edited, "Compound B", store)
         self.assertEqual([call.args[0] for call in store.save.call_args_list], [edited, next_project])
+        store.reset_mock()
+        legacy = ProjectBundle.new()
+        legacy.assessment_input.product.active_substance = "Legacy ingredient"
+        legacy.assessment_input.ai_model.model_name = "Unsaved legacy model edit"
+        self.assertEqual(legacy.compound_name, "")
+        self.assertTrue(save_review_if_meaningful(legacy, store))
+        store.save.assert_called_once_with(legacy)
+        self.assertEqual(legacy.assessment_input.ai_model.model_name, "Unsaved legacy model edit")
 
     def test_pre_update_live_object_can_bind_and_persist_new_identity(self):
         source = create_compound_project("Compound A")

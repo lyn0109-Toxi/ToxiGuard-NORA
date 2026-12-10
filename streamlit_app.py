@@ -30,7 +30,7 @@ from nora.assurance_demo import build_demo_project
 from nora.preclinical_visuals import render_current_domain, render_preclinical_explorer, render_visual_result
 from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
 from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
-from nora.compound_review import start_compound_review, compound_identity_issue
+from nora.compound_review import start_compound_review, compound_identity_issue, save_review_if_meaningful
 from nora.guideline_references import (
     load_guideline_references,
     references_for_context,
@@ -366,8 +366,7 @@ def _compound_entry() -> bool:
         )
         if selected != "__choose__" and selected != p.project_id:
             try:
-                if p.compound_name.strip():
-                    get_store().save(p)
+                save_review_if_meaningful(p, get_store())
                 restored = get_store().load(selected)
                 if restored is None:
                     st.error(L("선택한 검토를 찾을 수 없습니다.", "The selected review could not be found."))

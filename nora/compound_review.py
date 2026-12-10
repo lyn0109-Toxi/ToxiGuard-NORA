@@ -100,6 +100,14 @@ def _has_meaningful_data(project: ProjectBundle) -> bool:
     )
 
 
+def save_review_if_meaningful(project: ProjectBundle, store: ProjectStore) -> bool:
+    """Preserve entered legacy or bound review data before leaving a project."""
+    if not _has_meaningful_data(project):
+        return False
+    store.save(project)
+    return True
+
+
 def start_compound_review(
     current: ProjectBundle | None,
     name: str,
@@ -125,8 +133,7 @@ def start_compound_review(
                 current.add_event("기존 성분 검토 연결", normalized)
             store.save(current)
             return current
-        if _has_meaningful_data(current):
-            store.save(current)
+        save_review_if_meaningful(current, store)
     project = create_compound_project(normalized, owner=current.owner if current is not None else "")
     store.save(project)
     return project

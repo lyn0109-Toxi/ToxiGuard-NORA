@@ -224,7 +224,27 @@ def verify_compound_reviews() -> None:
     assert restored.assessment_input.context_of_use.question_of_interest == "A-specific renal review question"
     assert len(restored.documents) == 1 and restored.documents[0].sha256 == document.sha256
     assert restored.last_result["evidence_role"] == 0
-    print("PASS: compound entry is required; the domain card opens immediately; compounds A/B keep separate sources, inputs and results and A restores from the saved picker")
+    # Imported projects can identify the substance in their product card while
+    # predating the top-level compound_name field. Switching still saves edits.
+    restored.compound_name = ""
+    restored.assessment_input.context_of_use.question_of_interest = "Legacy A unsaved renal question"
+    legacy_document = extract_document(b"Unsaved legacy source for Compound UI A", "legacy-a-edit.txt", "text/plain")
+    restored.documents.append(legacy_document)
+    app.run()
+    picker = next(widget for widget in app.selectbox if widget.key and widget.key.startswith("compound_saved_"))
+    picker.set_value(project_b.project_id).run()
+    assert not app.exception, [item.message for item in app.exception]
+    assert app.session_state["nora_project"].project_id == project_b.project_id
+    picker = next(widget for widget in app.selectbox if widget.key and widget.key.startswith("compound_saved_"))
+    picker.set_value(project_a.project_id).run()
+    assert not app.exception, [item.message for item in app.exception]
+    legacy_restored = app.session_state["nora_project"]
+    assert legacy_restored.project_id == project_a.project_id
+    assert legacy_restored.compound_name == ""
+    assert legacy_restored.assessment_input.product.active_substance == "Compound UI A"
+    assert legacy_restored.assessment_input.context_of_use.question_of_interest == "Legacy A unsaved renal question"
+    assert [item.sha256 for item in legacy_restored.documents] == [document.sha256, legacy_document.sha256]
+    print("PASS: compound entry, immediate domain navigation, isolated A/B reviews and saved-picker restoration preserve both bound and legacy project edits")
 
 
 def main() -> int:
