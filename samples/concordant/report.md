@@ -49,7 +49,7 @@
 - **AI Lifecycle·Governance: 통과** — Version, code, data hash, drift monitoring 및 change control을 확인합니다. (낮으면 R4/R5와 반복사용 제한)
 - **독성 질문·COU: 통과** — 질문과 제품이 정의되어야 합니다. (미통과 시 R0)
 - **방법 식별·버전: 통과** — 정확한 모델/시험법 버전이 필요합니다. (미통과 시 R0 또는 R1)
-- **Endpoint 일치: 통과** — 방법 endpoint와 독성질문이 일치해야 합니다. (미통과 시 R0)
+- **Endpoint 일치: 통과** — 방법 endpoint와 현재 검토 질문이 일치해야 합니다. (미통과 시 R0)
 - **후보 적용범위: 통과** — AI domain status: In-domain (Out-of-domain 음성은 최대 R1)
 - **NAM 실행 유효성: 통과** — 대조군·프로토콜과 실행상태가 유효해야 합니다. (무효 실행은 근거 제외)
 - **사람 관련성: 통과** — 관련 세포·대사·면역기능을 확인합니다. (낮으면 R3 이상 제한)
@@ -57,11 +57,13 @@
 - **독립 근거: 통과** — 독립 근거 흐름 7개 (R4/R5에 최소 2개 필요)
 - **근거 추적성: 통과** — 문서·페이지·표·원자료로 추적되어야 합니다. (미통과 시 최대 R2)
 - **전문가 검토: 통과** — R4/R5에는 독성전문가 승인이 필수입니다. (미검토 시 최대 R3)
-- **defined_context: PASS** — 제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다. (현재 정책의 역할 상한 R5)
+- **defined_context: PASS** — 제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다. (현재 정책의 역할 상한 R5)
 - **usable_primary_method: PASS** — 무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다. (현재 정책의 역할 상한 R5)
 - **nam_run_validity: PASS** — NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다. (현재 정책의 역할 상한 R5)
 - **ai_identity: PASS** — 사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다. (현재 정책의 역할 상한 R5)
 - **endpoint_match: PASS** — AI endpoint와 현재 독성질문이 일치해야 합니다. (현재 정책의 역할 상한 R5)
+- **nam_endpoint_match: PASS** — NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다. (현재 정책의 역할 상한 R5)
+- **exposure_ai_quantitative_validation: NOT_APPLICABLE** — 현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오. (현재 정책의 역할 상한 R5)
 - **R2_screening_ceiling: PASS** — R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다. (현재 정책의 역할 상한 R5)
 - **R3_supporting_ceiling: PASS** — R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다. (현재 정책의 역할 상한 R5)
 - **R4_reduction_ceiling: PASS** — R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다. (현재 정책의 역할 상한 R5)
@@ -75,9 +77,9 @@
 - **ai_individual_prediction: PASS** — 모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다. (현재 정책의 역할 상한 R5)
 - **ai_probability_interpretation: PASS** — 모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다. (현재 정책의 역할 상한 R5)
 - **ai_lifecycle: PASS** — 고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다. (현재 정책의 역할 상한 R5)
-- **negative_actual_exposure: PASS** — 음성 NAM의 명목 농도는 free·세포내 실제 노출을 입증하지 않습니다. (현재 정책의 역할 상한 R5)
-- **repeat_exposure_alignment: PASS** — 반복·지속 개발노출은 단회 결과만으로 축소·대체를 지원할 수 없습니다. (현재 정책의 역할 상한 R5)
-- **quantitative_exposure_translation: PASS** — 고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 모두 필요합니다. (현재 정책의 역할 상한 R5)
+- **negative_actual_exposure: PASS** — 전신 장기독성 NAM의 음성에는 free·세포내 실제 노출 확인이 필요합니다. 특수독성의 시험농도·관찰창·접촉 조건은 해당 assay 프로파일에서 확인합니다. (현재 정책의 역할 상한 R5)
+- **repeat_exposure_alignment: PASS** — 전신 장기독성의 반복·지속 개발노출에는 반복 노출의 확인이 필요합니다. 특수독성은 시험 목적·발생단계·장기위험·접촉 조건을 별도로 확인합니다. (현재 정책의 역할 상한 R5)
+- **quantitative_exposure_translation: PASS** — 전신 장기독성의 고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 필요합니다. 특수독성은 assay별 노출 맥락을 확인합니다. (현재 정책의 역할 상한 R5)
 - **carrier_attribution: NOT_APPLICABLE** — 전달체 제형은 carrier-only와 active-only 대조군으로 기여를 분리해야 합니다. (현재 정책의 역할 상한 R5)
 - **unresolved_conflict: PASS** — 유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다. (현재 정책의 역할 상한 R5)
 - **determinate_result: PASS** — 경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다. (현재 정책의 역할 상한 R5)
@@ -96,11 +98,13 @@
 - **Conclusion state:** Supported
 - **Snapshot:** legacy attestation
 
-- **ET-R001 · defined_context · PASS** — 제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다. (maximum R5)
+- **ET-R001 · defined_context · PASS** — 제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다. (maximum R5)
 - **ET-R006 · usable_primary_method · PASS** — 무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다. (maximum R5)
 - **ET-R006 · nam_run_validity · PASS** — NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다. (maximum R5)
 - **ET-R001 · ai_identity · PASS** — 사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다. (maximum R5)
 - **ET-R002 · endpoint_match · PASS** — AI endpoint와 현재 독성질문이 일치해야 합니다. (maximum R5)
+- **ET-R002 · nam_endpoint_match · PASS** — NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다. (maximum R5)
+- **ET-R005 · exposure_ai_quantitative_validation · NOT_APPLICABLE** — 현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오. (maximum R5)
 - **ET-R001 · R2_screening_ceiling · PASS** — R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다. (maximum R5)
 - **ET-R010 · R3_supporting_ceiling · PASS** — R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다. (maximum R5)
 - **ET-R015 · R4_reduction_ceiling · PASS** — R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다. (maximum R5)
@@ -114,9 +118,9 @@
 - **ET-R003 · ai_individual_prediction · PASS** — 모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다. (maximum R5)
 - **ET-R005 · ai_probability_interpretation · PASS** — 모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다. (maximum R5)
 - **ET-R014 · ai_lifecycle · PASS** — 고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다. (maximum R5)
-- **ET-R008 · negative_actual_exposure · PASS** — 음성 NAM의 명목 농도는 free·세포내 실제 노출을 입증하지 않습니다. (maximum R5)
-- **ET-R009 · repeat_exposure_alignment · PASS** — 반복·지속 개발노출은 단회 결과만으로 축소·대체를 지원할 수 없습니다. (maximum R5)
-- **ET-R007 · quantitative_exposure_translation · PASS** — 고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 모두 필요합니다. (maximum R5)
+- **ET-R008 · negative_actual_exposure · PASS** — 전신 장기독성 NAM의 음성에는 free·세포내 실제 노출 확인이 필요합니다. 특수독성의 시험농도·관찰창·접촉 조건은 해당 assay 프로파일에서 확인합니다. (maximum R5)
+- **ET-R009 · repeat_exposure_alignment · PASS** — 전신 장기독성의 반복·지속 개발노출에는 반복 노출의 확인이 필요합니다. 특수독성은 시험 목적·발생단계·장기위험·접촉 조건을 별도로 확인합니다. (maximum R5)
+- **ET-R007 · quantitative_exposure_translation · PASS** — 전신 장기독성의 고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 필요합니다. 특수독성은 assay별 노출 맥락을 확인합니다. (maximum R5)
 - **ET-R010 · carrier_attribution · NOT_APPLICABLE** — 전달체 제형은 carrier-only와 active-only 대조군으로 기여를 분리해야 합니다. (maximum R5)
 - **ET-R011 · unresolved_conflict · PASS** — 유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다. (maximum R5)
 - **ET-R011 · determinate_result · PASS** — 경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다. (maximum R5)
@@ -166,9 +170,9 @@
 
 - **Assessment ID:** NORA-SAMPLE-CONCORDANT
 - **평가 시각(UTC):** 2026-08-26T00:00:00+00:00
-- **Ontology:** TG-PTO-ET v0.9 + NTR 0.9.0-draft
-- **Rule Set:** ET + AI Credibility + NTR Hard Gates 1.0.0
-- **Input Hash:** ddc67188a6e39871
+- **Ontology:** TG-PTO-ET v0.9 + NTR 0.10.0-draft
+- **Rule Set:** ET + AI Credibility + NTR Hard Gates 2.0.0
+- **Input Hash:** a995de15bed1a238
 - **AI Domain Status:** In-domain
 - **Evidence Traceability:** True
 - **Assertion Review:** True

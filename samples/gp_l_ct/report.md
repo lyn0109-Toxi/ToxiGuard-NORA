@@ -49,7 +49,7 @@
 - **AI Lifecycle·Governance: 미통과** — Version, code, data hash, drift monitoring 및 change control을 확인합니다. (낮으면 R4/R5와 반복사용 제한)
 - **독성 질문·COU: 통과** — 질문과 제품이 정의되어야 합니다. (미통과 시 R0)
 - **방법 식별·버전: 통과** — 정확한 모델/시험법 버전이 필요합니다. (미통과 시 R0 또는 R1)
-- **Endpoint 일치: 통과** — 방법 endpoint와 독성질문이 일치해야 합니다. (미통과 시 R0)
+- **Endpoint 일치: 통과** — 방법 endpoint와 현재 검토 질문이 일치해야 합니다. (미통과 시 R0)
 - **후보 적용범위: 미통과** — AI domain status: Out-of-domain (Out-of-domain 음성은 최대 R1)
 - **NAM 실행 유효성: 미통과** — 대조군·프로토콜과 실행상태가 유효해야 합니다. (무효 실행은 근거 제외)
 - **사람 관련성: 조건부** — 관련 세포·대사·면역기능을 확인합니다. (낮으면 R3 이상 제한)
@@ -57,11 +57,13 @@
 - **독립 근거: 통과** — 독립 근거 흐름 3개 (R4/R5에 최소 2개 필요)
 - **근거 추적성: 통과** — 문서·페이지·표·원자료로 추적되어야 합니다. (미통과 시 최대 R2)
 - **전문가 검토: 미통과** — R4/R5에는 독성전문가 승인이 필수입니다. (미검토 시 최대 R3)
-- **defined_context: PASS** — 제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다. (현재 정책의 역할 상한 R5)
+- **defined_context: PASS** — 제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다. (현재 정책의 역할 상한 R5)
 - **usable_primary_method: PASS** — 무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다. (현재 정책의 역할 상한 R5)
 - **nam_run_validity: FAIL** — NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다. (현재 정책의 역할 상한 R3)
 - **ai_identity: PASS** — 사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다. (현재 정책의 역할 상한 R5)
 - **endpoint_match: PASS** — AI endpoint와 현재 독성질문이 일치해야 합니다. (현재 정책의 역할 상한 R5)
+- **nam_endpoint_match: PASS** — NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다. (현재 정책의 역할 상한 R5)
+- **exposure_ai_quantitative_validation: NOT_APPLICABLE** — 현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오. (현재 정책의 역할 상한 R5)
 - **R2_screening_ceiling: FAIL** — R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다. (현재 정책의 역할 상한 R1)
 - **R3_supporting_ceiling: FAIL** — R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다. (현재 정책의 역할 상한 R2)
 - **R4_reduction_ceiling: FAIL** — R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다. (현재 정책의 역할 상한 R3)
@@ -92,11 +94,13 @@
 - **Conclusion state:** InsufficientEvidence
 - **Snapshot:** legacy attestation
 
-- **ET-R001 · defined_context · PASS** — 제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다. (maximum R5)
+- **ET-R001 · defined_context · PASS** — 제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다. (maximum R5)
 - **ET-R006 · usable_primary_method · PASS** — 무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다. (maximum R5)
 - **ET-R006 · nam_run_validity · FAIL** — NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다. (maximum R3)
 - **ET-R001 · ai_identity · PASS** — 사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다. (maximum R5)
 - **ET-R002 · endpoint_match · PASS** — AI endpoint와 현재 독성질문이 일치해야 합니다. (maximum R5)
+- **ET-R002 · nam_endpoint_match · PASS** — NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다. (maximum R5)
+- **ET-R005 · exposure_ai_quantitative_validation · NOT_APPLICABLE** — 현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오. (maximum R5)
 - **ET-R001 · R2_screening_ceiling · FAIL** — R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다. (maximum R1)
 - **ET-R010 · R3_supporting_ceiling · FAIL** — R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다. (maximum R2)
 - **ET-R015 · R4_reduction_ceiling · FAIL** — R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다. (maximum R3)
@@ -314,9 +318,9 @@
 
 - **Assessment ID:** NORA-SAMPLE-GP-L-CT
 - **평가 시각(UTC):** 2026-08-26T00:00:00+00:00
-- **Ontology:** TG-PTO-ET v0.9 + NTR 0.9.0-draft
-- **Rule Set:** ET + AI Credibility + NTR Hard Gates 1.0.0
-- **Input Hash:** 4b6adc33788adc40
+- **Ontology:** TG-PTO-ET v0.9 + NTR 0.10.0-draft
+- **Rule Set:** ET + AI Credibility + NTR Hard Gates 2.0.0
+- **Input Hash:** c64ad367da550bf4
 - **AI Domain Status:** Out-of-domain
 - **Evidence Traceability:** True
 - **Assertion Review:** False

@@ -18,6 +18,7 @@ from rdflib import Graph, Literal, Namespace, RDF, RDFS, URIRef, XSD
 from . import __ontology_version__, __rule_set_version__
 from .models import AssessmentInput, AssessmentResult
 from .role_policy import nam_run_is_valid
+from .endpoint_profiles import DOMAIN_POLICY_VERSION, profile_for_endpoint
 
 if TYPE_CHECKING:
     from .evidence import DocumentRecord, EvidenceAssertion
@@ -48,9 +49,13 @@ def _text(graph: Graph, subject: URIRef, predicate: URIRef, value: Any, datatype
 def _endpoint(graph: Graph, label: str) -> URIRef | None:
     if not label or not label.strip():
         return None
-    node = URIRef(f"{NTR}endpoint/{_digest(label.strip())[:24]}")
+    profile = profile_for_endpoint(label)
+    node = URIRef(f"{NTR}endpoint/{profile.key if profile else _digest(label.strip())[:24]}")
     graph.add((node, RDF.type, SKOS.Concept))
-    graph.add((node, SKOS.prefLabel, Literal(label.strip(), lang="ko")))
+    graph.add((node, SKOS.prefLabel, Literal(profile.endpoint if profile else label.strip(), lang="ko")))
+    if profile:
+        graph.add((node, SKOS.prefLabel, Literal(profile.en, lang="en")))
+        graph.add((node, SKOS.notation, Literal(profile.key)))
     return node
 
 
@@ -66,6 +71,8 @@ def _state(value: str) -> URIRef:
         "측정 안 됨": NTR.NotMeasured,
         "미보고": NTR.NotReported,
         "정량한계 미만": NTR.BelowQuantification,
+        "정량 노출자료": NTR.QuantitativeExposureReported,
+        "정량 노출예측": NTR.QuantitativeExposurePredicted,
         "": NTR.NotReported,
     }.get((value or "").strip(), NTR.Inconclusive)
 
@@ -120,6 +127,21 @@ def build_review_graph(
         graph.add((case, predicate, node))
     _text(graph, case, NTR.policyVersion, audit.get("rule_set_version", __rule_set_version__))
     _text(graph, case, NTR.dataSnapshot, snapshot)
+    profile = profile_for_endpoint(cou.target_endpoint)
+    if profile:
+        graph.add((case, NTR.endpointProfile, _endpoint(graph, profile.endpoint)))
+        _text(graph, case, NTR.domainPolicyVersion, DOMAIN_POLICY_VERSION)
+        for criterion in profile.criteria:
+            node = URIRef(f"{NTR}criterion/{criterion.key}")
+            graph.add((node, RDF.type, SKOS.Concept))
+            graph.add((node, SKOS.prefLabel, Literal(criterion.label_ko, lang="ko")))
+            graph.add((node, SKOS.prefLabel, Literal(criterion.label_en, lang="en")))
+            graph.add((node, NTR.requiredRole, NTR[f"R{criterion.required_role}"]))
+            if criterion.key in metadata.endpoint_criteria:
+                graph.add((context, NTR.declaredCriterion, node))
+            # Declared form controls stay distinct from source-verified gates.
+            if criterion.key in audit.get("verified_endpoint_criteria", []):
+                graph.add((case, NTR.sourceVerifiedCriterion, node))
     _text(graph, program, NTR.identifier, project_id)
     _text(graph, program, RDFS.label, project_name)
     if metadata.sponsor_name.strip():
@@ -196,8 +218,9 @@ def build_review_graph(
         nam_observation = base["nam-overall-observation"]
         graph.add((study, NTR.hasObservation, nam_observation))
         graph.add((nam_observation, RDF.type, NTR.Observation))
-        if endpoint:
-            graph.add((nam_observation, NTR.endpoint, endpoint))
+        measured_endpoint = _endpoint(graph, nam.assessed_endpoint)
+        if measured_endpoint:
+            graph.add((nam_observation, NTR.endpoint, measured_endpoint))
         graph.add((nam_observation, NTR.observationState, _state(nam.result)))
         _text(graph, nam_observation, NTR.statement, f"NAM 카드 총괄 판정: {nam.result}; 입력된 시험 endpoint: {', '.join(nam.endpoints)}. 개별 endpoint의 실측값을 생성하지 않음.")
 

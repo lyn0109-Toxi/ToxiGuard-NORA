@@ -11,47 +11,121 @@
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:ai-prediction> a ai:PredictionResult ;
-    ntr:predictionMethod <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:ai-method> ;
-    ntr:predictionObservation <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:ai-output-observation> .
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:ai-prediction> a ai:PredictionResult ;
+    ntr:predictionMethod <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:ai-method> ;
+    ntr:predictionObservation <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:ai-output-observation> .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:case> a assessment:AssessmentRun,
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:case> a assessment:AssessmentRun,
         ntr:ReviewCase ;
-    assessment:evaluatesProduct <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:product> ;
-    assessment:hasAssessmentResult <urn:toxiguard:export:c58fb1f553541f638bef5fe6> ;
-    assessment:usesAIModelCard <urn:toxiguard:export:ff6d9617749c0eeaec17b7f8> ;
-    assessment:usesNAMAssayCard <urn:toxiguard:export:8d1d939f4af5e02e0e9d905d> ;
+    assessment:evaluatesProduct <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:product> ;
+    assessment:hasAssessmentResult <urn:toxiguard:export:0b34693827947338eaa1e132> ;
+    assessment:usesAIModelCard <urn:toxiguard:export:d3e14110ce43e26d0bd40c4a> ;
+    assessment:usesNAMAssayCard <urn:toxiguard:export:7756d98b664972f5c730bf3d> ;
     core:hasIdentifier "NORA-SAMPLE-CONFLICT" ;
     core:hasTimestamp "2026-08-26T00:00:00+00:00" ;
-    core:isPartOfProject <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:program> ;
-    decision:hasQuestionOfInterest <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:question> ;
-    governance:hasAudit <urn:toxiguard:export:3dfb8c977b0132a4cd2e390b> ;
-    ntr:dataSnapshot "e817fb323e0d8b3db3a998411274e18e547b47ed0dd6df7c4317b1dc3e31dc99" ;
-    ntr:evaluatesProduct <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:product> ;
-    ntr:hasConclusion <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:conclusion> ;
-    ntr:hasContext <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:context> ;
-    ntr:hasDataGap <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-0-a5e18dd0bbbd>,
-        <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-1-39c457e812bc>,
-        <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-2-b6c626811d9b>,
-        <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-3-fc235e936c52>,
-        <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-4-fd8f1c28c243>,
-        <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-5-bfef634a86d1>,
-        <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-6-ae97618bb5ee> ;
-    ntr:hasQuestion <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:question> ;
-    ntr:policyVersion "ET + AI Credibility + NTR Hard Gates 1.0.0" ;
-    ntr:program <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:program> .
+    core:isPartOfProject <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:program> ;
+    decision:hasQuestionOfInterest <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:question> ;
+    governance:hasAudit <urn:toxiguard:export:b0aa39e283a3bcfbcd0c3de0> ;
+    ntr:dataSnapshot "dea6a6930cca045a6c5a1bab19216a162957a26ba04c662e60d36f0533cd40ef" ;
+    ntr:domainPolicyVersion "ntr-endpoints-1.0.0" ;
+    ntr:endpointProfile <https://toxiguard.ai/ontology/ntr#endpoint/liver> ;
+    ntr:evaluatesProduct <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:product> ;
+    ntr:hasConclusion <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:conclusion> ;
+    ntr:hasContext <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:context> ;
+    ntr:hasDataGap <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-0-a5e18dd0bbbd>,
+        <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-1-39c457e812bc>,
+        <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-2-b6c626811d9b>,
+        <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-3-fc235e936c52>,
+        <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-4-fd8f1c28c243>,
+        <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-5-bfef634a86d1>,
+        <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-6-ae97618bb5ee> ;
+    ntr:hasQuestion <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:question> ;
+    ntr:policyVersion "ET + AI Credibility + NTR Hard Gates 2.0.0" ;
+    ntr:program <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:program> .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:nam-study> a ntr:StudyRun ;
-    ntr:biologicalModel <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:biological-model> ;
-    ntr:hasObservation <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:nam-overall-observation> ;
-    ntr:method <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:nam-method> ;
-    ntr:protocol <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:nam-protocol> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:nam-study> a ntr:StudyRun ;
+    ntr:biologicalModel <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:biological-model> ;
+    ntr:hasObservation <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:nam-overall-observation> ;
+    ntr:method <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:nam-method> ;
+    ntr:protocol <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:nam-protocol> ;
     ntr:qcRationale "입력 카드: 양성대조군=유효; 음성대조군=유효; 프로토콜=완결; 실행 결과=양성" ;
-    ntr:studyExposure <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:experimental-exposure> ;
-    ntr:testArticle <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:test-article> ;
+    ntr:studyExposure <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:experimental-exposure> ;
+    ntr:testArticle <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:test-article> ;
     ntr:validityStatus "pass" .
 
-<urn:toxiguard:export:8d1d939f4af5e02e0e9d905d> a nam:NAMAssayCard ;
+<urn:toxiguard:export:0b34693827947338eaa1e132> a assessment:EvidenceRoleAssessment ;
+    assessment:hasAICredibilityProfile <urn:toxiguard:export:ff94677751d132b87d814044> ;
+    assessment:hasAnimalUseRecommendation "축소보다 독성신호 확인 우선" ;
+    assessment:hasDataGaps <urn:toxiguard:export:17421deeee9b96f0cf1f7613>,
+        <urn:toxiguard:export:63b1d3e39167fef60a281069>,
+        <urn:toxiguard:export:692465d3d3be05d627e8e8f4>,
+        <urn:toxiguard:export:6f61815c2602c54558e318d2>,
+        <urn:toxiguard:export:7db70ef1488d4c275bc9f82d>,
+        <urn:toxiguard:export:8a2836c1981234919e21c9d9>,
+        <urn:toxiguard:export:ff369b5aa4804c4118ae7cac> ;
+    assessment:hasDevelopmentConcern "중간–높음 — 상충 근거 해소 전 낮게 분류 불가" ;
+    assessment:hasEvidenceConfidence "중간" ;
+    assessment:hasEvidenceRole "R2" ;
+    assessment:hasEvidenceRoleName "초기 선별" ;
+    assessment:hasEvidenceStreamCount 4 ;
+    assessment:hasGateResults <urn:toxiguard:export:0352b232dccfef02485280f8>,
+        <urn:toxiguard:export:0c78487e7d79020c8a8a79de>,
+        <urn:toxiguard:export:0c98d61ca48d4c553537b5fa>,
+        <urn:toxiguard:export:1ac83bc5391e346244c3e1db>,
+        <urn:toxiguard:export:1d7ba003da2acb396467160a>,
+        <urn:toxiguard:export:2448faaccd17886c1393d486>,
+        <urn:toxiguard:export:28c1ac827396160a6ea8dd7c>,
+        <urn:toxiguard:export:2d93089513523097feaa0b2a>,
+        <urn:toxiguard:export:2f6000296f07afc4cbcd32cc>,
+        <urn:toxiguard:export:2ff03f3faf312a4f2ab14dad>,
+        <urn:toxiguard:export:3327acd7b8bbd3abcf5274f6>,
+        <urn:toxiguard:export:4115661f96f0cd75bba3e401>,
+        <urn:toxiguard:export:472fe5d445b6c9d25861541a>,
+        <urn:toxiguard:export:4c495ec7d03f6bdee636f094>,
+        <urn:toxiguard:export:50c024e33af1dedb80d8bc7c>,
+        <urn:toxiguard:export:52722c4ba9dc666f200f581c>,
+        <urn:toxiguard:export:570003f9dd8d26c8a30b43ef>,
+        <urn:toxiguard:export:5e04237a958c20bc9169fe49>,
+        <urn:toxiguard:export:67b95f3472ef06e873708254>,
+        <urn:toxiguard:export:734acdd261c824a09d13c17b>,
+        <urn:toxiguard:export:7f502f7b7d908dd5ca17a0b1>,
+        <urn:toxiguard:export:8a3aaab8446a8c70961fd016>,
+        <urn:toxiguard:export:952a634fc2eda597af66927a>,
+        <urn:toxiguard:export:96a9b285d010722b4acf501e>,
+        <urn:toxiguard:export:a18e6877e7ad936dfda2caa6>,
+        <urn:toxiguard:export:b2987a2953cd87bf91f3ac06>,
+        <urn:toxiguard:export:bd940ccb798ca4eb65adea6e>,
+        <urn:toxiguard:export:c14e5800d80a6ee40267314b>,
+        <urn:toxiguard:export:c15c12ff77fc03b70dc5c850>,
+        <urn:toxiguard:export:c44cd8ec79555fc070625c25>,
+        <urn:toxiguard:export:c737690f6c3eede5da724da5>,
+        <urn:toxiguard:export:cf1e8799bd18d93c5114e4ca>,
+        <urn:toxiguard:export:cf2976031f7f5f0011ae2ad8>,
+        <urn:toxiguard:export:d31cbd249d9e2a29b7f5290e>,
+        <urn:toxiguard:export:d38fd819bfbec6614d613642>,
+        <urn:toxiguard:export:d5175478bdac13aa096ec53e>,
+        <urn:toxiguard:export:d9021f2bdc3d5e510ea26450>,
+        <urn:toxiguard:export:d9978f58617428224541772e>,
+        <urn:toxiguard:export:ddfb88b0d6069b693b5bcbbd>,
+        <urn:toxiguard:export:de613268b79fd9f4ab345e1b>,
+        <urn:toxiguard:export:e18759d595a46256ee1497e9>,
+        <urn:toxiguard:export:e3450639aea41cf704cf81d4>,
+        <urn:toxiguard:export:e8648a747babb2e0c19efc7b>,
+        <urn:toxiguard:export:ee63becb1dc7ebe84b17577c>,
+        <urn:toxiguard:export:f07f6a27368851eabd3fbad8>,
+        <urn:toxiguard:export:f837fe65d393bf0ef29a8a03>,
+        <urn:toxiguard:export:f86a2f2ea826e0a12305e925>,
+        <urn:toxiguard:export:f99460dd1c6a5f8c75435c77>,
+        <urn:toxiguard:export:fc74553d2b94ee81c4109718> ;
+    assessment:hasModelRisk "높음" ;
+    assessment:hasPredictionReliability "높음" ;
+    assessment:hasRecommendations "상충 원인을 확인할 orthogonal assay와 독립적 전문가 검토를 수행하십시오.",
+        "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오." ;
+    assessment:hasResidualUncertainty "높음" ;
+    assessment:hasScores <urn:toxiguard:export:da6eef5f901c8e87cb77215a> ;
+    assessment:hasToxicityDirection "상충" .
+
+<urn:toxiguard:export:7756d98b664972f5c730bf3d> a nam:NAMAssayCard ;
     nam:hasActiveOnlyControlStatus "해당 없음" ;
     nam:hasCarrierOnlyControlStatus "해당 없음" ;
     nam:hasCellTypes "Kupffer cell",
@@ -74,77 +148,7 @@
     nam:hasSystemOrigin "사람 유래" ;
     nam:useNAM true .
 
-<urn:toxiguard:export:c58fb1f553541f638bef5fe6> a assessment:EvidenceRoleAssessment ;
-    assessment:hasAICredibilityProfile <urn:toxiguard:export:461555944ae2e26ff1bfc367> ;
-    assessment:hasAnimalUseRecommendation "축소보다 독성신호 확인 우선" ;
-    assessment:hasDataGaps <urn:toxiguard:export:6826a67b21ae06821cad9a58>,
-        <urn:toxiguard:export:7901966b08aaf31b42e88d7b>,
-        <urn:toxiguard:export:a06c95ed7326c1e0ba7f3ee2>,
-        <urn:toxiguard:export:a42d8649a6ee5ac36c710756>,
-        <urn:toxiguard:export:ce6efbecd95e12420122ce65>,
-        <urn:toxiguard:export:d4600840c2da623da0e9e30d>,
-        <urn:toxiguard:export:dafeea0f38ec4d5a2889c95e> ;
-    assessment:hasDevelopmentConcern "중간–높음 — 상충 근거 해소 전 낮게 분류 불가" ;
-    assessment:hasEvidenceConfidence "중간" ;
-    assessment:hasEvidenceRole "R2" ;
-    assessment:hasEvidenceRoleName "초기 선별" ;
-    assessment:hasEvidenceStreamCount 4 ;
-    assessment:hasGateResults <urn:toxiguard:export:03ec57d9c82a09ec26756a62>,
-        <urn:toxiguard:export:0b3d9dc916c6e68fb2fb5a42>,
-        <urn:toxiguard:export:0baa8d28de7f80d93224764e>,
-        <urn:toxiguard:export:0d7e3e8f4ca298eb204da4ce>,
-        <urn:toxiguard:export:12d52d03a8de5c304130b730>,
-        <urn:toxiguard:export:1af194ae42c6528f22aec308>,
-        <urn:toxiguard:export:1bbc015c3d144bda29976ffb>,
-        <urn:toxiguard:export:1caf12fea9f30f900df35088>,
-        <urn:toxiguard:export:233ada1afccdf73f5d31d7de>,
-        <urn:toxiguard:export:2503c9f69b577a8f92f8f383>,
-        <urn:toxiguard:export:280b91f7a4b2046c33304231>,
-        <urn:toxiguard:export:2b6e5cd6eadcdd18fed79d33>,
-        <urn:toxiguard:export:2caf1a69e6c3af971f0449f9>,
-        <urn:toxiguard:export:3209097d889a479da4bad492>,
-        <urn:toxiguard:export:3cbd4c256660e5b96acc8881>,
-        <urn:toxiguard:export:3dc5587d03b5c8e98ebbc2da>,
-        <urn:toxiguard:export:4cc13cbe0ae92234c782303c>,
-        <urn:toxiguard:export:5141cd8dab2b06eb136f0ea0>,
-        <urn:toxiguard:export:52d78e7cc0db62e0995f2b4f>,
-        <urn:toxiguard:export:5413dec3bf2bedf80fc2f577>,
-        <urn:toxiguard:export:54a536044f191ea713a265c1>,
-        <urn:toxiguard:export:561754780106ed9a7823143e>,
-        <urn:toxiguard:export:6385a7caf0476e2f4c5eb981>,
-        <urn:toxiguard:export:682f966c471ef4401e20528b>,
-        <urn:toxiguard:export:71449ac13e09e9955ff6849d>,
-        <urn:toxiguard:export:72a366682ea6572e31ca1aa6>,
-        <urn:toxiguard:export:772344675f0a7b7d18cef9f3>,
-        <urn:toxiguard:export:88fc305c45721c869f2bcf91>,
-        <urn:toxiguard:export:8c5136f5ae1d9276fddd0b24>,
-        <urn:toxiguard:export:9089eec7f62b511bae21f880>,
-        <urn:toxiguard:export:94503fa36bbe6f8fc283508e>,
-        <urn:toxiguard:export:98b691521cbba83b3339315f>,
-        <urn:toxiguard:export:9af8ddbbeb2071d76f33f7d8>,
-        <urn:toxiguard:export:9df8006829daed9a8b0c02f7>,
-        <urn:toxiguard:export:a02550992d1c3e34d3d443e8>,
-        <urn:toxiguard:export:a09d2c7bc8d0d90e0f5da718>,
-        <urn:toxiguard:export:a31aea45c49c6cc400eef14d>,
-        <urn:toxiguard:export:a78b64ebec6048e18fc893dd>,
-        <urn:toxiguard:export:a8daf84491ba18dfaf7e238f>,
-        <urn:toxiguard:export:ab24ba44dee4dbf724a9caee>,
-        <urn:toxiguard:export:b0cc679efd6440113e54518d>,
-        <urn:toxiguard:export:c173a861477e93824ff99560>,
-        <urn:toxiguard:export:d89f2cb02f8f72ac9033233f>,
-        <urn:toxiguard:export:da2a7cddda23792540ef6459>,
-        <urn:toxiguard:export:e007b90841d80951b3ce745a>,
-        <urn:toxiguard:export:eaa972b1ae9b2534e5b09c72>,
-        <urn:toxiguard:export:ebbd1ae1d9135f099f8be249> ;
-    assessment:hasModelRisk "높음" ;
-    assessment:hasPredictionReliability "높음" ;
-    assessment:hasRecommendations "상충 원인을 확인할 orthogonal assay와 독립적 전문가 검토를 수행하십시오.",
-        "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오." ;
-    assessment:hasResidualUncertainty "높음" ;
-    assessment:hasScores <urn:toxiguard:export:89723acdf0c99e49385d2430> ;
-    assessment:hasToxicityDirection "상충" .
-
-<urn:toxiguard:export:ff6d9617749c0eeaec17b7f8> a ai:AIModelAssessmentSubject,
+<urn:toxiguard:export:d3e14110ce43e26d0bd40c4a> a ai:AIModelAssessmentSubject,
         ai:AIModelCard ;
     ai:hasAUPRC 6.1e-01 ;
     ai:hasAUROC 8.6e-01 ;
@@ -204,89 +208,89 @@
     ai:hasVerifiedInputQuality true ;
     ai:useAI true .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:ai-method> a ntr:MethodVersion ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:ai-method> a ntr:MethodVersion ;
     ntr:identifier "Hepato-ML" ;
     ntr:version "v2.1" .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:ai-output-observation> a ntr:Observation ;
-    ntr:endpoint <https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:ai-output-observation> a ntr:Observation ;
+    ntr:endpoint <https://toxiguard.ai/ontology/ntr#endpoint/liver> ;
     ntr:observationState ntr:NotDetected ;
     ntr:statement "AI 모델 출력(실험 측정값이 아님): 음성 / 낮은 위험 예측" .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:biological-model> a ntr:BiologicalModel ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:biological-model> a ntr:BiologicalModel ;
     rdfs:label "사람 유래" ;
     ntr:scope "간세포(Hepatocyte); Kupffer cell" .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:component-active> a ntr:ProductComponent ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:component-active> a ntr:ProductComponent ;
     rdfs:label "Candidate X" .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:conclusion> a ntr:Conclusion ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:conclusion> a ntr:Conclusion ;
     ntr:candidateRole ntr:R2 ;
     ntr:conclusionState ntr:Conflicting ;
     ntr:evidenceRole ntr:R2 ;
-    ntr:policyTrace "[{\"gate\": \"defined_context\", \"maximum_role\": 5, \"reason\": \"제품·질문·활성 endpoint와 평가방법이 필요합니다. 현재 정책은 초기 간독성 범위입니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"usable_primary_method\", \"maximum_role\": 5, \"reason\": \"무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.\", \"rule_id\": \"ET-R006\", \"status\": \"PASS\"}, {\"gate\": \"nam_run_validity\", \"maximum_role\": 5, \"reason\": \"NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.\", \"rule_id\": \"ET-R006\", \"status\": \"PASS\"}, {\"gate\": \"ai_identity\", \"maximum_role\": 5, \"reason\": \"사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"endpoint_match\", \"maximum_role\": 5, \"reason\": \"AI endpoint와 현재 독성질문이 일치해야 합니다.\", \"rule_id\": \"ET-R002\", \"status\": \"PASS\"}, {\"gate\": \"R2_screening_ceiling\", \"maximum_role\": 5, \"reason\": \"R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"R3_supporting_ceiling\", \"maximum_role\": 2, \"reason\": \"R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.\", \"rule_id\": \"ET-R010\", \"status\": \"FAIL\"}, {\"gate\": \"R4_reduction_ceiling\", \"maximum_role\": 3, \"reason\": \"R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"R5_replacement_ceiling\", \"maximum_role\": 4, \"reason\": \"R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"ai_applicability\", \"maximum_role\": 5, \"reason\": \"Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_negative_characterization\", \"maximum_role\": 5, \"reason\": \"고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_numeric_integrity\", \"maximum_role\": 5, \"reason\": \"모델 퍼센트는 유한한 0–100 값이어야 하며 입력된 확률은 임상 독성 발생확률을 뜻하지 않습니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_no_confirmed_leakage\", \"maximum_role\": 5, \"reason\": \"학습·시험 비독립 또는 누수 확인 시 보고 성능에 의한 승격을 제한합니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_leakage_review\", \"maximum_role\": 5, \"reason\": \"영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_ground_truth_performance\", \"maximum_role\": 5, \"reason\": \"모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_individual_prediction\", \"maximum_role\": 5, \"reason\": \"모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_probability_interpretation\", \"maximum_role\": 5, \"reason\": \"모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_lifecycle\", \"maximum_role\": 5, \"reason\": \"고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"negative_actual_exposure\", \"maximum_role\": 5, \"reason\": \"음성 NAM의 명목 농도는 free·세포내 실제 노출을 입증하지 않습니다.\", \"rule_id\": \"ET-R008\", \"status\": \"NOT_APPLICABLE\"}, {\"gate\": \"repeat_exposure_alignment\", \"maximum_role\": 5, \"reason\": \"반복·지속 개발노출은 단회 결과만으로 축소·대체를 지원할 수 없습니다.\", \"rule_id\": \"ET-R009\", \"status\": \"PASS\"}, {\"gate\": \"quantitative_exposure_translation\", \"maximum_role\": 3, \"reason\": \"고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 모두 필요합니다.\", \"rule_id\": \"ET-R007\", \"status\": \"FAIL\"}, {\"gate\": \"carrier_attribution\", \"maximum_role\": 5, \"reason\": \"전달체 제형은 carrier-only와 active-only 대조군으로 기여를 분리해야 합니다.\", \"rule_id\": \"ET-R010\", \"status\": \"NOT_APPLICABLE\"}, {\"gate\": \"unresolved_conflict\", \"maximum_role\": 2, \"reason\": \"유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"FAIL\"}, {\"gate\": \"determinate_result\", \"maximum_role\": 5, \"reason\": \"경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"PASS\"}, {\"gate\": \"positive_signal_action\", \"maximum_role\": 5, \"reason\": \"양성신호의 높은 신뢰성은 안전성 또는 시험 축소 근거가 아닙니다.\", \"rule_id\": \"ET-R010\", \"status\": \"PASS\"}, {\"gate\": \"version_lock\", \"maximum_role\": 5, \"reason\": \"고영향 사용에는 방법·규칙 버전과 snapshot이 고정되어야 합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"legacy_attestation_mode\", \"maximum_role\": 5, \"reason\": \"호환 경로: 수동 확인값만 사용하며 원문·승인·독립성을 검증한 실행이 아닙니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_provenance\", \"maximum_role\": 5, \"reason\": \"호환 경로의 수동 추적성 확인이며 실제 원문 검증을 대체하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_evidence_streams\", \"maximum_role\": 5, \"reason\": \"호환 경로의 흐름 수는 독립성을 입증한 집단 수가 아닙니다.\", \"rule_id\": \"ET-R012\", \"status\": \"PASS\"}, {\"gate\": \"manual_assertion_review\", \"maximum_role\": 5, \"reason\": \"미검토 assertion은 고영향 역할에 사용할 수 없습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_expert_review\", \"maximum_role\": 3, \"reason\": \"호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}]"^^rdf:JSON ;
+    ntr:policyTrace "[{\"gate\": \"defined_context\", \"maximum_role\": 5, \"reason\": \"제품·질문·등록된 endpoint와 평가방법이 필요합니다. 역할은 선택한 endpoint와 COU에 한정됩니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"usable_primary_method\", \"maximum_role\": 5, \"reason\": \"무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.\", \"rule_id\": \"ET-R006\", \"status\": \"PASS\"}, {\"gate\": \"nam_run_validity\", \"maximum_role\": 5, \"reason\": \"NAM은 완결된 프로토콜, 유효한 양성·음성 대조군과 해석 가능한 실행이 필요합니다.\", \"rule_id\": \"ET-R006\", \"status\": \"PASS\"}, {\"gate\": \"ai_identity\", \"maximum_role\": 5, \"reason\": \"사용하는 AI 모델의 정확한 이름과 버전을 고정해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"endpoint_match\", \"maximum_role\": 5, \"reason\": \"AI endpoint와 현재 독성질문이 일치해야 합니다.\", \"rule_id\": \"ET-R002\", \"status\": \"PASS\"}, {\"gate\": \"nam_endpoint_match\", \"maximum_role\": 5, \"reason\": \"NAM이 실제로 평가한 endpoint와 현재 COU가 일치해야 합니다. 장기 이름을 바꾸어 다른 시험의 근거를 이전할 수 없습니다.\", \"rule_id\": \"ET-R002\", \"status\": \"PASS\"}, {\"gate\": \"exposure_ai_quantitative_validation\", \"maximum_role\": 5, \"reason\": \"현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오.\", \"rule_id\": \"ET-R005\", \"status\": \"NOT_APPLICABLE\"}, {\"gate\": \"R2_screening_ceiling\", \"maximum_role\": 5, \"reason\": \"R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.\", \"rule_id\": \"ET-R001\", \"status\": \"PASS\"}, {\"gate\": \"R3_supporting_ceiling\", \"maximum_role\": 2, \"reason\": \"R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다.\", \"rule_id\": \"ET-R010\", \"status\": \"FAIL\"}, {\"gate\": \"R4_reduction_ceiling\", \"maximum_role\": 3, \"reason\": \"R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"R5_replacement_ceiling\", \"maximum_role\": 4, \"reason\": \"R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다.\", \"rule_id\": \"ET-R015\", \"status\": \"FAIL\"}, {\"gate\": \"ai_applicability\", \"maximum_role\": 5, \"reason\": \"Out-of-domain 음성은 최대 R1이며 불명확·경계 적용범위는 통과로 취급하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_negative_characterization\", \"maximum_role\": 5, \"reason\": \"고영향 음성예측에는 endpoint와 threshold에 맞는 false-negative 특성이 필요합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_numeric_integrity\", \"maximum_role\": 5, \"reason\": \"모델 퍼센트는 유한한 0–100 값이어야 하며 입력된 확률은 임상 독성 발생확률을 뜻하지 않습니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_no_confirmed_leakage\", \"maximum_role\": 5, \"reason\": \"학습·시험 비독립 또는 누수 확인 시 보고 성능에 의한 승격을 제한합니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_leakage_review\", \"maximum_role\": 5, \"reason\": \"영향이 큰 모델의 누수 미평가는 독립 검증을 대신하지 않습니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_ground_truth_performance\", \"maximum_role\": 5, \"reason\": \"모델 성능과 endpoint·ground-truth 적절성을 각각 확인해야 합니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_individual_prediction\", \"maximum_role\": 5, \"reason\": \"모델 평균 성능과 현재 개별 예측 신뢰성은 별개입니다.\", \"rule_id\": \"ET-R003\", \"status\": \"PASS\"}, {\"gate\": \"ai_probability_interpretation\", \"maximum_role\": 5, \"reason\": \"모델 점수·보정 확률은 FDA 수용 확률이나 개별 환자의 실제 독성 확률이 아닙니다.\", \"rule_id\": \"ET-R005\", \"status\": \"PASS\"}, {\"gate\": \"ai_lifecycle\", \"maximum_role\": 5, \"reason\": \"고영향 재사용에는 모델 버전·변경관리·운영 거버넌스가 필요합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"negative_actual_exposure\", \"maximum_role\": 5, \"reason\": \"전신 장기독성 NAM의 음성에는 free·세포내 실제 노출 확인이 필요합니다. 특수독성의 시험농도·관찰창·접촉 조건은 해당 assay 프로파일에서 확인합니다.\", \"rule_id\": \"ET-R008\", \"status\": \"NOT_APPLICABLE\"}, {\"gate\": \"repeat_exposure_alignment\", \"maximum_role\": 5, \"reason\": \"전신 장기독성의 반복·지속 개발노출에는 반복 노출의 확인이 필요합니다. 특수독성은 시험 목적·발생단계·장기위험·접촉 조건을 별도로 확인합니다.\", \"rule_id\": \"ET-R009\", \"status\": \"PASS\"}, {\"gate\": \"quantitative_exposure_translation\", \"maximum_role\": 3, \"reason\": \"전신 장기독성의 고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 필요합니다. 특수독성은 assay별 노출 맥락을 확인합니다.\", \"rule_id\": \"ET-R007\", \"status\": \"FAIL\"}, {\"gate\": \"carrier_attribution\", \"maximum_role\": 5, \"reason\": \"전달체 제형은 carrier-only와 active-only 대조군으로 기여를 분리해야 합니다.\", \"rule_id\": \"ET-R010\", \"status\": \"NOT_APPLICABLE\"}, {\"gate\": \"unresolved_conflict\", \"maximum_role\": 2, \"reason\": \"유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"FAIL\"}, {\"gate\": \"determinate_result\", \"maximum_role\": 5, \"reason\": \"경계·불확실 결과는 음성 근거가 아니며 확정적인 축소·대체 근거로 승격하지 않습니다.\", \"rule_id\": \"ET-R011\", \"status\": \"PASS\"}, {\"gate\": \"positive_signal_action\", \"maximum_role\": 5, \"reason\": \"양성신호의 높은 신뢰성은 안전성 또는 시험 축소 근거가 아닙니다.\", \"rule_id\": \"ET-R010\", \"status\": \"PASS\"}, {\"gate\": \"version_lock\", \"maximum_role\": 5, \"reason\": \"고영향 사용에는 방법·규칙 버전과 snapshot이 고정되어야 합니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"legacy_attestation_mode\", \"maximum_role\": 5, \"reason\": \"호환 경로: 수동 확인값만 사용하며 원문·승인·독립성을 검증한 실행이 아닙니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_provenance\", \"maximum_role\": 5, \"reason\": \"호환 경로의 수동 추적성 확인이며 실제 원문 검증을 대체하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_evidence_streams\", \"maximum_role\": 5, \"reason\": \"호환 경로의 흐름 수는 독립성을 입증한 집단 수가 아닙니다.\", \"rule_id\": \"ET-R012\", \"status\": \"PASS\"}, {\"gate\": \"manual_assertion_review\", \"maximum_role\": 5, \"reason\": \"미검토 assertion은 고영향 역할에 사용할 수 없습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"PASS\"}, {\"gate\": \"manual_expert_review\", \"maximum_role\": 3, \"reason\": \"호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다.\", \"rule_id\": \"ET-R014\", \"status\": \"FAIL\"}]"^^rdf:JSON ;
     ntr:rationale "후보 우선순위와 추가시험 선택에는 사용할 수 있으나, 동물시험 축소·대체를 지지하지 않습니다." .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:experimental-exposure> a ntr:ExposureScenario .
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:experimental-exposure> a ntr:ExposureScenario .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-0-a5e18dd0bbbd> a assessment:DataGap ;
-    ntr:gapAbout <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:context> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-0-a5e18dd0bbbd> a assessment:DataGap ;
+    ntr:gapAbout <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:context> ;
     ntr:identifier "ET-G023" ;
     ntr:statement "근거 간 상충: AI와 사람 관련 NAM 결과가 반대 방향을 나타냅니다. 원인 규명 전 동물시험 축소를 지지할 수 없습니다." .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-1-39c457e812bc> a assessment:DataGap ;
-    ntr:gapAbout <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:context> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-1-39c457e812bc> a assessment:DataGap ;
+    ntr:gapAbout <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:context> ;
     ntr:identifier "POL-R3_SUPPORTING_CEILING" ;
     ntr:statement "R3_supporting_ceiling: R3는 방법·적용성·사람 관련성·노출·일치성의 각 기준을 모두 충족해야 합니다." .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-2-b6c626811d9b> a assessment:DataGap ;
-    ntr:gapAbout <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:context> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-2-b6c626811d9b> a assessment:DataGap ;
+    ntr:gapAbout <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:context> ;
     ntr:identifier "POL-R4_REDUCTION_CEILING" ;
     ntr:statement "R4_reduction_ceiling: R4는 모든 고영향 진단 기준과 유효 실행을 충족해야 하며 다른 높은 점수로 실패를 상쇄하지 않습니다." .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-3-fc235e936c52> a assessment:DataGap ;
-    ntr:gapAbout <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:context> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-3-fc235e936c52> a assessment:DataGap ;
+    ntr:gapAbout <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:context> ;
     ntr:identifier "POL-R5_REPLACEMENT_CEILING" ;
     ntr:statement "R5_replacement_ceiling: R5는 명시적인 대체 목적과 더 높은 각 진단 기준이 필요합니다. AI 검증은 AI를 사용할 때에만 적용합니다." .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-4-fd8f1c28c243> a assessment:DataGap ;
-    ntr:gapAbout <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:context> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-4-fd8f1c28c243> a assessment:DataGap ;
+    ntr:gapAbout <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:context> ;
     ntr:identifier "POL-QUANTITATIVE_EXPOSURE_TRANSLATION" ;
-    ntr:statement "quantitative_exposure_translation: 고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 모두 필요합니다." .
+    ntr:statement "quantitative_exposure_translation: 전신 장기독성의 고영향 사용에는 사람노출 기준·QIVIVE/PBPK·정량 분포 연결이 필요합니다. 특수독성은 assay별 노출 맥락을 확인합니다." .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-5-bfef634a86d1> a assessment:DataGap ;
-    ntr:gapAbout <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:context> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-5-bfef634a86d1> a assessment:DataGap ;
+    ntr:gapAbout <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:context> ;
     ntr:identifier "POL-UNRESOLVED_CONFLICT" ;
     ntr:statement "unresolved_conflict: 유효한 AI와 NAM이 상충하면 원인 규명 전 축소·대체를 지원하지 않습니다." .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:gap-6-ae97618bb5ee> a assessment:DataGap ;
-    ntr:gapAbout <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:context> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:gap-6-ae97618bb5ee> a assessment:DataGap ;
+    ntr:gapAbout <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:context> ;
     ntr:identifier "POL-MANUAL_EXPERT_REVIEW" ;
     ntr:statement "manual_expert_review: 호환 경로의 수동 전문가 확인이며 검토 snapshot의 일치는 검증하지 않습니다." .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:intended-exposure> a ntr:ExposureScenario ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:intended-exposure> a ntr:ExposureScenario ;
     ntr:exposureBasis "사람 Cmax: 5 µM" ;
     ntr:route "경구" .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:nam-method> a ntr:MethodVersion ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:nam-method> a ntr:MethodVersion ;
     rdfs:label "간 Organoid" .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:nam-overall-observation> a ntr:Observation ;
-    ntr:endpoint <https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:nam-overall-observation> a ntr:Observation ;
+    ntr:endpoint <https://toxiguard.ai/ontology/ntr#endpoint/liver> ;
     ntr:observationState ntr:Detected ;
     ntr:statement "NAM 카드 총괄 판정: 양성; 입력된 시험 endpoint: Cell viability / ATP, 미토콘드리아 기능, Omics signature. 개별 endpoint의 실측값을 생성하지 않음." .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:nam-protocol> a ntr:ProtocolVersion .
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:nam-protocol> a ntr:ProtocolVersion .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:test-article> a ntr:TestArticle ;
-    ntr:instanceOfProduct <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:product> .
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:test-article> a ntr:TestArticle ;
+    ntr:instanceOfProduct <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:product> .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:program> a core:DevelopmentProgram ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:program> a core:DevelopmentProgram ;
     rdfs:label "Conflicting Evidence NTR" ;
     core:hasName "Conflicting Evidence NTR" ;
     ntr:identifier "PRJ-CONFLICT-01" .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:question> a decision:QuestionOfInterest ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:question> a decision:QuestionOfInterest ;
     decision:hasDecisionConsequence 4 ;
     decision:hasDecisionObjective "AI·NAM·기존 근거 통합" ;
     decision:hasDecisionOwner "프로그램 독성책임자" ;
@@ -296,10 +300,10 @@
     decision:hasModelInfluence 3 ;
     decision:hasQuestionText "AI 음성예측과 사람 간 organoid 양성결과가 상충할 때 초기 간독성 위험과 다음 시험을 어떻게 결정해야 하는가?" ;
     decision:hasTargetEndpoint "초기 간독성" ;
-    ntr:endpoint <https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831> ;
+    ntr:endpoint <https://toxiguard.ai/ontology/ntr#endpoint/liver> ;
     ntr:statement "AI 음성예측과 사람 간 organoid 양성결과가 상충할 때 초기 간독성 위험과 다음 시험을 어떻게 결정해야 하는가?" .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:product> a product:ChemicalDrug,
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:product> a product:ChemicalDrug,
         product:InvestigationalProduct,
         ntr:ProductVersion ;
     core:hasName "Conflict-NME-01" ;
@@ -318,15 +322,17 @@
     product:hasTargetOrgans "간, 비장" ;
     product:hasTestArticleRepresentativeness "불명확" ;
     product:hasTreatmentDuration "" ;
-    ntr:hasComponent <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:component-active> ;
+    ntr:hasComponent <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:component-active> ;
     ntr:identifier "Conflict-NME-01" .
 
-<https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831> a skos:Concept ;
-    skos:prefLabel "초기 간독성"@ko .
+<https://toxiguard.ai/ontology/ntr#endpoint/liver> a skos:Concept ;
+    skos:notation "liver" ;
+    skos:prefLabel "Liver toxicity"@en,
+        "초기 간독성"@ko .
 
-<urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:context> a decision:ContextOfUse ;
-    ntr:endpoint <https://toxiguard.ai/ontology/ntr#endpoint/a912e1c2337aaa75ddde9831> ;
-    ntr:intendedExposure <urn:toxiguard:ntr:d02d152e611a86cc9b9c21c6:intended-exposure> ;
+<urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:context> a decision:ContextOfUse ;
+    ntr:endpoint <https://toxiguard.ai/ontology/ntr#endpoint/liver> ;
+    ntr:intendedExposure <urn:toxiguard:ntr:a24d98b5e07cd7ce1e570610:intended-exposure> ;
     ntr:scope "AI 음성예측과 사람 간 organoid 양성결과가 상충할 때 초기 간독성 위험과 다음 시험을 어떻게 결정해야 하는가?" ;
     ntr:stage "후보물질 선정" ;
     ntr:targetDecision "AI·NAM·기존 근거 통합" .

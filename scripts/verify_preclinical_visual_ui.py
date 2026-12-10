@@ -14,6 +14,8 @@ from streamlit.testing.v1 import AppTest
 from nora.assessment_service import project_snapshot
 from nora.assurance_demo import build_demo_project
 from nora.i18n import localize_result
+from nora.endpoint_profiles import PROFILE_BY_KEY
+from nora.endpoint_workspace import endpoint_result_states
 
 
 def verify_navigation(language: str) -> None:
@@ -52,12 +54,78 @@ def verify_navigation(language: str) -> None:
     assert escape(localized["development_concern"]) in signals
     assert app.session_state["nora_project"].assessment_input.to_dict() == original
     assert project_snapshot(app.session_state["nora_project"]) == snapshot
-    print(f"PASS: {language}: visual navigation preserves input and review; R4 hero exposes toxicity and development signals")
+
+    app.radio(key="nav_page").set_value("overview").run()
+    app.radio(key="pc_group_overview").set_value("organ").run()
+    app.button(key="pc_domain_overview_kidney").click().run()
+    app.button(key="pc_assess_overview_kidney").click().run()
+    assert not app.exception, [item.message for item in app.exception]
+    assert app.session_state["nav_page"] == "assessment"
+    kidney_input = app.session_state["nora_project"].assessment_input
+    assert kidney_input.context_of_use.target_endpoint == "신독성"
+    assert kidney_input.nam_assay.assessed_endpoint == "신독성"
+    assert not kidney_input.nam_assay.cell_types
+    assert not kidney_input.nam_assay.endpoints
+    assert not kidney_input.review_metadata.endpoint_criteria
+    assert not kidney_input.review_metadata.expert_review_snapshot
+    assert app.session_state["assessment_result"] is None
+    assert app.selectbox(key=f"{project.project_id}_kidney_nam_result").value == "미측정"
+    def domain_selector(key: str):
+        revision = app.session_state["endpoint_navigation_revision"]
+        return app.selectbox(key=f"assessment_domain_{project.project_id}_{key}_{revision}")
+
+    selector = domain_selector("kidney")
+    assert len(selector.options) == len(PROFILE_BY_KEY) == 12
+    states = endpoint_result_states(app.session_state["nora_project"])
+    assert states["liver"]["role"] == 4 and not states["liver"]["stale"]
+    app.radio(key="nav_page").set_value("results").run()
+    app.button(key=f"run_assessment_{project.project_id}").click().run()
+    assert not app.exception, [item.message for item in app.exception]
+    assert app.session_state["assessment_result"].evidence_role == 0
+    app.radio(key="nav_page").set_value("assessment").run()
+    domain_selector("kidney").set_value("liver").run()
+    assert not app.exception, [item.message for item in app.exception]
+    assert app.session_state["nora_project"].assessment_input.to_dict() == original
+    assert project_snapshot(app.session_state["nora_project"]) == snapshot
+    # A selector used on a previous visit must not retain its old destination
+    # and switch the workspace again while the restored page is rerunning.
+    domain_selector("liver").set_value("kidney").run()
+    assert app.session_state["nora_project"].assessment_input.context_of_use.target_endpoint == "신독성"
+    domain_selector("kidney").set_value("liver").run()
+    assert not app.exception, [item.message for item in app.exception]
+    assert app.session_state["nora_project"].assessment_input.to_dict() == original
+    assert project_snapshot(app.session_state["nora_project"]) == snapshot
+    print(f"PASS: {language}: visual browsing preserves review; explicit kidney activation has isolated unmeasured inputs and R0; liver R4 workspace restores intact")
+
+
+def verify_domain_demo(language: str = "English") -> None:
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
+    app.session_state["nora_language"] = language
+    app.session_state["nav_page"] = "results"
+    app.run()
+    assert not app.exception, [item.message for item in app.exception]
+    assert len(app.selectbox(key="assurance_demo_endpoint").options) == 12
+    app.selectbox(key="assurance_demo_endpoint").set_value("kidney").run()
+    previous_project = app.session_state["nora_project"]
+    app.button(key=f"strict_demo_{previous_project.project_id}").click().run()
+    project = app.session_state["nora_project"]
+    assert project.assessment_input.context_of_use.target_endpoint == "신독성"
+    assert project.assessment_input.nam_assay.assessed_endpoint == "신독성"
+    disclaimer = "fictional" if language == "English" else "가상"
+    assert any(disclaimer in item.value for item in app.caption)
+    app.button(key=f"run_assessment_{project.project_id}").click().run()
+    assert not app.exception, [item.message for item in app.exception]
+    result = app.session_state["assessment_result"]
+    assert result.evidence_role == 4
+    assert result.audit["endpoint_profile"] == "kidney"
+    assert result.ontology_validation["conforms"] is True
+    print(f"PASS: {language}: the sidebar's kidney example produces source-linked kidney R4 with SHACL conformance")
 
 
 def main() -> int:
     for language in ("한국어", "English"):
         verify_navigation(language)
+    verify_domain_demo()
     return 0
 
 

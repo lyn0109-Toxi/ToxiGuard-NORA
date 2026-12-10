@@ -12,9 +12,10 @@ from .assertions import _coerce, reviewed_assertion_conflicts
 from .engine import evaluate
 from .evidence_review import application_blockers
 from .models import AssessmentInput, AssessmentResult, input_type_issues
-from .role_policy import nam_run_is_valid
+from .role_policy import nam_run_is_valid, uses_assay_specific_exposure
 from .ntr_ontology import build_review_graph, validate_review_graph
 from .projects import ProjectBundle
+from .endpoint_profiles import profile_for_endpoint
 
 REVIEW_FIELDS = ("expert_reviewer", "expert_reviewed_at", "expert_review_scope", "expert_review_snapshot")
 
@@ -66,18 +67,35 @@ def critical_source_fields(inp: AssessmentInput) -> list[str]:
         "product_name", "modality", "route", "exposure_pattern", "frequency", "treatment_duration",
         "test_article_representativeness", "distribution_status",
     )]
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    assay_exposure = uses_assay_specific_exposure(inp)
+    if assay_exposure:
+        paths.remove("product.distribution_status")
     paths += ["review_metadata.product_version", "review_metadata.test_article_batch"]
+    if inp.review_metadata.endpoint_criteria:
+        paths.append("review_metadata.endpoint_criteria")
     if inp.ai_model.use_ai:
         paths += [f"ai_model.{field}" for field in inp.ai_model.__dataclass_fields__
                   if field not in {"use_ai", "known_limitations"}]
     if inp.nam_assay.use_nam:
-        paths += [f"nam_assay.{field}" for field in inp.nam_assay.__dataclass_fields__ if field != "use_nam"]
+        profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+        omitted = {"use_nam"}
+        if assay_exposure:
+            omitted.add("qivive_pbpk")
+        if profile and profile.key != "liver":
+            if not profile.needs_metabolism:
+                omitted.add("metabolic_competence")
+            if not profile.needs_immune:
+                omitted.add("immune_competence")
+        paths += [f"nam_assay.{field}" for field in inp.nam_assay.__dataclass_fields__ if field not in omitted]
         paths += [f"review_metadata.{field}" for field in (
             "nam_method_id", "nam_method_version", "nam_protocol_id", "nam_protocol_version",
             "nam_exposure_duration", "nam_exposure_schedule", "nam_exposure_route",
         )]
         if inp.review_metadata.narrow_cou:
-            paths += ["review_metadata.nam_external_validation", "review_metadata.nam_false_negative_characterized"]
+            paths += ["review_metadata.nam_external_validation"]
+            if not profile or not profile.is_exposure_only:
+                paths.append("review_metadata.nam_false_negative_characterized")
     paths += [f"supporting_evidence.{field}" for field in (
         "mechanistic_evidence", "class_or_clinical_evidence", "quantitative_biodistribution", "pk_tk_evidence",
         "existing_in_vivo_evidence", "human_evidence",
@@ -188,6 +206,16 @@ def assess_project(project: ProjectBundle) -> AssessmentResult:
         "snapshot_hash": snapshot, "expert_review_valid": expert_valid,
         "high_impact_coverage_complete": not missing, "missing_source_fields": missing,
     }
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    allowed = {criterion.key for criterion in profile.criteria} if profile else set()
+    verified = set()
+    # Each confirmed domain condition must also occur in a selected, reviewed
+    # source assertion. A checked form control alone cannot pass a domain gate.
+    if assurance["provenance_verified"]:
+        for assertion in selected:
+            if assertion.field_path == "review_metadata.endpoint_criteria" and assertion.value_type == "list":
+                verified.update(_coerce(assertion.proposed_value, "list"))
+    assurance["verified_endpoint_criteria"] = sorted(verified & allowed & set(metadata.endpoint_criteria))
     # These facts come from the selected project evidence. Legacy checkboxes
     # cannot certify a source or an expert review in the application pipeline.
     inp.supporting_evidence.evidence_traceable = assurance["provenance_verified"]
@@ -200,6 +228,7 @@ def assess_project(project: ProjectBundle) -> AssessmentResult:
         "assertion_conflicts": conflicts, "missing_source_fields": missing,
         "provenance_verified": assurance["provenance_verified"],
         "accepted_assertion_ids": sorted(a.assertion_id for a in selected),
+        "verified_endpoint_criteria": assurance["verified_endpoint_criteria"],
     })
     final_graph = build_review_graph(inp, result=assessed, assertions=project.assertions, documents=project.documents,
                                      project_id=project.project_id, project_name=project.project_name)

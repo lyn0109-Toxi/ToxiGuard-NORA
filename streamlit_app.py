@@ -28,6 +28,8 @@ from nora.consulting_cases import CONSULTING_CASES, load_consulting_assessment
 from nora.assessment_service import assess_project, project_snapshot, record_expert_review
 from nora.assurance_demo import build_demo_project
 from nora.preclinical_visuals import render_current_domain, render_preclinical_explorer, render_visual_result
+from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
+from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
 from nora.guideline_references import (
     load_guideline_references,
     references_for_context,
@@ -249,6 +251,8 @@ def project() -> ProjectBundle:
 
 
 def set_project(value: ProjectBundle, page: str = "overview") -> None:
+    _clear_assessment_widgets(value.project_id)
+    st.session_state.endpoint_navigation_revision = st.session_state.get("endpoint_navigation_revision", 0) + 1
     st.session_state.nora_project = value
     st.session_state.assessment_result = None
     queue_navigation(page)
@@ -268,6 +272,22 @@ def result():
 def invalidate_result() -> None:
     st.session_state.assessment_result = None
     project().archive_last_result()
+
+
+def _clear_assessment_widgets(project_id: str, key: str = "") -> None:
+    prefix = f"{project_id}_{key}_" if key else f"{project_id}_"
+    for name in list(st.session_state):
+        if name.startswith(prefix):
+            del st.session_state[name]
+
+
+def _open_endpoint_assessment(key: str) -> None:
+    switch_endpoint(project(), key)
+    _clear_assessment_widgets(project().project_id, key)
+    st.session_state.endpoint_navigation_revision = st.session_state.get("endpoint_navigation_revision", 0) + 1
+    st.session_state.assessment_result = None
+    st.session_state.preclinical_focus = key
+    queue_navigation("assessment")
 
 
 def add_event(action: str, detail: str) -> None:
@@ -500,8 +520,13 @@ def sidebar() -> str:
         )
 
         with st.expander(T("golden_case"), expanded=False):
+            assurance_demo_endpoint = st.selectbox(
+                L("온톨로지 연동 사례 영역", "Source-linked example domain"), list(PROFILE_BY_KEY),
+                format_func=lambda key, lang=language(): PROFILE_BY_KEY[key].en if lang == "en" else PROFILE_BY_KEY[key].ko,
+                key="assurance_demo_endpoint",
+            )
             if st.button(L("온톨로지 연동 가상 R4 사례", "Synthetic source-linked R4 example"), key=f"strict_demo_{p.project_id}", use_container_width=True):
-                set_project(build_demo_project(), "results")
+                set_project(build_demo_project(assurance_demo_endpoint), "results")
                 st.rerun()
             st.caption(L("모든 자료와 검토자가 가상인 소프트웨어 검증 사례입니다.", "Software validation example with entirely fictional evidence and reviewers."))
             demo = st.selectbox(
@@ -770,7 +795,8 @@ def page_project_overview() -> None:
     cou = p.assessment_input.context_of_use
     product = p.assessment_input.product
     current = result()
-    render_preclinical_explorer(p.assessment_input, current, language())
+    render_preclinical_explorer(p.assessment_input, current, language(), states=endpoint_result_states(p),
+                               on_assess=_open_endpoint_assessment)
     render_guideline_library()
     next_title, next_description, next_page = _next_action_state()
     render_next_action(next_title, next_description, T("next_best_action"))
@@ -1176,6 +1202,7 @@ def page_assertion_review() -> None:
         help=L("상충하는 reviewed value를 먼저 하나로 해결하십시오.", "Resolve conflicting reviewed values before applying them.") if reviewed_conflicts else None,
     ):
         p.assessment_input = apply_reviewed_assertions(p.assessment_input, p.assertions, documents=p.documents)
+        _clear_assessment_widgets(p.project_id)
         add_event("승인 Assertion 적용", f"승인·수정 {sum(1 for item in p.assertions if item.review_status in {'승인','수정'})}개")
         invalidate_result()
         st.success(T("approved_applied"))
@@ -1211,12 +1238,17 @@ def page_assertion_review() -> None:
 def _assessment_form() -> AssessmentInput | None:
     p = project()
     current = p.assessment_input
-    prefix = p.project_id
+    profile = profile_for_endpoint(current.context_of_use.target_endpoint)
+    prefix = f"{p.project_id}_{profile.key if profile else 'unknown'}"
 
     def idx(options: list[Any], current_value: Any) -> int:
         return options.index(current_value) if current_value in options else 0
 
     def sb(target: Any, label_ko: str, label_en: str, options: list[Any], current_value: Any, key: str) -> Any:
+        # Imported or unmeasured values remain visible; never replace them with
+        # the first, potentially affirmative, choice merely by opening a form.
+        if current_value not in options:
+            options = [current_value, *options]
         return target.selectbox(
             L(label_ko, label_en),
             options,
@@ -1236,7 +1268,7 @@ def _assessment_form() -> AssessmentInput | None:
             ]
         )
 
-        endpoint_options = ["초기 간독성", "신독성", "심장독성", "면역독성", "유전독성"]
+        endpoint_options = list(ENDPOINT_OPTIONS)
         with tabs[0]:
             render_section_band(
                 L("결정 맥락", "Decision Context"),
@@ -1245,18 +1277,22 @@ def _assessment_form() -> AssessmentInput | None:
             )
             c1, c2, c3 = st.columns(3)
             objective_options = ["AI 독성예측 결과 검증", "NAM 결과의 사람 관련성 평가", "AI·NAM·기존 근거 통합", "동물시험 범위 축소 가능성 평가", "특정 독성시험 대체 후보 평가"]
+            if profile and profile.is_exposure_only:
+                objective_options = ["PK/TK 노출 근거 검토", "노출 번역 보조근거 평가", "특정 노출시험 축소 가능성 평가", "특정 노출시험 대체 후보 평가"]
             objective = sb(c1, "평가 목적", "Assessment Objective", objective_options, current.context_of_use.objective, "cou_objective")
             stage_options = ["탐색 연구", "후보물질 선정", "초기 비임상 개발", "IND/CTA 준비"]
             development_stage = sb(c2, "개발 단계", "Development Stage", stage_options, current.context_of_use.development_stage, "cou_stage")
-            target_endpoint = sb(c3, "대상 Endpoint", "Target Endpoint", endpoint_options, current.context_of_use.target_endpoint, "cou_endpoint")
+            target_endpoint = current.context_of_use.target_endpoint
+            c3.text_input(L("대상 Endpoint", "Target Endpoint"), value=value_label(target_endpoint, language()),
+                          disabled=True, key=f"{prefix}_cou_endpoint")
             question = st.text_area(
                 "Question of Interest",
                 value=current.context_of_use.question_of_interest,
                 height=110,
                 key=f"{prefix}_cou_question",
                 placeholder=L(
-                    "예: 현재 AI와 사람 기반 NAM 근거가 후보물질의 초기 간독성을 평가하고 후속 동물시험 범위를 줄이는 데 충분한가?",
-                    "Example: Are the current AI and human-relevant NAM data sufficient to assess early hepatotoxicity and support reduction of a follow-up animal study?",
+                    f"예: 현재 근거가 후보물질의 {profile.ko if profile else '선택한 영역'}를 검토하고 정의된 후속 시험 범위를 줄이는 데 충분한가?",
+                    f"Example: Does the evidence support the defined {profile.en if profile else 'selected domain'} question and reduction of a specified follow-up study?",
                 ),
             )
             r1, r2, r3 = st.columns(3)
@@ -1318,7 +1354,7 @@ def _assessment_form() -> AssessmentInput | None:
 
         with tabs[2]:
             render_section_band(
-                L("AI 독성 예측의 신뢰성", "AI Toxicity Prediction Credibility"),
+                L("AI 노출 예측의 신뢰성", "AI Exposure Prediction Credibility") if profile and profile.is_exposure_only else L("AI 독성 예측의 신뢰성", "AI Toxicity Prediction Credibility"),
                 L(
                     "평균 정확도나 p-value만으로 판단하지 않습니다. 데이터 출처, ground truth, leakage, calibration, applicability domain, 개별 예측 불확실성과 lifecycle을 분리해 검토합니다.",
                     "Do not rely on average accuracy or p-values alone. Review data provenance, ground truth, leakage, calibration, applicability domain, prediction-level uncertainty, and lifecycle governance separately.",
@@ -1330,6 +1366,9 @@ def _assessment_form() -> AssessmentInput | None:
                 value=current.ai_model.use_ai,
                 key=f"{prefix}_ai_use",
             )
+            if profile and profile.is_exposure_only:
+                st.caption(L("현재 정량 노출예측 전용 검증은 지원하지 않아 AI를 사용하는 PK/TK 역할은 R2까지입니다.",
+                             "Dedicated quantitative exposure-prediction validation is not yet supported; PK/TK assessments using AI are limited to R2."))
             st.caption(
                 L(
                     "모델 출력확률은 NTR의 Evidence Confidence와 동일하지 않습니다. 필수정보가 없으면 비워두고, 근거가 있는 값만 입력하십시오.",
@@ -1345,7 +1384,7 @@ def _assessment_form() -> AssessmentInput | None:
                 model_type = sb(a3, "모델 유형", "Model Type", model_type_options, current.ai_model.model_type, "ai_type")
                 a4, a5, a6 = st.columns(3)
                 ai_endpoint = sb(a4, "예측 Endpoint", "Predicted Endpoint", endpoint_options, current.ai_model.endpoint, "ai_endpoint")
-                result_options = ["음성 / 낮은 위험 예측", "양성 / 위험 신호", "경계 / 불확실"]
+                result_options = ["정량 노출예측", "경계 / 불확실"] if profile and profile.is_exposure_only else ["음성 / 낮은 위험 예측", "양성 / 위험 신호", "경계 / 불확실"]
                 ai_result = sb(a5, "AI 예측 결과", "AI Prediction Result", result_options, current.ai_model.result, "ai_result")
                 ai_probability = a6.text_input(
                     L("모델 출력값(%)", "Model Output (%)"),
@@ -1478,13 +1517,15 @@ def _assessment_form() -> AssessmentInput | None:
             )
             use_nam = st.checkbox(L("사람 관련 NAM 근거 사용", "Use Human-Relevant NAM Evidence"), value=current.nam_assay.use_nam, key=f"{prefix}_nam_use")
             n1, n2, n3 = st.columns(3)
-            nam_types = ["2D 세포시험", "공배양(Coculture)", "3D 간 Spheroid", "간 Organoid", "Liver-on-chip / MPS", "Omics 기반 시험"]
+            nam_types = list(dict.fromkeys([current.nam_assay.nam_type, "2D 세포시험", "공배양(Coculture)", "3D Spheroid", "Organoid", "Organ-on-chip / MPS", "Omics 기반 시험", "ADME / PK·TK 시험", "3D 간 Spheroid", "간 Organoid", "Liver-on-chip / MPS"]))
             nam_type = sb(n1, "NAM 유형", "NAM Type", nam_types, current.nam_assay.nam_type, "nam_type")
             origin_options = ["사람 유래", "사람·동물 혼합", "동물 유래", "불명확"]
             system_origin = sb(n2, "시험계 기원", "Test-System Origin", origin_options, current.nam_assay.system_origin, "nam_origin")
-            nam_result_options = ["음성", "양성", "경계", "시험 무효"]
+            nam_result_options = ["정량 노출자료", "경계", "시험 무효"] if profile and profile.is_exposure_only else ["음성", "양성", "경계", "시험 무효"]
             nam_result = sb(n3, "NAM 결과", "NAM Result", nam_result_options, current.nam_assay.result, "nam_result")
-            cell_values = ["간세포(Hepatocyte)", "Kupffer cell", "Stellate cell", "간 내피세포", "담관세포"]
+            nam_assessed_endpoint = sb(st, "NAM이 실제 평가한 Endpoint", "Endpoint actually assessed by the NAM", endpoint_options,
+                                       current.nam_assay.assessed_endpoint, "nam_assessed_endpoint")
+            cell_values = list(dict.fromkeys([*(profile.cells if profile else ()), *current.nam_assay.cell_types]))
             cell_types = st.multiselect(L("포함 세포", "Included Cell Types"), cell_values, default=current.nam_assay.cell_types, format_func=lambda value, lang=language(): value_label(value, lang), key=f"{prefix}_nam_cells")
             n4, n5, n6 = st.columns(3)
             metabolic_options = ["충분히 확인", "부분 확인", "확인되지 않음"]
@@ -1512,7 +1553,7 @@ def _assessment_form() -> AssessmentInput | None:
             repro_options = ["Donor/lot/반복 재현성 확인", "일부 확인", "확인되지 않음"]
             reproducibility = sb(n14, "재현성", "Reproducibility", repro_options, current.nam_assay.reproducibility, "nam_repro")
             nominal_exposure = st.text_input(L("명목 농도", "Nominal Concentration"), value=current.nam_assay.nominal_exposure, key=f"{prefix}_nam_nominal")
-            endpoint_values = ["Cell viability / ATP", "미토콘드리아 기능", "산화스트레스", "ALT / AST / GLDH", "Cytokine", "담즙산 수송", "CYP 대사기능", "Omics signature"]
+            endpoint_values = list(dict.fromkeys([*(profile.readouts if profile else ()), *current.nam_assay.endpoints]))
             nam_endpoints = st.multiselect("NAM Endpoint", endpoint_values, default=current.nam_assay.endpoints, format_func=lambda value, lang=language(): value_label(value, lang), key=f"{prefix}_nam_endpoints")
 
         with tabs[4]:
@@ -1634,6 +1675,7 @@ def _assessment_form() -> AssessmentInput | None:
         ),
         nam_assay=NAMAssayCard(
             use_nam=use_nam,
+            assessed_endpoint=nam_assessed_endpoint,
             nam_type=nam_type,
             system_origin=system_origin,
             result=nam_result,
@@ -1675,6 +1717,19 @@ def page_assessment_input() -> None:
         T("structured_input"),
         T("structured_input_caption"),
     )
+    active = profile_for_endpoint(project().assessment_input.context_of_use.target_endpoint)
+    domain_keys = list(PROFILE_BY_KEY)
+    active_key = active.key if active else domain_keys[0]
+    selected_key = st.selectbox(
+        L("평가할 전임상 영역", "Nonclinical domain to assess"), domain_keys, index=domain_keys.index(active_key),
+        format_func=lambda key, lang=language(): PROFILE_BY_KEY[key].en if lang == "en" else PROFILE_BY_KEY[key].ko,
+        key=f"assessment_domain_{project().project_id}_{active_key}_{st.session_state.get('endpoint_navigation_revision', 0)}",
+    )
+    st.caption(L("영역별 입력·근거·결과를 따로 보관합니다. 변경한 입력을 저장한 뒤 영역을 전환하세요.",
+                 "Inputs, evidence and results are kept separately for each domain. Save edited inputs before switching domains."))
+    if selected_key != active_key:
+        _open_endpoint_assessment(selected_key)
+        st.rerun()
     render_current_domain(project().assessment_input, language())
     render_context_references()
     updated = _assessment_form()
@@ -1710,6 +1765,7 @@ def _run_assessment() -> None:
     st.session_state.assessment_result = assessed
     p.archive_last_result()
     p.last_result = assessed.to_dict()
+    remember_endpoint_result(p, assessed)
     add_event("NTR 평가 실행", f"{assessed.evidence_role_code} - {assessed.evidence_role_name}")
 
 
@@ -2085,14 +2141,16 @@ def _manual_assertion_form(p: ProjectBundle) -> None:
     if not p.documents:
         return
     with st.expander(L("원문에서 근거 직접 추가", "Add a claim from its source"), expanded=False):
+        profile = profile_for_endpoint(p.assessment_input.context_of_use.target_endpoint)
+        prefix = f"{p.project_id}_{profile.key if profile else 'unknown'}"
         documents = {d.document_id: d for d in p.documents if d.segments}
         if not documents:
             return
         document_id = st.selectbox(L("근거 문서", "Evidence document"), list(documents),
-                                   format_func=lambda key: documents[key].name, key=f"manual_doc_{p.project_id}")
+                                   format_func=lambda key: documents[key].name, key=f"manual_doc_{prefix}")
         document = documents[document_id]
         segment_index = st.selectbox(L("원문 위치", "Source location"), list(range(len(document.segments))),
-                                    format_func=lambda i: document.segments[i].location, key=f"manual_seg_{p.project_id}_{document_id}")
+                                    format_func=lambda i: document.segments[i].location, key=f"manual_seg_{prefix}_{document_id}")
         segment = document.segments[segment_index]
         st.text(segment.text[:4000])
         field_paths = []
@@ -2101,10 +2159,19 @@ def _manual_assertion_form(p: ProjectBundle) -> None:
                 if item.name.startswith("expert_") or item.name == "independence_groups":
                     continue
                 field_paths.append(f"{section}.{item.name}")
-        with st.form(f"manual_claim_{p.project_id}_{document_id}_{segment_index}"):
-            path = st.selectbox(L("적용할 평가 항목", "Assessment field"), field_paths)
-            value = st.text_input(L("원문에서 확인한 값", "Value supported by the source"))
-            value_type = st.selectbox(L("값 형식", "Value type"), ["str", "list", "bool", "float", "int"])
+        path = st.selectbox(L("적용할 평가 항목", "Assessment field"), field_paths,
+                            format_func=lambda value, lang=language(): ("Required conditions for this domain" if lang == "en" else "이 영역의 필수 조건") if value == "review_metadata.endpoint_criteria" else value,
+                            key=f"manual_path_{prefix}_{document_id}_{segment_index}")
+        with st.form(f"manual_claim_{prefix}_{document_id}_{segment_index}_{path}"):
+            if path == "review_metadata.endpoint_criteria":
+                criteria = {item.key: item for item in profile.criteria} if profile else {}
+                confirmed = st.multiselect(L("원문이 뒷받침하는 조건", "Conditions supported by this source"), list(criteria),
+                                           format_func=lambda key, lang=language(): (criteria[key].label_en if lang == "en" else criteria[key].label_ko))
+                value = " | ".join(confirmed)
+                value_type = "list"
+            else:
+                value = st.text_input(L("원문에서 확인한 값", "Value supported by the source"))
+                value_type = st.selectbox(L("값 형식", "Value type"), ["str", "list", "bool", "float", "int"])
             excerpt = st.text_area(L("정확한 원문 발췌", "Exact source excerpt"))
             if st.form_submit_button(L("검토할 주장 추가", "Add claim for review")):
                 normalized = lambda text: " ".join(text.split())
@@ -2126,10 +2193,12 @@ def _manual_assertion_form(p: ProjectBundle) -> None:
 
 def _review_metadata_form(p: ProjectBundle) -> None:
     metadata = p.assessment_input.review_metadata
-    with st.expander(L("제품·시험 식별과 근거 독립성", "Product/study identity and evidence independence"), expanded=False):
+    profile = profile_for_endpoint(p.assessment_input.context_of_use.target_endpoint)
+    prefix = f"{p.project_id}_{profile.key if profile else 'unknown'}"
+    with st.expander(L("영역 필수조건·시험 식별·근거 독립성", "Domain conditions, study identity and evidence independence"), expanded=False):
         st.caption(L("같은 원자료를 사용한 문서는 같은 집단 ID를 지정하십시오. 문서 수를 독립 근거 수로 계산하지 않습니다.",
                      "Assign the same group ID to documents using the same original data. Document counts do not establish independence."))
-        with st.form(f"review_metadata_{p.project_id}"):
+        with st.form(f"review_metadata_{prefix}"):
             values = {}
             text_fields = [
                 ("sponsor_name", "업체·의뢰기관", "Sponsor"),
@@ -2150,13 +2219,27 @@ def _review_metadata_form(p: ProjectBundle) -> None:
                 values[field] = cols[index % 2].text_input(L(ko, en), value=getattr(metadata, field))
             values["narrow_cou"] = st.checkbox(L("대체 범위와 COU가 좁게 정의됨", "Replacement scope and COU are narrowly defined"), value=metadata.narrow_cou)
             values["nam_external_validation"] = st.checkbox(L("NAM 외부검증 근거 확인", "NAM external-validation evidence reviewed"), value=metadata.nam_external_validation)
-            values["nam_false_negative_characterized"] = st.checkbox(L("해당 COU의 NAM 위음성 특성 확인", "NAM false-negative characteristics reviewed for this COU"), value=metadata.nam_false_negative_characterized)
+            if profile and profile.is_exposure_only:
+                st.caption(L("PK/TK는 정량 노출 검증 조건을 사용하며 독성 위음성 특성 조건은 적용하지 않습니다.",
+                             "PK/TK uses quantitative exposure-validation conditions; toxicity false-negative criteria do not apply."))
+            else:
+                values["nam_false_negative_characterized"] = st.checkbox(L("해당 COU의 NAM 위음성 특성 확인", "NAM false-negative characteristics reviewed for this COU"), value=metadata.nam_false_negative_characterized)
+            criteria = {item.key: item for item in profile.criteria} if profile else {}
+            if criteria:
+                st.caption(L("이 영역의 필수 조건은 원문으로 확인한 항목만 선택하십시오. 선택 후에도 근거 검토에서 출처 연결과 승인 기록이 필요합니다.",
+                             "Select only domain conditions verified in the source. Source links and approval records in Evidence review are still required."))
+                values["endpoint_criteria"] = st.multiselect(
+                    L("원문 검토로 확인한 필수 조건", "Required conditions verified from source review"), list(criteria),
+                    default=[key for key in metadata.endpoint_criteria if key in criteria],
+                    format_func=lambda key, lang=language(): f"R{criteria[key].required_role} · " + (criteria[key].label_en if lang == "en" else criteria[key].label_ko),
+                    key=f"endpoint_criteria_{prefix}_{'|'.join(sorted(metadata.endpoint_criteria))}",
+                )
             groups = {}
             for document in p.documents:
                 groups[document.document_id] = st.text_input(
                     L("원자료 집단", "Original-data group") + f" · {document.name}",
                     value=metadata.independence_groups.get(document.document_id, ""),
-                    key=f"group_{p.project_id}_{document.document_id}",
+                    key=f"group_{prefix}_{document.document_id}",
                 )
             if st.form_submit_button(L("식별·범위 정보 저장", "Save identity and scope")):
                 values["independence_groups"] = {key: value.strip() for key, value in groups.items() if value.strip()}

@@ -5,6 +5,7 @@ from typing import Any, Iterable
 
 from .evidence import EvidenceAssertion
 from .models import AssessmentInput, AssessmentResult, DataGap, GateResult
+from .endpoint_profiles import PROFILES, profile_for_endpoint
 
 LANGUAGE_NAMES = {"ko": "한국어", "en": "English"}
 
@@ -144,7 +145,7 @@ UI_TEXT: dict[str, dict[str, str]] = {
     "approved_applied": {"ko": "승인된 근거를 구조화된 평가 입력에 반영했습니다.", "en": "Reviewed evidence has been applied to the structured assessment input."},
     "evidence_principles": {"ko": "평가에 반영되는 근거 원칙", "en": "Evidence Inclusion Principles"},
     "structured_input": {"ko": "구조화된 평가 입력", "en": "Structured Assessment Input"},
-    "structured_input_caption": {"ko": "승인된 Assertion을 자동 적용한 뒤 사람이 최종 입력값을 검토할 수 있습니다. 현재 상세 규칙의 활성 범위는 초기 간독성입니다.", "en": "Reviewed Assertions can be applied automatically, after which a human reviews the final structured inputs. The currently active detailed rule set is limited to early hepatotoxicity."},
+    "structured_input_caption": {"ko": "12개 영역이 각각의 시험계·측정항목·필수 조건과 원문 근거로 평가됩니다. 승인된 Assertion을 적용한 뒤 최종 입력을 검토하십시오.", "en": "Each of the 12 domains is evaluated using its own test system, readouts, required conditions and source evidence. Review final inputs after applying approved Assertions."},
     "save_assessment_input": {"ko": "평가 입력 저장", "en": "Save Assessment Input"},
     "assessment_saved": {"ko": "평가 입력을 저장했습니다.", "en": "Assessment input has been saved."},
     "results_title": {"ko": "NTR 자문 결과 및 보고서", "en": "NTR Advisory Results & Reports"},
@@ -206,6 +207,17 @@ VALUE_EN: dict[str, str] = {
     "심장독성": "Cardiotoxicity",
     "면역독성": "Immunotoxicity",
     "유전독성": "Genotoxicity",
+    "신경독성": "Neurotoxicity",
+    "호흡기독성": "Respiratory toxicity",
+    "생식·발생독성": "Reproductive and developmental toxicity",
+    "발암성": "Carcinogenicity",
+    "국소내약성": "Local tolerance",
+    "일반·반복투여 독성": "General and repeat-dose toxicity",
+    "PK·TK / 노출 번역": "PK/TK and exposure translation",
+    "정량 노출자료": "Quantitative exposure data",
+    "정량 노출예측": "Quantitative exposure prediction",
+    "미측정": "Not measured",
+    "미평가": "Not assessed",
     "R1 · 가설 생성": "R1 · Hypothesis generation",
     "R2 · 초기 선별": "R2 · Early screening",
     "R3 · 보조 근거": "R3 · Supportive evidence",
@@ -428,7 +440,7 @@ ANIMAL_EN = {
 }
 
 GAP_EN: dict[str, tuple[str, str, str, str, str]] = {
-    "ET-G000": ("Outside active MVP scope", "The detailed rules in this version are limited to early hepatotoxicity.", "Decision-limiting", "Evidence Role R0", "Assess within the early-hepatotoxicity vertical slice or add a validated endpoint module."),
+    "ET-G000": ("Unsupported endpoint", "No registered endpoint-specific profile is available for this target.", "Decision-limiting", "Evidence Role R0", "Select one of the registered nonclinical domains and verify the relevant method and readouts."),
     "ET-G000B": ("No assessment method", "At least one AI or NAM evidence stream must be provided.", "Decision-limiting", "Evidence Role R0", "Provide at least one AI prediction or NAM result."),
     "ET-G001": ("Toxicity question not defined", "The Question of Interest has not been clearly defined.", "Decision-limiting", "Evidence Role R0", "Define the toxicity question and Context of Use in one clear statement."),
     "ET-G001B": ("Candidate not defined", "The candidate being assessed cannot be identified.", "Decision-limiting", "Evidence Role R0", "Define the candidate name and modality."),
@@ -535,6 +547,7 @@ SCORE_EN.update({
 })
 
 TOXICITY_DIRECTION_EN = {
+    "노출 근거 — 독성 방향 미판정": "Exposure evidence — toxicity direction not assessed",
     "일관된 양성 신호": "Concordant positive signal",
     "양성 신호": "Positive signal",
     "상충": "Conflicting evidence",
@@ -545,6 +558,7 @@ TOXICITY_DIRECTION_EN = {
 }
 
 DEVELOPMENT_CONCERN_EN = {
+    "독성 우려 미판정 — 노출 근거만 평가": "Toxicity concern not assessed — exposure evidence only",
     "높음 — 신뢰 가능한 독성신호의 확인·기전규명 우선": "High — prioritize confirmation and mechanistic characterization of a credible toxicity signal",
     "중간–높음 — 양성신호 확인 필요": "Moderate to high — positive signal requires confirmation",
     "중간–높음 — 상충 근거 해소 전 낮게 분류 불가": "Moderate to high — cannot be considered low until conflicting evidence is resolved",
@@ -572,6 +586,15 @@ ANIMAL_DESCRIPTION_EN = {
     "상충 원인을 독립적으로 확인하기 전에는 동물시험 축소 또는 대체를 지지하지 않습니다.": "Animal-study reduction or replacement is not supported until the cause of the conflicting evidence is independently resolved.",
     "Evidence Role이 높더라도 Development Concern이 미정이면 동물시험 축소 결론을 보류합니다.": "Even when the Evidence Role is high, an animal-study reduction conclusion is held when Development Concern remains unknown.",
 }
+
+EXPOSURE_ROLE_EN = (
+    ("Not assessable", "Required information or a valid exposure study is missing."),
+    ("Exposure hypothesis", "May propose exposure mechanisms or model assumptions; does not support study reduction."),
+    ("Exposure screening", "Use only to screen exposure conditions and follow-up measurements; toxicity safety is not assessed."),
+    ("Exposure-translation support", "Supports interpretation of other evidence within the defined PK/TK and distribution scope."),
+    ("Specific exposure-study reduction", "Limited to discussing sampling or duplicate-measurement reduction in the reviewed PK/TK or distribution study. It does not cover toxicity-study reduction."),
+    ("Specific exposure-study replacement candidate", "A candidate for replacing a specific PK/TK or distribution study within a validated, narrow COU. It does not replace a toxicity endpoint or the full toxicology package."),
+)
 
 REVIEW_STATUS_EN = {"제안됨": "Proposed", "승인": "Approved", "수정": "Corrected", "거절": "Rejected"}
 REVIEW_STATUS_KO = {value: key for key, value in REVIEW_STATUS_EN.items()}
@@ -667,6 +690,18 @@ def animal_use_definition(role: int, lang: str = "ko") -> tuple[str, str]:
 
 
 def localize_gap(gap: DataGap, lang: str = "ko") -> dict[str, str]:
+    if gap.title.startswith("endpoint_criterion_"):
+        key = gap.title.removeprefix("endpoint_criterion_")
+        criterion = next((item for profile in PROFILES for item in profile.criteria if item.key == key), None)
+        if criterion:
+            data = gap.to_dict()
+            data["title"] = criterion.label_en if lang == "en" else criterion.label_ko
+            if lang == "en":
+                data.update(description="This domain condition is not verified by the accepted source evidence.",
+                            criticality=value_label(gap.criticality, "en"),
+                            effect=f"Maximum Evidence Role R{criterion.required_role - 1}",
+                            recommendation="Provide and review source evidence for: " + criterion.label_en)
+            return data
     if lang == "ko":
         return gap.to_dict()
     title, description, criticality, effect, recommendation = GAP_EN.get(
@@ -740,6 +775,9 @@ def _english_interpretations(inp: AssessmentInput, result: AssessmentResult) -> 
     product = inp.product
     domain = result.audit.get("ai_domain_status")
     items: list[str] = []
+    profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
+    if profile and profile.is_exposure_only:
+        items.append("This role applies only to the specified PK/TK or distribution question. Quantitative exposure data do not establish a negative toxicity result, low toxicity concern, or replacement of the full toxicology package.")
     if ai.use_ai and domain == "Out-of-domain":
         items.append("Regardless of the model's general performance, the candidate is outside the model's applicability domain; therefore, a negative prediction cannot be interpreted as evidence of low toxicity concern.")
     if nam.use_nam and nam.result == "음성" and nam.measured_exposure == "측정 안 됨":
@@ -760,6 +798,7 @@ def _english_interpretations(inp: AssessmentInput, result: AssessmentResult) -> 
 
 
 def localize_result(result: AssessmentResult, inp: AssessmentInput, lang: str = "ko") -> dict[str, Any]:
+    endpoint_profile = profile_for_endpoint(inp.context_of_use.target_endpoint)
     if lang == "ko":
         return {
             "evidence_role": result.evidence_role,
@@ -788,6 +827,9 @@ def localize_result(result: AssessmentResult, inp: AssessmentInput, lang: str = 
     role_code, role_name, role_desc = role_definition(result.evidence_role, "en")
     animal_status = ANIMAL_STATUS_EN.get(result.animal_use_status, result.animal_use_status)
     animal_desc = ANIMAL_DESCRIPTION_EN.get(result.animal_use_description, animal_use_definition(result.evidence_role, "en")[1])
+    if endpoint_profile and endpoint_profile.is_exposure_only:
+        role_name, role_desc = EXPOSURE_ROLE_EN[result.evidence_role]
+        animal_status, animal_desc = role_name, role_desc
     localized_gaps = [localize_gap(gap, "en") for gap in result.data_gaps]
     recommendations = list(dict.fromkeys(gap["recommendation"] for gap in localized_gaps))
     if not recommendations:
@@ -824,7 +866,7 @@ def localize_result(result: AssessmentResult, inp: AssessmentInput, lang: str = 
         "interpretations": _english_interpretations(inp, result),
         "development_relevance": development_relevance,
         "recommendations": recommendations,
-        "audit": {**result.audit, "prototype_boundary": "Early-hepatotoxicity vertical slice; for research and decision support only"},
+        "audit": {**result.audit, "prototype_boundary": f"{endpoint_profile.en if endpoint_profile else 'Unknown endpoint'}; for research and decision support only"},
     }
 
 
