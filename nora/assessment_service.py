@@ -60,6 +60,10 @@ def project_snapshot(project: ProjectBundle) -> str:
         actual_name = normalize_compound_name(actual) if actual else ""
         if normalize_compound_name(declared) != actual_name:
             payload["declared_compound_name"] = declared
+    from .compound_lookup_service import lookup_review_content
+    lookup_content = lookup_review_content(project)
+    if lookup_content:
+        payload["public_toxicity_review"] = lookup_content
     encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return sha256(encoded.encode("utf-8")).hexdigest()
 

@@ -7,6 +7,7 @@ from copy import deepcopy
 from html import escape
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -181,7 +182,7 @@ def verify_compound_reviews() -> None:
     assert app.session_state["nora_project"].project_id == initial.project_id
 
     app.text_input(key=f"{initial.project_id}_compound_name").input("Compound UI A")
-    next(button for button in app.button if button.label == "Start this compound review").click().run()
+    next(button for button in app.button if button.label == "Find toxicity references").click().run()
     assert not app.exception, [item.message for item in app.exception]
     project_a = app.session_state["nora_project"]
     assert project_a.compound_name == "Compound UI A"
@@ -204,7 +205,7 @@ def verify_compound_reviews() -> None:
     assert app.session_state["assessment_result"].evidence_role == 0
     app.radio(key="nav_page").set_value("overview").run()
     app.text_input(key=f"{project_a.project_id}_compound_name").input("Compound UI B")
-    next(button for button in app.button if button.label == "Start this compound review").click().run()
+    next(button for button in app.button if button.label == "Find toxicity references").click().run()
     assert not app.exception, [item.message for item in app.exception]
     project_b = app.session_state["nora_project"]
     assert project_b.project_id != project_a.project_id
@@ -267,7 +268,14 @@ def main() -> int:
     verify_domain_demo()
     verify_legacy_session()
     verify_unsupported_endpoint()
-    verify_compound_reviews()
+    # Compound isolation checks must not depend on a live public data service.
+    def no_public_match(query, **_kwargs):
+        return {"query": query, "status": "not_found", "identity": None, "candidates": [],
+                "findings": [], "warnings": [], "retrieved_at_utc": "2026-12-10T00:00:00+00:00",
+                "provider": "Mock PubChem", "query_url": "https://pubchem.ncbi.nlm.nih.gov/"}
+
+    with patch("nora.compound_lookup.lookup_compound", side_effect=no_public_match):
+        verify_compound_reviews()
     return 0
 
 
