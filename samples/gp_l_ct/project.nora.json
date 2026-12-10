@@ -314,7 +314,13 @@
       {
         "gate": "usable_primary_method",
         "status": "PASS",
-        "rationale": "무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다.",
+        "rationale": "현재 후보의 해석 가능한 AI 출력 또는 유효한 NAM 실행이 필요합니다. 모델 카드만 있고 출력이 없는 상태는 사용할 수 있는 주 평가방법이 아닙니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "ai_output_availability",
+        "status": "PASS",
+        "rationale": "빈 값·미평가·미등록 AI 출력은 현재 후보의 예측 근거가 아닙니다. 등록된 경계·불확실 출력은 음성으로 바꾸지 않고 기존 조건부 상한으로 평가합니다.",
         "effect": "현재 정책의 역할 상한 R5"
       },
       {
@@ -346,6 +352,18 @@
         "status": "NOT_APPLICABLE",
         "rationale": "현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오.",
         "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "endpoint_readout_relevance",
+        "status": "PASS",
+        "rationale": "간독성에 대응하는 측정 endpoint가 필요합니다. 다른 장기의 readout은 대신할 수 없습니다.",
+        "effect": "현재 정책의 역할 상한 R5"
+      },
+      {
+        "gate": "endpoint_functional_readout",
+        "status": "FAIL",
+        "rationale": "간독성의 R3 이상에는 해당 기능·손상에 특이적인 readout이 필요합니다. 생존율·일반 스트레스만으로 장기 기능 또는 유전손상 범위를 확인하지 않습니다.",
+        "effect": "현재 정책의 역할 상한 R2"
       },
       {
         "gate": "R2_screening_ceiling",
@@ -743,6 +761,15 @@
         "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
       },
       {
+        "code": "POL-ENDPOINT_FUNCTIONAL_READOUT",
+        "title": "endpoint_functional_readout",
+        "description": "간독성의 R3 이상에는 해당 기능·손상에 특이적인 readout이 필요합니다. 생존율·일반 스트레스만으로 장기 기능 또는 유전손상 범위를 확인하지 않습니다.",
+        "criticality": "결정 제한",
+        "rule_id": "ET-R002",
+        "effect": "현재 정책의 역할 상한 R2",
+        "recommendation": "해당 조건의 원문·검토기록과 적용범위를 보완한 뒤 새 snapshot으로 재평가하십시오."
+      },
+      {
         "code": "POL-R2_SCREENING_CEILING",
         "title": "R2_screening_ceiling",
         "description": "R2는 방법 신뢰성과 후보 적용성이 각각 선별 프로파일 기준을 충족해야 합니다.",
@@ -915,7 +942,7 @@
       "assessment_id": "NORA-SAMPLE-GP-L-CT",
       "assessment_timestamp_utc": "2026-08-26T00:00:00+00:00",
       "ontology_version": "TG-PTO-ET v0.9 + NTR 0.10.0-draft",
-      "rule_set_version": "ET + AI Credibility + NTR Hard Gates 2.0.0",
+      "rule_set_version": "ET + AI Credibility + NTR Hard Gates 2.0.1",
       "input_hash": "c64ad367da550bf4",
       "ai_domain_status": "Out-of-domain",
       "ai_prediction_reliability": "평가 불가",
@@ -954,7 +981,14 @@
         "gate": "usable_primary_method",
         "status": "PASS",
         "maximum_role": 5,
-        "reason": "무효·불명확 NAM 실행은 점수·방향·근거 흐름에서 제외하며 AI와 평균하지 않습니다."
+        "reason": "현재 후보의 해석 가능한 AI 출력 또는 유효한 NAM 실행이 필요합니다. 모델 카드만 있고 출력이 없는 상태는 사용할 수 있는 주 평가방법이 아닙니다."
+      },
+      {
+        "rule_id": "ET-R006",
+        "gate": "ai_output_availability",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "빈 값·미평가·미등록 AI 출력은 현재 후보의 예측 근거가 아닙니다. 등록된 경계·불확실 출력은 음성으로 바꾸지 않고 기존 조건부 상한으로 평가합니다."
       },
       {
         "rule_id": "ET-R006",
@@ -990,6 +1024,20 @@
         "status": "NOT_APPLICABLE",
         "maximum_role": 5,
         "reason": "현재 AI 카드는 독성 분류모델용이며 PK/TK 정량 예측오차 검증 스키마가 없습니다. 분류 정확도·FNR·calibration으로 정량 노출모델을 검증하지 않습니다. 고역할 노출 평가는 검증된 ADME/NAM과 독립 정량 근거 경로를 사용하십시오."
+      },
+      {
+        "rule_id": "ET-R002",
+        "gate": "endpoint_readout_relevance",
+        "status": "PASS",
+        "maximum_role": 5,
+        "reason": "간독성에 대응하는 측정 endpoint가 필요합니다. 다른 장기의 readout은 대신할 수 없습니다."
+      },
+      {
+        "rule_id": "ET-R002",
+        "gate": "endpoint_functional_readout",
+        "status": "FAIL",
+        "maximum_role": 2,
+        "reason": "간독성의 R3 이상에는 해당 기능·손상에 특이적인 readout이 필요합니다. 생존율·일반 스트레스만으로 장기 기능 또는 유전손상 범위를 확인하지 않습니다."
       },
       {
         "rule_id": "ET-R001",

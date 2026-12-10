@@ -5,6 +5,7 @@ import re
 from collections import Counter
 from typing import Iterable
 
+from .assertions import assertion_value_issue, reviewed_assertion_conflicts
 from .evidence import DocumentRecord, EvidenceAssertion
 
 SOURCE_KINDS = ("unclassified", "customer_evidence", "external_reference")
@@ -52,6 +53,9 @@ def application_blockers(assertions: Iterable[EvidenceAssertion], documents: Ite
         if assertion.review_status not in REVIEWED:
             continue
         issues = source_issues(assertion, documents)
+        value_issue = assertion_value_issue(assertion)
+        if value_issue:
+            issues.append(value_issue)
         if not assertion.assertion_id or counts[assertion.assertion_id] != 1:
             issues.append("assertion_id_missing_or_ambiguous")
         if issues:
@@ -66,12 +70,11 @@ def evidence_gap_rows(assertions: Iterable[EvidenceAssertion], documents: Iterab
     for path in sorted(set(INTAKE_FIELDS) | {a.field_path for a in assertions}):
         candidates = [a for a in assertions if a.field_path == path and a.review_status != "거절"]
         reviewed = [a for a in candidates if a.review_status in REVIEWED]
-        values = {a.proposed_value.strip() for a in reviewed if a.value_type != "list"}
         if not candidates:
             state = "all_candidates_rejected" if any(a.field_path == path for a in assertions) else "not_extracted"
-        elif len(values) > 1:
+        elif path in reviewed_assertion_conflicts(reviewed):
             state = "conflicting_reviewed_values"
-        elif reviewed and any(source_issues(a, documents) for a in reviewed):
+        elif reviewed and any(source_issues(a, documents) or assertion_value_issue(a) for a in reviewed):
             state = "source_review_required"
         elif reviewed:
             state = "reviewed_source_linked"

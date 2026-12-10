@@ -5,14 +5,14 @@ import copy
 import json
 from datetime import datetime, timezone
 from hashlib import sha256
-from typing import Any
+from typing import Any, get_args, get_type_hints
 
 from . import __ontology_version__, __rule_set_version__
 from .assertions import _coerce, reviewed_assertion_conflicts
 from .engine import evaluate
 from .evidence_review import application_blockers
 from .models import AssessmentInput, AssessmentResult, DataGap, GateResult, input_type_issues
-from .role_policy import nam_run_is_valid, uses_assay_specific_exposure
+from .role_policy import ai_result_is_available, nam_run_is_valid, uses_assay_specific_exposure
 from .ntr_ontology import build_review_graph, validate_review_graph
 from .projects import ProjectBundle
 from .endpoint_profiles import profile_for_endpoint
@@ -21,9 +21,27 @@ from .compound_review import compound_identity_issue, normalize_compound_name
 REVIEW_FIELDS = ("expert_reviewer", "expert_reviewed_at", "expert_review_scope", "expert_review_snapshot")
 
 
+def _snapshot_input(inp: AssessmentInput) -> dict[str, Any]:
+    """Canonicalize typed floats so an unchanged form save retains its review."""
+    payload = inp.to_dict()
+    for section_name, values in payload.items():
+        section = getattr(inp, section_name)
+        for name, annotation in get_type_hints(type(section)).items():
+            value = values[name]
+            if (annotation is float or float in get_args(annotation)) and type(value) in {int, float}:
+                try:
+                    number = float(value)
+                except OverflowError as exc:
+                    raise ValueError(f"Unrepresentable numeric input: {section_name}.{name}") from exc
+                if type(value) is int and number != value:
+                    continue  # Preserve exact integers that a float would round.
+                values[name] = 0.0 if number == 0 else number
+    return payload
+
+
 def project_snapshot(project: ProjectBundle) -> str:
     """Content hash independent of row order, result timestamps and attestation."""
-    inp = project.assessment_input.to_dict()
+    inp = _snapshot_input(project.assessment_input)
     for field in REVIEW_FIELDS:
         inp["review_metadata"].pop(field, None)
     payload = {
@@ -146,7 +164,7 @@ def independent_group_count(project: ProjectBundle) -> int:
     """Merge explicitly shared original-data groups and duplicate document hashes."""
     inp = project.assessment_input
     scientific_fields = set()
-    if inp.ai_model.use_ai:
+    if ai_result_is_available(inp):
         scientific_fields.add("ai_model.result")
     if nam_run_is_valid(inp):
         scientific_fields.add("nam_assay.result")
