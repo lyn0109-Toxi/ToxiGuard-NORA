@@ -1,91 +1,132 @@
 from __future__ import annotations
 
 import html
+import importlib
 import json
 import os
+import sys
+import threading
 import uuid
 from dataclasses import fields, replace
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
 import streamlit as st
 
-from nora import __ontology_version__, __rule_set_version__, __version__
-from nora.branding import __app_full_name__, __app_name__
-from nora.brand_header import render_brand_header
-from nora.evidence_review import SOURCE_KINDS, application_blockers, evidence_gap_rows
-from nora.assertions import (
-    REVIEW_STATUS_OPTIONS,
-    apply_reviewed_assertions,
-    assertion_table_rows,
-    assertions_from_table_rows,
-    coerce_numeric_value,
-    extract_assertions_from_documents,
-    reviewed_assertion_conflicts,
-)
-from nora.cases import CASE_BUILDERS, load_case
-from nora.consulting_cases import CONSULTING_CASES, load_consulting_assessment
-from nora.assessment_service import assess_project, project_snapshot, record_expert_review
-from nora.assurance_demo import build_demo_project
-from nora.preclinical_visuals import render_current_domain, render_preclinical_explorer, render_visual_result
-from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
-from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
-from nora.compound_review import start_compound_review, compound_identity_issue, save_review_if_meaningful
-from nora.guideline_references import (
-    load_guideline_references,
-    references_for_context,
-    search_guideline_references,
-)
-from nora.i18n import (
-    ASSERTION_COLUMNS,
-    PAGE_IDS,
-    assertion_field_label,
-    audit_action_label,
-    audit_detail_label,
-    case_label,
-    category_label,
-    internalize_assertion_row,
-    localize_assertion_row,
-    localize_document_row,
-    localize_result,
-    page_label,
-    review_status_label,
-    role_definition,
-    text as i18n_text,
-    value_label,
-)
-from nora.evidence import (
-    DocumentRecord,
-    EvidenceAssertion,
-    document_inventory_row,
-    extract_document,
-)
-from nora.models import (
-    AIModelCard,
-    AssessmentInput,
-    ContextOfUse,
-    NAMAssayCard,
-    ProductContext,
-    SupportingEvidence,
-)
-from nora.ontology import build_jsonld, build_turtle
-from nora.projects import ProjectBundle, ProjectStore, load_project_json, project_json_bytes
-from nora.reports import build_gap_csv, build_markdown_report, build_pdf_report
-from nora.ui import (
-    inject_design_system,
-    render_advisory_card,
-    render_consulting_case_card,
-    render_footer_notice,
-    render_next_action,
-    render_page_header,
-    render_pipeline,
-    render_role_ladder,
-    render_section_band,
-    render_status_strip as render_kpi_strip,
-    role_tone,
-    safe as safe_html,
-)
+
+def _refresh_nora_runtime() -> str:
+    """Load one consistent source generation after a Streamlit hot reload.
+
+    Streamlit reruns this entry point while imported modules can remain cached.
+    A package version alone cannot identify edits to a same-version module.
+    """
+    root = Path(__file__).resolve().parent
+    digest = sha256()
+    for path in [root / "VERSION", *sorted((root / "nora").rglob("*.py"))]:
+        digest.update(str(path.relative_to(root)).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    fingerprint = digest.hexdigest()
+    loaded = sys.modules.get("nora")
+    previous = getattr(loaded, "__nora_source_fingerprint__", None)
+    cached = [name for name in tuple(sys.modules) if name == "nora" or name.startswith("nora.")]
+    if cached and previous != fingerprint:
+        clear_resources = getattr(st.cache_resource, "clear", None)
+        if callable(clear_resources):
+            clear_resources()
+        for name in cached:
+            sys.modules.pop(name, None)
+        importlib.invalidate_caches()
+    package = importlib.import_module("nora")
+    package.__nora_source_fingerprint__ = fingerprint
+    return fingerprint
+
+
+# Keep the lock outside nora so replacing stale modules cannot replace it.
+# Hold it through the imports below to prevent concurrent entry-point reruns
+# from observing a partially refreshed package.
+_nora_import_lock = vars(st).setdefault("_nora_runtime_import_lock", threading.RLock())
+
+with _nora_import_lock:
+    _NORA_SOURCE_GENERATION = _refresh_nora_runtime()
+    from nora import __ontology_version__, __rule_set_version__, __version__
+    from nora.branding import __app_full_name__, __app_name__
+    from nora.brand_header import render_brand_header
+    from nora.evidence_review import SOURCE_KINDS, application_blockers, evidence_gap_rows
+    from nora.assertions import (
+        REVIEW_STATUS_OPTIONS,
+        apply_reviewed_assertions,
+        assertion_table_rows,
+        assertions_from_table_rows,
+        coerce_numeric_value,
+        extract_assertions_from_documents,
+        reviewed_assertion_conflicts,
+    )
+    from nora.cases import CASE_BUILDERS, load_case
+    from nora.consulting_cases import CONSULTING_CASES, load_consulting_assessment
+    from nora.assessment_service import assess_project, project_snapshot, record_expert_review
+    from nora.assurance_demo import build_demo_project
+    from nora.preclinical_visuals import render_current_domain, render_preclinical_explorer, render_visual_result
+    from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
+    from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
+    from nora.compound_review import start_compound_review, compound_identity_issue, save_review_if_meaningful
+    from nora.guideline_references import (
+        load_guideline_references,
+        references_for_context,
+        search_guideline_references,
+    )
+    from nora.i18n import (
+        ASSERTION_COLUMNS,
+        PAGE_IDS,
+        assertion_field_label,
+        audit_action_label,
+        audit_detail_label,
+        case_label,
+        category_label,
+        internalize_assertion_row,
+        localize_assertion_row,
+        localize_document_row,
+        localize_result,
+        page_label,
+        review_status_label,
+        role_definition,
+        text as i18n_text,
+        value_label,
+    )
+    from nora.evidence import (
+        DocumentRecord,
+        EvidenceAssertion,
+        document_inventory_row,
+        extract_document,
+    )
+    from nora.models import (
+        AIModelCard,
+        AssessmentInput,
+        ContextOfUse,
+        NAMAssayCard,
+        ProductContext,
+        SupportingEvidence,
+    )
+    from nora.ontology import build_jsonld, build_turtle
+    from nora.projects import ProjectBundle, ProjectStore, load_project_json, project_json_bytes
+    from nora.reports import build_gap_csv, build_markdown_report, build_pdf_report
+    from nora.ui import (
+        inject_design_system,
+        render_advisory_card,
+        render_consulting_case_card,
+        render_footer_notice,
+        render_next_action,
+        render_page_header,
+        render_pipeline,
+        render_role_ladder,
+        render_section_band,
+        render_status_strip as render_kpi_strip,
+        role_tone,
+        safe as safe_html,
+    )
 
 
 APP_ROOT = Path(__file__).resolve().parent
@@ -241,10 +282,20 @@ def render_guideline_library() -> None:
 
 
 @st.cache_resource
-def get_store(store_schema: str = "compound-reviews-v2-portable-json") -> ProjectStore:
-    """The schema token also refreshes cached store instances after upgrade."""
+def _get_store_for_generation(source_generation: str, store_schema: str) -> ProjectStore:
+    """Keep old in-flight factories out of the current source generation."""
     data_dir = Path(os.environ.get("NORA_DATA_DIR", APP_ROOT / ".nora_data"))
     return ProjectStore(data_dir / "projects.db")
+
+
+def get_store(
+    store_schema: str = "compound-reviews-v2-portable-json", *,
+    _source_generation: str = _NORA_SOURCE_GENERATION,
+    _factory: Any = _get_store_for_generation,
+) -> ProjectStore:
+    # Bind both at function creation. An old caller must never read the new
+    # package marker and cache an old class under the new generation's key.
+    return _factory(_source_generation, store_schema)
 
 
 def project() -> ProjectBundle:

@@ -2,6 +2,13 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.13.1] - 2026-12-10
+
+- Refreshed the complete NORA module generation when source fingerprints change during Streamlit hot reload, preventing an old cached module from hiding newly added APIs.
+- Serialized refresh/import operations and kept unchanged reruns on the same module generation.
+- Partitioned cached stores by captured source generation so in-flight old callers cannot repopulate a newer generation with an old class.
+- Added cold-start, same-version stale-cache and changed-implementation regression checks. Internal policy 2.0.1 and scientific thresholds are unchanged.
+
 ## [0.13.0] - 2026-12-10
 
 - Validated twelve domains with reproducible, explicitly synthetic case studies and documented before/after defects.

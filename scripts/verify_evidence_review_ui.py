@@ -13,8 +13,17 @@ from nora.projects import ProjectBundle
 
 
 def run():
+    global extract_assertions, extract_document, ProjectBundle
     with tempfile.TemporaryDirectory(prefix='ntr-review-ui-') as tmp:
         os.environ['NORA_DATA_DIR'] = tmp
+        # Refresh pre-update modules before creating pointer-sensitive fixtures.
+        # The cold start gets the same allowance as the other UI verifiers.
+        probe = AppTest.from_file(str(ROOT / 'streamlit_app.py'), default_timeout=60).run()
+        assert not probe.exception, probe.exception
+        from nora.assertions import extract_assertions
+        from nora.evidence import extract_document
+        from nora.projects import ProjectBundle
+
         for language, lang in [('한국어', 'ko'), ('English', 'en')]:
             p = ProjectBundle.new('Synthetic UI verification')
             first = extract_document(b'Model Name: First Model', 'same.txt', 'text/plain')
