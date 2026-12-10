@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import sys
 import re
+from copy import deepcopy
 from html import escape
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -16,6 +18,7 @@ from nora.assurance_demo import build_demo_project
 from nora.i18n import localize_result
 from nora.endpoint_profiles import PROFILE_BY_KEY
 from nora.endpoint_workspace import endpoint_result_states
+from nora.projects import ProjectBundle
 
 
 def verify_navigation(language: str) -> None:
@@ -122,10 +125,44 @@ def verify_domain_demo(language: str = "English") -> None:
     print(f"PASS: {language}: the sidebar's kidney example produces source-linked kidney R4 with SHACL conformance")
 
 
+def verify_legacy_session() -> None:
+    legacy = build_demo_project().to_dict()
+    legacy.pop("endpoint_workspaces")
+    legacy["assessment_input"]["nam_assay"].pop("assessed_endpoint")
+    legacy["assessment_input"]["review_metadata"].pop("endpoint_criteria")
+    legacy["last_result"] = {"evidence_role": 4, "audit": {"snapshot_hash": "legacy-v010-snapshot"}}
+    legacy["assessment_history"] = [{"evidence_role": 3, "audit": {"snapshot_hash": "older-snapshot"}}]
+    old_instance = SimpleNamespace(to_dict=lambda: deepcopy(legacy))
+    app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
+    app.session_state["nora_project"] = old_instance
+    app.session_state["assessment_result"] = SimpleNamespace(audit={"snapshot_hash": "legacy-v010-snapshot"})
+    app.session_state["endpoint_navigation_revision"] = 5
+    app.session_state["nav_page"] = "results"
+    app.run()
+    assert not app.exception, [item.message for item in app.exception]
+    project = app.session_state["nora_project"]
+    assert isinstance(project, ProjectBundle)
+    assert project.project_id == legacy["project_id"]
+    assert [item.to_dict() for item in project.documents] == legacy["documents"]
+    assert [item.to_dict() for item in project.assertions] == legacy["assertions"]
+    assert project.assessment_input.product.product_name == legacy["assessment_input"]["product"]["product_name"]
+    assert project.assessment_input.nam_assay.assessed_endpoint == "초기 간독성"
+    assert project.assessment_input.review_metadata.endpoint_criteria == []
+    assert project.endpoint_workspaces == {}
+    assert project.last_result == legacy["last_result"]
+    assert project.assessment_history == legacy["assessment_history"]
+    assert app.session_state["assessment_result"] is None
+    assert app.session_state["endpoint_navigation_revision"] == 6
+    assert app.session_state["nav_page"] == "results"
+    assert endpoint_result_states(project)["liver"]["stale"]
+    print("PASS: legacy live session migrates without losing evidence or result history; the old role requires recalculation")
+
+
 def main() -> int:
     for language in ("한국어", "English"):
         verify_navigation(language)
     verify_domain_demo()
+    verify_legacy_session()
     return 0
 
 

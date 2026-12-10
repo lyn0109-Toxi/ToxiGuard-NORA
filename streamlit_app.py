@@ -247,7 +247,20 @@ def get_store() -> ProjectStore:
 def project() -> ProjectBundle:
     if "nora_project" not in st.session_state:
         st.session_state.nora_project = ProjectBundle.new(name=L("새 NTR 프로젝트", "New NTR Project"))
-    return st.session_state.nora_project
+    current = st.session_state.nora_project
+    assay = getattr(getattr(current, "assessment_input", None), "nam_assay", None)
+    metadata = getattr(getattr(current, "assessment_input", None), "review_metadata", None)
+    if (not isinstance(current, ProjectBundle) or not hasattr(current, "endpoint_workspaces")
+            or not hasattr(assay, "assessed_endpoint") or not hasattr(metadata, "endpoint_criteria")):
+        # Streamlit preserves live session objects when modules are reloaded.
+        # Rehydrate through the project serializer to add new defaults while
+        # retaining the original evidence, results and assessment history.
+        current = ProjectBundle.from_dict(current.to_dict())
+        st.session_state.nora_project = current
+        st.session_state.assessment_result = None
+        _clear_assessment_widgets(current.project_id)
+        st.session_state.endpoint_navigation_revision = st.session_state.get("endpoint_navigation_revision", 0) + 1
+    return current
 
 
 def set_project(value: ProjectBundle, page: str = "overview") -> None:
