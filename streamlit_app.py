@@ -56,6 +56,7 @@ with _nora_import_lock:
     from nora import __ontology_version__, __rule_set_version__, __version__
     from nora.branding import __app_full_name__, __app_name__
     from nora.brand_header import render_brand_header
+    from nora.sidebar_icons import sidebar_navigation_css
     from nora.evidence_review import SOURCE_KINDS, application_blockers, evidence_gap_rows
     from nora.assertions import (
         REVIEW_STATUS_OPTIONS,
@@ -781,13 +782,15 @@ def sidebar() -> str:
         )
 
         apply_pending_navigation()
-        page = st.radio(
-            T("workspace"),
-            NAV_PAGES,
-            format_func=lambda page_id, lang=language(): page_label(page_id, lang),
-            key=NAV_PAGE_KEY,
-            label_visibility="collapsed",
-        )
+        st.markdown(sidebar_navigation_css(NAV_PAGES), unsafe_allow_html=True)
+        with st.container(key="nora_workspace_navigation"):
+            page = st.radio(
+                T("workspace"),
+                NAV_PAGES,
+                format_func=lambda page_id, lang=language(): page_label(page_id, lang),
+                key=NAV_PAGE_KEY,
+                label_visibility="collapsed",
+            )
 
         st.markdown(f'<div class="nora-side-section">{safe_html(T("project_management"))}</div>', unsafe_allow_html=True)
         with st.expander(T("project_management"), expanded=False):

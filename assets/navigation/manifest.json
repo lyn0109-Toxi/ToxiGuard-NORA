@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "size": [
+    128,
+    128
+  ],
+  "mode": "RGBA",
+  "source": "Original geometric artwork in scripts/build_navigation_icons.py",
+  "icons": {
+    "overview": {
+      "file": "overview.png",
+      "sha256": "a718a1d8b90e4cefb789b792d18a88a2fd069b55093223cd3f55cbbe5639abc5",
+      "bytes": 8592
+    },
+    "consulting": {
+      "file": "consulting.png",
+      "sha256": "820f822763149eb3cd354325e82d36ba5f006afb3726e6b408e8c932e1e04e82",
+      "bytes": 13214
+    },
+    "documents": {
+      "file": "documents.png",
+      "sha256": "1cb1d8a67bbdb23c8a3aef2b1f0086bbe8d7e8696decb5d7d0fa7f8efc1ec6dd",
+      "bytes": 8641
+    },
+    "assertions": {
+      "file": "assertions.png",
+      "sha256": "6027d4f06ed7630bbc5c126c2bea6800835d2f137bd62cb6d46d5f22a5bb6706",
+      "bytes": 11953
+    },
+    "assessment": {
+      "file": "assessment.png",
+      "sha256": "4f03fc6475e1b59a93b390e12ffc796f2eb236ff2cdf24ec821c127c172f0521",
+      "bytes": 10271
+    },
+    "results": {
+      "file": "results.png",
+      "sha256": "d9968481d25c123e2eca87507ede2aba09aba524295cd9182915b445c4703216",
+      "bytes": 9506
+    },
+    "rules": {
+      "file": "rules.png",
+      "sha256": "926fc43b009041daf10d0afade1ab2166f6162b7da0ab60b26f967c9e65e78d3",
+      "bytes": 12001
+    }
+  }
+}
