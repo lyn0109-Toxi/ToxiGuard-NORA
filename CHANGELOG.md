@@ -2,6 +2,13 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.14.1] - 2026-12-10
+
+- Added seven original transparent PNG sidebar icons to the existing native, keyboard-accessible workspace navigation.
+- Refined sidebar selection, contrast, spacing, main surfaces, forms, tabs and button hierarchy without changing review inputs or assessment policy.
+- Added brief entry, hover and score transitions with a full reduced-motion fallback; retained visible keyboard focus and responsive sidebar sizing.
+- Added a bilingual navigation verification that preserves compound inputs, saved notes and evidence snapshots across all seven destinations.
+
 ## [0.14.0] - 2026-12-10
 
 - Changed compound intake to search public PubChem toxicity annotations by name, synonym or CAS number, with explicit selection when several CIDs match.

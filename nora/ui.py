@@ -36,7 +36,7 @@ def role_tone(role: int | str | None) -> dict[str, str]:
 GLOBAL_CSS = r"""
 <style>
 :root {
-  --nora-bg:#f6f8fb;
+  --nora-bg:#f4f7fa;
   --nora-surface:#ffffff;
   --nora-surface-soft:#f1f5f8;
   --nora-navy:#0c2238;
@@ -46,7 +46,7 @@ GLOBAL_CSS = r"""
   --nora-teal:#0f7f78;
   --nora-teal-soft:#e7f5f2;
   --nora-cyan:#2586a5;
-  --nora-line:#dce5eb;
+  --nora-line:#dce6ec;
   --nora-line-strong:#c9d6df;
   --nora-red:#b14450;
   --nora-red-soft:#fff1f2;
@@ -54,8 +54,11 @@ GLOBAL_CSS = r"""
   --nora-amber-soft:#fff6e6;
   --nora-green:#17734e;
   --nora-green-soft:#edf8f2;
-  --nora-shadow:0 12px 36px rgba(20,45,70,.075);
-  --nora-shadow-soft:0 6px 20px rgba(20,45,70,.055);
+  --nora-shadow:0 10px 32px rgba(14,43,64,.065),0 1px 3px rgba(14,43,64,.025);
+  --nora-shadow-soft:0 4px 18px rgba(14,43,64,.045);
+  --nora-ease:cubic-bezier(.2,.7,.2,1);
+  --nora-motion-fast:170ms;
+  --nora-motion-enter:260ms;
   --nora-radius-lg:20px;
   --nora-radius-md:14px;
   --nora-radius-sm:10px;
@@ -78,15 +81,17 @@ html, body, [class*="css"] {
   padding-bottom:5rem;
 }
 
-#MainMenu, footer, [data-testid="stToolbar"] { visibility:hidden; }
+#MainMenu, footer, [data-testid="stToolbarActions"], [data-testid="stAppDeployButton"] { visibility:hidden; }
+/* Keep Streamlit's native expand/collapse control available on small screens. */
+[data-testid="stToolbar"] { visibility:visible; }
 [data-testid="stHeader"] { background:transparent; }
 
 /* Sidebar */
 [data-testid="stSidebar"] {
   background:
-    radial-gradient(circle at 20% 0%, rgba(42,161,158,.16), transparent 28%),
-    linear-gradient(180deg,#0b2136 0%,#0d3047 60%,#0b263b 100%);
-  border-right:1px solid rgba(255,255,255,.07);
+    radial-gradient(ellipse at 0% 0%,rgba(52,174,166,.16),transparent 42%),
+    linear-gradient(165deg,#0a1e2e 0%,#102d40 64%,#123947 100%);
+  border-right:1px solid rgba(134,195,207,.16);
 }
 [data-testid="stSidebar"] > div:first-child { padding-top:.65rem; }
 [data-testid="stSidebar"] * { color:#edf7fb; }
@@ -141,7 +146,35 @@ html, body, [class*="css"] {
   box-shadow:inset 3px 0 #67d6c8;
 }
 
-.nora-side-brand { margin:.1rem 0 1rem; }
+/* Streamlit versions can insert a wrapper between a radiogroup and its labels. */
+[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] label {
+  position:relative; width:100%; box-sizing:border-box; margin:0;
+  min-height:3.1rem; padding:.68rem .78rem; gap:.7rem;
+  border:1px solid transparent; border-radius:13px;
+  color:#bfd3df; background:transparent;
+  transition:background-color var(--nora-motion-fast) var(--nora-ease),
+    border-color var(--nora-motion-fast) var(--nora-ease),
+    box-shadow var(--nora-motion-fast) var(--nora-ease),
+    transform var(--nora-motion-fast) var(--nora-ease);
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] label p {
+  color:#c3d5df!important; font-size:.86rem!important; font-weight:600;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] label:hover {
+  color:#f3fbff; background:rgba(149,202,213,.075); border-color:rgba(149,202,213,.13);
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] label:has(input:checked) {
+  color:#f6fffe; background:linear-gradient(100deg,rgba(48,156,148,.26),rgba(63,135,159,.12));
+  border-color:rgba(119,217,202,.36); box-shadow:inset 3px 0 #77dbc9,0 4px 14px rgba(0,10,22,.1);
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] label:has(input:checked) p {
+  color:#f6fffe!important; font-weight:750;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] label:has(input:focus-visible) {
+  outline:2px solid #99e9dc; outline-offset:3px;
+}
+
+.nora-side-brand { margin:.3rem 0 1.25rem; }
 .nora-side-brand-top { display:flex; align-items:center; gap:.72rem; }
 .nora-side-mark {
   width:42px; height:42px; flex:0 0 42px; border-radius:13px;
@@ -157,8 +190,8 @@ html, body, [class*="css"] {
 .nora-side-brand strong { display:block; color:#fff; font-size:1.02rem; line-height:1.15; }
 .nora-side-brand span { display:block; color:#a9c7d4; font-size:.72rem; margin-top:.15rem; }
 .nora-side-project {
-  margin-top:.85rem; padding:.8rem .85rem; border:1px solid rgba(255,255,255,.10);
-  border-radius:12px; background:rgba(255,255,255,.045);
+  margin-top:1.1rem; padding:.9rem .95rem; border:1px solid rgba(153,203,215,.15);
+  border-radius:14px; background:linear-gradient(135deg,rgba(147,201,212,.075),rgba(147,201,212,.025));
 }
 .nora-side-project span { color:#9fc0ce; font-size:.69rem; font-weight:750; text-transform:uppercase; letter-spacing:.06em; }
 .nora-side-project strong { margin-top:.18rem; color:#fff; font-size:.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -171,7 +204,7 @@ html, body, [class*="css"] {
   position:relative; overflow:hidden;
   min-height:112px; padding:1.2rem 1.35rem;
   border:1px solid var(--nora-line); border-radius:var(--nora-radius-lg);
-  background:rgba(255,255,255,.94); box-shadow:var(--nora-shadow);
+  background:linear-gradient(115deg,#fff 35%,#f1faf9 100%); box-shadow:var(--nora-shadow);
 }
 .nora-shell-header:after {
   content:""; position:absolute; width:230px; height:230px; right:-95px; top:-120px;
@@ -395,7 +428,7 @@ html { font-size:16px; }
 body, .stApp { line-height:1.58; }
 .block-container { max-width:1320px; padding-top:1.15rem; padding-left:1.25rem; padding-right:1.25rem; }
 p, li, [data-testid="stMarkdownContainer"] { line-height:1.58; }
-[data-testid="stSidebar"] { min-width:292px; max-width:292px; }
+[data-testid="stSidebar"] { min-width:304px; max-width:304px; }
 [data-testid="stSidebar"] > div:first-child { padding-left:1rem; padding-right:1rem; }
 [data-testid="stSidebar"] div[role="radiogroup"] > label { min-height:2.8rem; font-size:.82rem; }
 .nora-side-brand span { font-size:.76rem; }
@@ -499,7 +532,7 @@ div[data-testid="stColumn"]:has(.nora-language-anchor) { min-height:104px; }
 .nora-compact-note { margin:.65rem 0; padding:.75rem .85rem; border:1px solid var(--nora-line); border-radius:11px; background:#f9fbfc; color:var(--nora-muted); font-size:.78rem; line-height:1.5; }
 
 @media(max-width:1100px){
-  [data-testid="stSidebar"]{min-width:270px;max-width:270px}
+  [data-testid="stSidebar"]{min-width:284px;max-width:284px}
   .nora-status-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .nora-advisory-grid,.nora-advisory-grid-three{grid-template-columns:1fr}
 }
@@ -511,6 +544,124 @@ div[data-testid="stColumn"]:has(.nora-language-anchor) { min-height:104px; }
   .nora-workflow{grid-template-columns:1fr 1fr}
   .nora-case-hero-top{display:block}
   .nora-case-scope{display:inline-block;margin-top:.5rem}
+}
+
+/* Shared surface, focus and motion treatment. Colors that encode evidence
+   roles, warning severity or toxicity direction remain defined above. */
+[data-testid="stSidebar"] .nora-side-brand-top { gap:.8rem; }
+[data-testid="stSidebar"] .nora-side-brand-top strong { letter-spacing:-.025em; }
+[data-testid="stSidebar"] .nora-side-section { color:#a8c7d4; margin-top:1.2rem; }
+[data-testid="stSidebar"] .nora-compact-note {
+  border-color:rgba(153,203,215,.15); border-radius:14px;
+  background:rgba(153,203,215,.055); color:#bed5df; padding:.9rem 1rem;
+}
+[data-testid="stSidebar"] .nora-compact-note * { color:#bed5df; }
+[data-testid="stSidebar"] .nora-compact-note strong { color:#f1f9fc; }
+[data-testid="stSidebar"] .nora-side-note { border:1px solid rgba(153,203,215,.09); background:rgba(2,16,27,.16); color:#b1cbd6; }
+[data-testid="stSidebar"] [data-baseweb="select"] * { color:#183244!important; }
+[data-testid="stSidebar"] [data-testid="stFileUploader"] { background:rgba(153,203,215,.045); border-color:rgba(153,203,215,.3); }
+[data-testid="stSidebar"] [data-testid="stFileUploader"] p { color:#d1e1e8; }
+
+.nora-page-header h2 { line-height:1.24; }
+.nora-trust-line { border-color:#cfe5df; box-shadow:0 2px 6px rgba(14,71,66,.025); }
+.nora-task-card,.nora-advisory-card,.nora-context-card,.nora-status-card,
+.nora-score-card,.nora-case-hero,.nora-recommendation-card {
+  transition:box-shadow 220ms var(--nora-ease),border-color 220ms var(--nora-ease);
+}
+[data-testid="stMain"] [data-testid="stForm"] {
+  border-radius:18px; background:#fff; box-shadow:0 3px 16px rgba(14,43,64,.035);
+}
+[data-testid="stMain"] [data-testid="stExpander"] {
+  border-color:var(--nora-line); border-radius:14px; background:rgba(255,255,255,.9);
+  overflow:hidden;
+}
+[data-testid="stMain"] [data-testid="stExpander"] summary {
+  transition:background-color var(--nora-motion-fast) var(--nora-ease);
+}
+[data-testid="stMain"] [data-testid="stExpander"] summary:hover { background:#f1f7f8; }
+[data-testid="stMain"] [data-baseweb="input"],
+[data-testid="stMain"] [data-baseweb="textarea"],
+[data-testid="stMain"] [data-baseweb="select"] > div {
+  border-radius:11px; transition:border-color var(--nora-motion-fast) var(--nora-ease),box-shadow var(--nora-motion-fast) var(--nora-ease);
+}
+[data-testid="stMain"] [data-baseweb="input"]:focus-within,
+[data-testid="stMain"] [data-baseweb="textarea"]:focus-within,
+[data-testid="stMain"] [data-baseweb="select"]:focus-within > div {
+  border-color:#258b84!important; box-shadow:0 0 0 3px rgba(15,127,120,.1);
+}
+.stButton > button,.stDownloadButton > button,.stFormSubmitButton > button {
+  transition:background-color var(--nora-motion-fast) var(--nora-ease),
+    border-color var(--nora-motion-fast) var(--nora-ease),
+    box-shadow var(--nora-motion-fast) var(--nora-ease),
+    transform var(--nora-motion-fast) var(--nora-ease)!important;
+}
+[data-testid="stMain"] .stFormSubmitButton > button {
+  color:#fff!important; background:linear-gradient(120deg,#0e6963,#117f78)!important;
+  border-color:#116f68!important; box-shadow:0 4px 12px rgba(15,111,103,.12)!important;
+}
+[data-testid="stMain"] .stFormSubmitButton > button:disabled { opacity:.5; }
+button:focus-visible,[role="tab"]:focus-visible,summary:focus-visible,a:focus-visible {
+  outline:2px solid #238e86!important; outline-offset:3px;
+}
+[data-testid="stSidebar"] button:focus-visible,[data-testid="stSidebar"] summary:focus-visible,[data-testid="stSidebar"] a:focus-visible {
+  outline-color:#99e9dc!important;
+}
+[data-testid="stTabs"] [role="tablist"] {
+  gap:.3rem; padding:.28rem; border:1px solid #dee8ed; border-radius:13px;
+  background:#edf3f6; margin-bottom:.75rem;
+}
+[data-testid="stTabs"] button[role="tab"] {
+  padding:.56rem .85rem; border-radius:9px; color:#526c7c;
+  transition:background-color var(--nora-motion-fast) var(--nora-ease),color var(--nora-motion-fast) var(--nora-ease),box-shadow var(--nora-motion-fast) var(--nora-ease);
+}
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
+  color:#0c7169; background:#fff; box-shadow:0 2px 7px rgba(20,55,75,.08);
+}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] { border-radius:999px; height:2px; background:#298f86; }
+[data-testid="stTabs"] [data-baseweb="tab-border"] { background:transparent; }
+
+@keyframes nora-surface-enter {
+  from { opacity:0; transform:translateY(7px); }
+  to { opacity:1; transform:none; }
+}
+@keyframes nora-track-enter {
+  from { transform:scaleX(0); }
+  to { transform:scaleX(1); }
+}
+.nora-shell-header,.nora-page-header,.nora-trust-line,.pc-intro,
+.nora-decision-card,.nora-result-card,.nora-case-hero,.nora-next-action,
+.nora-status-card,.nora-advisory-card {
+  animation:nora-surface-enter var(--nora-motion-enter) var(--nora-ease) both;
+}
+.nora-status-card:nth-child(2) { animation-delay:30ms; }
+.nora-status-card:nth-child(3) { animation-delay:60ms; }
+.nora-status-card:nth-child(4) { animation-delay:90ms; }
+.nora-score-track i { transform-origin:left center; animation:nora-track-enter 320ms var(--nora-ease) both; }
+
+@media(hover:hover) and (pointer:fine) {
+  [data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] label:hover { transform:translateX(2px); }
+  .nora-task-card:hover,.nora-advisory-card:hover { border-color:#bfd8d8; box-shadow:0 7px 24px rgba(14,43,64,.065); }
+}
+@media(hover:none) {
+  .stButton > button:hover,.stDownloadButton > button:hover,.stFormSubmitButton > button:hover { transform:none!important; }
+}
+@media(max-width:760px) {
+  .nora-shell-header { border-radius:16px; }
+  [data-testid="stMain"] [data-testid="stForm"] { padding:.9rem; border-radius:14px; }
+  [data-testid="stTabs"] [role="tablist"] { padding:.22rem; gap:.15rem; }
+  [data-testid="stTabs"] button[role="tab"] { padding:.52rem .65rem; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    animation:none!important; transition:none!important; scroll-behavior:auto!important;
+  }
+  .nora-shell-header,.nora-page-header,.nora-trust-line,.pc-intro,
+  .nora-decision-card,.nora-result-card,.nora-case-hero,.nora-next-action,
+  .nora-status-card,.nora-advisory-card,.nora-score-track i,
+  [data-testid="stSidebar"] [data-testid="stRadio"] [role="radiogroup"] label,
+  .stButton > button,.stDownloadButton > button,.stFormSubmitButton > button {
+    opacity:1; transform:none!important;
+  }
 }
 
 </style>
