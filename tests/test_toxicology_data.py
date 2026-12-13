@@ -59,6 +59,14 @@ class ToxicologyDataTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(parse(text), [])
 
+    def test_post_value_unestablished_language_cannot_become_reported_noael(self):
+        for text in ("A NOAEL of 100 mg/kg/day could not be established in rats after 28 days of oral exposure.",
+                     "NOAEL 100 mg/kg/day was not established in rats orally for 28 days.",
+                     "NOAEL 100 mg/kg/day was undetermined.",
+                     "LD50 500 mg/kg and NOAEL 10 mg/kg/day could not be established."):
+            with self.subTest(text=text):
+                self.assertEqual(parse(text), [])
+
     def test_explicit_metric_and_unit_are_both_required(self):
         self.assertEqual(parse("Rat oral 90 days, 100 mg/kg/day."), [])
         self.assertEqual(parse("Rat oral NOAEL = 100."), [])
@@ -218,6 +226,10 @@ class ToxicologyDataTests(unittest.TestCase):
                 values = parse(text + "predicted (QSAR) NOAEL 10 mg/kg/day")
                 self.assertEqual([value.evidence_kind for value in values], ["predicted", "predicted"])
 
+    def test_exact_predicted_ld50_then_measured_noael_regression(self):
+        values = parse("LD50 450 mg/kg (predicted), measured NOAEL 10 mg/kg/day")
+        self.assertEqual([value.evidence_kind for value in values], ["predicted", "reported"])
+
     def test_ambiguous_multi_metric_parenthetical_values_are_not_attributed(self):
         for text in ("LD50 500 mg/kg (rat, oral, QSAR prediction and NOAEL 10 mg/kg/day)",
                      "LD50 500 mg/kg (QSAR prediction, NOAEL 10 mg/kg/day)",
@@ -310,6 +322,10 @@ class ToxicologyDataTests(unittest.TestCase):
     def test_illustrative_examples_are_not_attributed_as_study_values(self):
         self.assertEqual(parse("For example, NOAEL 100 mg/kg/day could be used."), [])
         self.assertEqual(parse("Hypothetical LD50 300 mg/kg."), [])
+        for prefix in ("e.g., ", "E.G., ", "e.g. ", "e.g.: "):
+            with self.subTest(prefix=prefix):
+                self.assertEqual(parse(prefix + "NOAEL 100 mg/kg/day"), [])
+                self.assertEqual(parse(prefix + "100 mg/kg/day", value_name="NOAEL"), [])
 
 
 if __name__ == "__main__":

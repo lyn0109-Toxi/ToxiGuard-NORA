@@ -30,7 +30,7 @@ _PERIOD = r"(?:day|days|d|h|hr|hours?)"
 _UNIT = rf"(?:{_MASS}\s*/\s*{_WEIGHT}(?:\s*(?:/|per\s+)\s*{_PERIOD})?|{_MASS}\s+kg\s*(?:\(?[−-]1\)?)(?:\s+(?:day|d)\s*\(?[−-]1\)?)?|{_MASS}\s*/\s*(?:m[Ll]|[Ll]|m[³3]|cm[³3])|[µμu]M|nM|mM|mol\s*/\s*[Ll]|mmol\s*/\s*[Ll]|[µμu]mol\s*/\s*[Ll]|ppm|ppb|%)"
 _VALUE_UNIT = re.compile(rf"(?<![\w.,−-])(?P<comparator>{_COMPARATOR})\s*(?P<number>{_RANGE})(?![\d.,])\s*(?P<unit>{_UNIT})(?![A-Za-z0-9])", re.I)
 _NEGATED = re.compile(r"\b(?:not|cannot|no\s+(?:NOAEL|LOAEL|LD\s?50|LC\s?50)|unknown|undetermined|unavailable)\b", re.I)
-_EXAMPLE = re.compile(r"\b(?:hypothetical|illustrative|for\s+example|e\.g\.|synthetic\s+(?:study|data|example))\b", re.I)
+_EXAMPLE = re.compile(r"\b(?:hypothetical|illustrative|for\s+example|synthetic\s+(?:study|data|example))\b|(?<!\w)e\.\s*g\.(?!\w)", re.I)
 _PREDICTED = re.compile(r"\b(?:predict(?:ed|ion)?|estimated?|QSAR|in[ -]silico|modelled|modeled|model[ -]based|calculated)\b", re.I)
 _UNPARSED_QUALIFIER = re.compile(r"[<>≤≥≈~]|\b(?:no|more|below|above|under|over|ca\.?|circa|about|approx(?:imately)?\.?|greater|less|higher|lower|least|most|between|up\s+to|exceeds?|exceeded|maximum|minimum|max|min)\b", re.I)
 _UNIT_CONTINUATION = re.compile(r"^\s*(?:/\s*[A-Za-zµμ]|per\b|[·*]|[-−]\s*(?:day|week|month|year|hour)|(?:days?|d|weeks?|wks?|months?|mos?|years?|yrs?|hours?|hrs?|h)\s*(?:\(?[−-]\s*1|\^\s*[−-]\s*1))", re.I)
@@ -306,6 +306,10 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
         if finding is None or not isinstance(finding.get("text"), str):
             continue
         text = finding["text"]
+        # Illustrative numbers are never study measurements. Checking the
+        # original passage also catches 'e.g. NOAEL' across a sentence split.
+        if _EXAMPLE.search(text):
+            continue
         heading = finding.get("heading", "") if isinstance(finding.get("heading", ""), str) else ""
         source_context = finding.get("study_context", "") if isinstance(finding.get("study_context", ""), str) else ""
         # Sibling passages can describe a different metric/study. Preserve all
@@ -329,7 +333,9 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             if not match or match.start() > 120:
                 continue
             gap = tail[:match.start()]
-            if _NEGATED.search(text[max(left, marker.start()-8):marker.end()] + gap) or _EXAMPLE.search(clause):
+            # 'A NOAEL of 100 ... could not be established' qualifies the
+            # candidate after its value. Fail closed on the whole clause.
+            if _NEGATED.search(clause):
                 continue
             if re.search(r"[−-]\s*$", gap):
                 continue
