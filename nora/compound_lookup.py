@@ -61,8 +61,8 @@ class ToxicityFinding:
     source_url: str
     pubchem_url: str
     reference_number: int | None = None
-    # Exact labels and context from this Information object only. They never
-    # borrow a species, route or duration from a neighboring study annotation.
+    # Exact value labels, Information.Description and numeric provenance only.
+    # Sibling strings may describe independent studies and stay separate.
     value_name: str = ""
     study_context: str = ""
 
@@ -279,9 +279,8 @@ def _findings(record: dict[str, Any], cid: int) -> tuple[list[ToxicityFinding], 
                         warnings.append("Some PubChem numeric annotations were invalid and were not retrieved as measurements.")
                 description = item.get("Description", "")
                 description = description if isinstance(description, str) else ""
-                for index, original in enumerate(passages):
+                for original in passages:
                     context_parts = ([description] if description.strip() else [])
-                    context_parts.extend(passage for other, passage in enumerate(passages) if other != index)
                     if numeric_context:
                         context_parts.append(numeric_context)
                     study_context = bounded_context(context_parts)

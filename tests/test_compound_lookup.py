@@ -200,7 +200,8 @@ class CompoundLookupTests(unittest.TestCase):
         self.assertEqual(numeric.value_name, "NOAEL")
         self.assertEqual(numeric.endpoint_keys, ("general_toxicity",))
         self.assertIn("Rat; oral; 28 days.", numeric.study_context)
-        self.assertIn("Synthetic study identifier A-100.", numeric.study_context)
+        self.assertNotIn("Synthetic study identifier A-100.", numeric.study_context)
+        self.assertTrue(any(f.text == "Synthetic study identifier A-100." for f in result.findings))
         self.assertIn('"Number": [100]', numeric.study_context)
         self.assertNotIn("Mouse", numeric.study_context)
         self.assertNotIn("90 days", numeric.study_context)
@@ -212,6 +213,31 @@ class CompoundLookupTests(unittest.TestCase):
         restored = LookupResult.from_dict(json.loads(json.dumps(result.to_dict(), allow_nan=False)))
         self.assertEqual(restored.to_dict(), result.to_dict())
         self.assertEqual(len(fetch.urls), 3)
+
+    def test_sibling_passages_do_not_share_prediction_or_study_conditions(self):
+        from nora.toxicology_data import extract_toxicity_measurements
+
+        payload = record()
+        reported = "LD50 500 mg/kg in rat, oral, single dose."
+        predicted = "QSAR-predicted LD50 100 mg/kg in mouse, dermal, 28 days."
+        payload["Record"]["Section"][0]["Section"].append({
+            "TOCHeading": "Non-Human Toxicity Values", "Information": [{
+                "ReferenceNumber": 1, "Value": {"StringWithMarkup": [
+                    {"String": reported}, {"String": predicted},
+                ]},
+            }],
+        })
+        result = lookup_compound("synthetic compound", fetch_json=FixtureFetch(toxicity=payload))
+        siblings = [f for f in result.findings if f.text in {reported, predicted}]
+        self.assertEqual(len(siblings), 2)
+        self.assertTrue(all(f.study_context == "" for f in siblings))
+        measurements = extract_toxicity_measurements(siblings)
+        self.assertEqual(len(measurements), 2)
+        by_value = {m.value: m for m in measurements}
+        self.assertEqual((by_value[500].evidence_kind, by_value[500].species, by_value[500].route, by_value[500].duration),
+                         ("reported", "rat", "oral", "single dose"))
+        self.assertEqual((by_value[100].evidence_kind, by_value[100].species, by_value[100].route, by_value[100].duration),
+                         ("predicted", "mouse", "dermal", "28 days"))
 
     def test_invalid_numeric_values_and_external_tables_are_never_measurements(self):
         payload = record()
