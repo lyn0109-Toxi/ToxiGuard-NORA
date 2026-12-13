@@ -209,6 +209,22 @@ class ToxicologyDataTests(unittest.TestCase):
                 values = parse("LD50 500 mg/kg" + separator + "NOAEL 10 mg/kg/day")
                 self.assertEqual([value.evidence_kind for value in values], ["reported", "predicted"])
 
+    def test_prediction_suffix_does_not_leak_into_next_metric_prefix(self):
+        for separator in (" and ", ", "):
+            with self.subTest(separator=separator):
+                text = "LD50 500 mg/kg (rat, oral, QSAR prediction)" + separator
+                values = parse(text + "NOAEL 10 mg/kg/day")
+                self.assertEqual([value.evidence_kind for value in values], ["predicted", "reported"])
+                values = parse(text + "predicted (QSAR) NOAEL 10 mg/kg/day")
+                self.assertEqual([value.evidence_kind for value in values], ["predicted", "predicted"])
+
+    def test_ambiguous_multi_metric_parenthetical_values_are_not_attributed(self):
+        for text in ("LD50 500 mg/kg (rat, oral, QSAR prediction and NOAEL 10 mg/kg/day)",
+                     "LD50 500 mg/kg (QSAR prediction, NOAEL 10 mg/kg/day)",
+                     "(LD50 500 mg/kg and NOAEL 10 mg/kg/day)"):
+            with self.subTest(text=text):
+                self.assertEqual(parse(text), [])
+
     def test_scientific_notation_and_parenthesized_metric(self):
         value, = parse("Rat oral LD(50) = 1.2e3 mg/kg.")
         self.assertEqual((value.metric, value.value, value.value_text), ("LD50", 1200, "1.2e3"))

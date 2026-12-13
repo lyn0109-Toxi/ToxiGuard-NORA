@@ -260,6 +260,39 @@ def _current_value_suffix(suffix: str, *, has_next_metric: bool) -> str:
     return local
 
 
+def _following_metric_prefix(fragment: str) -> str:
+    """Exclude the preceding value's metadata at a top-level separator."""
+    separators = {match.start(): match.end() for match in re.finditer(r",|\b(?:and|but|while|whereas)\b", fragment, re.I)}
+    depth, start = 0, 0
+    for index, character in enumerate(fragment):
+        if character in "([":
+            depth += 1
+        elif character in ")]":
+            depth = max(0, depth - 1)
+        elif not depth and index in separators:
+            start = separators[index]
+    return fragment[start:]
+
+
+def _ambiguous_parenthetical_metrics(text: str, markers: list[re.Match[str]]) -> set[int]:
+    """Do not assign values across a parenthesis containing another metric."""
+    blocked = set()
+    for parenthesis in re.finditer(r"[\[(][^\])]*(?:[\])]|$)", text):
+        inside = [index for index, marker in enumerate(markers)
+                  if parenthesis.start() < marker.start() < parenthesis.end()]
+        if len(inside) > 1:
+            blocked.update(inside)
+        if inside and inside[0] > 0:
+            previous = inside[0] - 1
+            marker = markers[previous]
+            if marker.end() <= parenthesis.start():
+                _, _, right = _clause(text, marker.start())
+                between = text[marker.end():parenthesis.start()]
+                if markers[inside[0]].start() < right and _VALUE_UNIT.search(between):
+                    blocked.update((previous, *inside))
+    return blocked
+
+
 def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasurement]:
     """Extract only explicit metric/value/unit bindings, preserving each study.
 
@@ -283,10 +316,11 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
         value_name = finding.get("value_name", "") if isinstance(finding.get("value_name", ""), str) else ""
         label_context = " ".join(part for part in (value_name, heading.rsplit(">", 1)[-1]) if _METRIC.search(part))
         markers = list(_METRIC.finditer(text))
+        ambiguous_parentheticals = _ambiguous_parenthetical_metrics(text, markers)
         joint_spans = [m.span() for m in _JOINT_LABELS.finditer(text)]
         candidates: list[tuple[str, str, re.Match[str], str, str]] = []
         for index, marker in enumerate(markers):
-            if any(a <= marker.start() < b for a, b in joint_spans):
+            if index in ambiguous_parentheticals or any(a <= marker.start() < b for a, b in joint_spans):
                 continue
             clause, left, right = _clause(text, marker.start())
             end = min(right, markers[index+1].start() if index+1 < len(markers) else len(text))
@@ -308,7 +342,10 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
                 continue
             metric, metric_label = _normal_metric(marker.group())
             previous_end = markers[index-1].end() if index else left
-            prefix = text[max(left, previous_end, marker.start()-45):marker.end()]
+            prefix_text = text[max(left, previous_end):marker.start()]
+            if index:
+                prefix_text = _following_metric_prefix(prefix_text)
+            prefix = prefix_text[-45:] + marker.group()
             suffix = tail[match.end():]
             # A prediction adjective attached to the next metric must not
             # reclassify a preceding source-reported value in the same clause.
