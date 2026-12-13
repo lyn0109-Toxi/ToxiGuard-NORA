@@ -226,6 +226,14 @@ class ToxicologyDataTests(unittest.TestCase):
                 independent, = parse(text, value_name="NOAEL", study_context="Predicted LOAEL from QSAR.")
                 self.assertEqual(independent.evidence_kind, "reported")
 
+    def test_metadata_bounds_cannot_be_dropped_from_bare_value_binding(self):
+        self.assertEqual(parse("100 mg/kg/day", value_name="NOAEL >"), [])
+        self.assertEqual(parse("100 mg/kg/day", value_name="NOAEL", study_context="NOAEL below 100 mg/kg/day"), [])
+        definition, = parse("100 mg/kg/day", value_name="NOAEL", study_context="No observed adverse effect level")
+        self.assertEqual((definition.value, definition.comparator), (100, "="))
+        independent, = parse("100 mg/kg/day", value_name="NOAEL", study_context="LOAEL below 100 mg/kg/day")
+        self.assertEqual((independent.value, independent.comparator), (100, "="))
+
     def test_prediction_flags_are_retained(self):
         value, = parse("Predicted LD50 = 450 mg/kg (QSAR).")
         self.assertEqual((value.evidence_kind, value.study_type), ("predicted", "in_silico"))

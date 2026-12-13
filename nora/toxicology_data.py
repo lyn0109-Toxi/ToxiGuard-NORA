@@ -32,6 +32,7 @@ _VALUE_UNIT = re.compile(rf"(?<![\w.,−-])(?P<comparator>{_COMPARATOR})\s*(?P<n
 _NEGATED = re.compile(r"\b(?:not|cannot|no\s+(?:NOAEL|LOAEL|LD\s?50|LC\s?50)|unknown|undetermined|unavailable)\b", re.I)
 _EXAMPLE = re.compile(r"\b(?:hypothetical|illustrative|examples?|synthetic\s+(?:study|data|example))\b|(?<!\w)e\.\s*g\.(?!\w)", re.I)
 _PREDICTED = re.compile(r"\b(?:predict(?:ed|ion)?|estimated?|QSAR|in[ -]silico|modelled|modeled|model[ -]based|calculated)\b", re.I)
+_METADATA_BOUND = re.compile(r"[<>≤≥≈~]|\b(?:below|above|(?:less|more|greater|higher|lower)\s+than|at\s+(?:least|most)|up\s+to|between|ca\.?|circa|about|approximately)\b", re.I)
 _UNPARSED_QUALIFIER = re.compile(r"[<>≤≥≈~]|\b(?:no|more|below|above|under|over|ca\.?|circa|about|approx(?:imately)?\.?|greater|less|higher|lower|least|most|between|up\s+to|exceeds?|exceeded|maximum|minimum|max|min)\b", re.I)
 _UNIT_CONTINUATION = re.compile(r"^\s*(?:/\s*[A-Za-zµμ]|per\b|[·*]|[-−]\s*(?:day|week|month|year|hour)|(?:days?|d|weeks?|wks?|months?|mos?|years?|yrs?|hours?|hrs?|h)\s*(?:\(?[−-]\s*1|\^\s*[−-]\s*1))", re.I)
 _JOINT_LABELS = re.compile(rf"{_METRIC.pattern}(?:\s*(?:and|/|,)\s*{_METRIC.pattern})+", re.I)
@@ -391,7 +392,9 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
         for metric, metric_label, match, clause, local_evidence in candidates:
             applicable_metadata = _applicable_metric_metadata(
                 metric, metric_label, (value_name, *heading.split(">"), *source_context.splitlines()))
-            if _NEGATED.search(applicable_metadata):
+            # Metadata bounds cannot be silently discarded while the value
+            # string is displayed as an exact scalar. Retain only the source.
+            if _NEGATED.search(applicable_metadata) or _METADATA_BOUND.search(applicable_metadata):
                 continue
             parsed = _parse_value(match)
             if parsed is None:

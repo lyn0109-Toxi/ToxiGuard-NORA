@@ -63,7 +63,7 @@ def _csv_bytes(rows: list[dict]) -> bytes:
     writer.writeheader()
     for row in rows:
         # Spreadsheet exports must not execute source text as formulae.
-        writer.writerow({key: ("'" + str(row.get(key, "")) if str(row.get(key, "")).startswith(("=", "+", "-", "@"))
+        writer.writerow({key: ("'" + str(row.get(key, "")) if str(row.get(key, "")).lstrip(" \t\r\n\ufeff").startswith(("=", "+", "-", "@"))
                                else row.get(key, "")) for key in fields})
     return output.getvalue().encode("utf-8-sig")
 
