@@ -18,3 +18,4 @@ jobs:
       - run: python scripts/verify_evidence_review_ui.py
       - run: python scripts/verify_sidebar_design_ui.py
       - run: python scripts/run_case_studies.py
+      - run: python scripts/run_toxicology_visual_cases.py

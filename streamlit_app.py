@@ -72,6 +72,8 @@ with _nora_import_lock:
     from nora.assessment_service import assess_project, project_snapshot, record_expert_review
     from nora.assurance_demo import build_demo_project
     from nora.preclinical_visuals import render_current_domain, render_preclinical_explorer, render_visual_result
+    from nora.toxicology_review import build_toxicology_review
+    from nora.toxicology_dashboard import render_review_summary, render_endpoint_data
     from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
     from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
     from nora.compound_review import create_compound_project, start_compound_review, compound_identity_issue, save_review_if_meaningful
@@ -1140,16 +1142,24 @@ def page_project_overview() -> None:
     if st.session_state.get("compound_name_error") or (st.session_state.get("compound_name_required") and not compound_ready):
         return
 
-    if compound_ready:
-        _render_compound_lookup()
-
     cou = p.assessment_input.context_of_use
     product = p.assessment_input.product
     current = result()
+    review = build_toxicology_review(p) if compound_ready else None
+    if review is not None:
+        if review["status"] in {"ambiguous", "unavailable", "not_found", "partial"}:
+            st.warning(L("검색 범위가 제한되었거나 물질 확인이 필요합니다. 아래 ‘검색 원문·수정’에서 확인하세요.",
+                         "Search coverage is limited or the identity needs confirmation. Open Search sources and edits below."))
+        render_review_summary(review, language())
+        if st.button(L("시험 계획 조건 입력", "Enter study planning context"), key=f"tox_context_{p.project_id}"):
+            queue_navigation("assessment")
+            st.rerun()
     render_preclinical_explorer(p.assessment_input, current, language(), states=endpoint_result_states(p),
-                               on_assess=_open_endpoint_assessment)
+                               on_assess=_open_endpoint_assessment, review=review)
     if not compound_ready:
         return
+    with st.expander(L("검색 원문·수정", "Search sources and edits"), expanded=review["status"] in {"ambiguous", "unavailable", "not_found"}):
+        _render_compound_lookup()
     render_guideline_library()
     next_title, next_description, next_page = _next_action_state()
     render_next_action(next_title, next_description, T("next_best_action"))
@@ -2104,6 +2114,8 @@ def page_assessment_input() -> None:
         _open_endpoint_assessment(selected_key)
         st.rerun()
     render_current_domain(project().assessment_input, language())
+    if project().compound_name:
+        render_endpoint_data(build_toxicology_review(project()), active_key, language(), "assessment")
     render_context_references()
     if project().compound_name or lookup_state(project()):
         if st.checkbox(L("이 영역의 검색 자료·검토 수정 보기", "Show public references and review edits for this domain"), key=f"{project().project_id}_{active_key}_show_lookup"):

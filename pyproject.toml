@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toxiguard-nora"
-version = "0.14.1"
+version = "0.15.0"
 description = "Ontology-driven evidence assurance for AI/NAM early-toxicity decisions"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
@@ -21,6 +21,7 @@ keywords = [
 ]
 dependencies = [
   "streamlit>=1.39,<2",
+  "Pillow>=10,<13",
   "pandas>=2.2,<3",
   "pypdf>=5,<7",
   "python-docx>=1.1,<2",

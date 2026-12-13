@@ -181,6 +181,83 @@ class CompoundLookupTests(unittest.TestCase):
         self.assertEqual(len(endpoint_tags("Toxicity", text)), 12)
         self.assertEqual(endpoint_tags("Notes", "Unclassified observation."), ())
 
+    def test_numeric_source_value_label_and_same_annotation_context_survive(self):
+        payload = record()
+        payload["Record"]["Section"][0]["Section"].append({
+            "TOCHeading": "Effect Level", "Information": [
+                {"ReferenceNumber": 1, "Name": "Synthetic study A", "Description": "Rat; oral; 28 days.",
+                 "Value": {"Name": "NOAEL", "Number": [100], "Unit": "mg/kg/day",
+                           "StringWithMarkup": [{"String": "Synthetic study identifier A-100."}]}},
+                {"ReferenceNumber": 1, "Name": "Synthetic unrelated study B",
+                 "Value": {"StringWithMarkup": [{"String": "Mouse; dermal; 90 days."}]}},
+                {"ReferenceNumber": 1, "Name": "Synthetic range",
+                 "Value": {"Name": "LOAEL", "Number": [200, 400], "Unit": "mg/kg/day"}},
+            ],
+        })
+        fetch = FixtureFetch(toxicity=payload)
+        result = lookup_compound("synthetic compound", fetch_json=fetch)
+        numeric = next(f for f in result.findings if f.text == "100 mg/kg/day")
+        self.assertEqual(numeric.value_name, "NOAEL")
+        self.assertEqual(numeric.endpoint_keys, ("general_toxicity",))
+        self.assertIn("Rat; oral; 28 days.", numeric.study_context)
+        self.assertIn("Synthetic study identifier A-100.", numeric.study_context)
+        self.assertIn('"Number": [100]', numeric.study_context)
+        self.assertNotIn("Mouse", numeric.study_context)
+        self.assertNotIn("90 days", numeric.study_context)
+        self.assertEqual(numeric.source_name, "LiverTox")
+        self.assertEqual(numeric.reference_number, 1)
+        self.assertIn("Effect%20Level", numeric.pubchem_url)
+        array = next(f for f in result.findings if f.value_name == "LOAEL")
+        self.assertEqual(array.text, "[200, 400] mg/kg/day")
+        restored = LookupResult.from_dict(json.loads(json.dumps(result.to_dict(), allow_nan=False)))
+        self.assertEqual(restored.to_dict(), result.to_dict())
+        self.assertEqual(len(fetch.urls), 3)
+
+    def test_invalid_numeric_values_and_external_tables_are_never_measurements(self):
+        payload = record()
+        payload["Record"]["Section"][0]["Section"].extend([
+            {"TOCHeading": "Effect Level", "Information": [
+                {"ReferenceNumber": 1, "Value": {"Name": "NOAEL", "Number": [True], "Unit": "mg/kg/day"}},
+                {"ReferenceNumber": 1, "Value": {"Name": "NOAEL", "Number": [float("nan")], "Unit": "mg/kg/day"}},
+                {"ReferenceNumber": 1, "Value": {"Name": "NOAEL", "Number": [float("inf")], "Unit": "mg/kg/day"}},
+                {"ReferenceNumber": 1, "Value": {"ExternalTableName": "collection=toxvaldb&kind=^EL$"}},
+            ]},
+            {"TOCHeading": "DILI Score", "Information": [
+                {"ReferenceNumber": 1, "Value": {"Name": "DILI rank", "Number": [2]}}
+            ]},
+        ])
+        result = lookup_compound("synthetic compound", fetch_json=FixtureFetch(toxicity=payload))
+        self.assertEqual(result.status, "partial")
+        self.assertEqual(len(result.findings), 4)
+        score = next(f for f in result.findings if f.value_name == "DILI rank")
+        self.assertEqual(score.text, "2")
+        self.assertNotIn("NOAEL", score.text)
+        self.assertNotIn("general_toxicity", score.endpoint_keys)
+        self.assertTrue(any("numeric annotations were invalid" in warning for warning in result.warnings))
+        table_warning = next(w for w in result.warnings if "NOAEL/LOAEL may be" in w)
+        self.assertIn("were not retrieved", table_warning)
+        self.assertIn("/compound/1983#section=Effect%20Level", table_warning)
+        json.dumps(result.to_dict(), allow_nan=False)
+
+    def test_labeled_metrics_are_prioritized_without_losing_nonquantitative_sections(self):
+        payload = record()
+        payload["Record"]["Section"][0]["Section"].insert(0, {
+            "TOCHeading": "Effect Level", "Information": [
+                {"ReferenceNumber": 1, "Value": {"StringWithMarkup": [
+                    {"String": f"Synthetic study {index}: NOAEL {index + 1} mg/kg/day."}
+                    for index in range(120)
+                ]}}
+            ],
+        })
+        result = lookup_compound("synthetic compound", fetch_json=FixtureFetch(toxicity=payload))
+        self.assertEqual(len(result.findings), 80)
+        self.assertGreater(sum("NOAEL" in f.text for f in result.findings), 60)
+        self.assertTrue(any("Hepatotoxicity" in f.heading for f in result.findings))
+        self.assertTrue(any("Genotoxicity" in f.heading for f in result.findings))
+        self.assertTrue(any(f.text == "Study ABC-123" for f in result.findings))
+        for metric in ("NOAEL", "LOAEL", "NOEL", "LOEL", "BMD", "BMDL"):
+            self.assertEqual(endpoint_tags("Effect Level", f"{metric} 10 mg/kg/day"), ("general_toxicity",))
+
     def test_transport_is_bounded_and_classifies_http_and_json_errors(self):
         class Response(io.BytesIO):
             def geturl(self):

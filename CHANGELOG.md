@@ -2,6 +2,14 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.15.0] - 2026-12-12
+
+- Added a compound-specific, source-linked twelve-domain toxicology data map, individual data PNGs, a PNG/source ZIP and an opt-in four-frame APNG explanation with reduced-motion static fallback.
+- Extracted explicitly labelled NOAEL, LOAEL, LD50, LC50, IC50, EC50 and BMDL values from retained public passages and classified uploaded originals. Preserved comparisons, ranges, units, species, route, duration, predicted/source-reported distinction and provenance without pooling studies or deriving human doses.
+- Preserved PubChem numeric Number/Unit values and same-Information context, prioritized explicit metric passages within the bounded retrieval cap and disclosed uncollected external ToxValDB tables.
+- Added conditional study-design proposals for all twelve domains. Missing product/route/stage/duration stays visible; proposals do not establish regulatory requirements or NAM acceptance.
+- Kept manual notes separate from numeric source data and left evidence approvals, R0–R5 policy, snapshots and scientific assay inputs unchanged by search.
+
 ## [0.14.1] - 2026-12-10
 
 - Added seven original transparent PNG sidebar icons to the existing native, keyboard-accessible workspace navigation.

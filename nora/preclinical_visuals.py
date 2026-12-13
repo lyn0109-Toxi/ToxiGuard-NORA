@@ -163,8 +163,11 @@ def png_archive() -> bytes:
 
 
 def _render_domain_detail(selected: PreclinicalDomain, language: str, key: str,
-                          on_assess: Callable[[str], None] | None = None) -> None:
+                          on_assess: Callable[[str], None] | None = None, review: dict | None = None) -> None:
     with st.expander(_label("선택한 영역 · ", "Selected domain · ", language) + (selected.en if language == "en" else selected.ko), expanded=True):
+        if review is not None:
+            from .toxicology_dashboard import render_endpoint_data
+            render_endpoint_data(review, selected.key, language, key)
         left, right = st.columns([1, 2])
         with left:
             _picture(selected, language, 250)
@@ -190,7 +193,7 @@ def _render_domain_detail(selected: PreclinicalDomain, language: str, key: str,
 
 def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult | None, language: str = "ko", *,
                                key: str = "overview", states: dict[str, dict] | None = None,
-                               on_assess: Callable[[str], None] | None = None) -> None:
+                               on_assess: Callable[[str], None] | None = None, review: dict | None = None) -> None:
     _inject_css()
     st.markdown(f"""<div class="pc-intro"><div><div class="pc-eyebrow">Preclinical evidence atlas</div>
       <h2>{_label('그림으로 보는 전임상 검토', 'Explore nonclinical evidence visually', language)}</h2>
@@ -204,7 +207,7 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
         selected_key = domains[0].key
         st.session_state["preclinical_focus"] = selected_key
     if on_assess is None:
-        _render_domain_detail(DOMAIN_BY_KEY[selected_key], language, key)
+        _render_domain_detail(DOMAIN_BY_KEY[selected_key], language, key, review=review)
     for start in range(0, len(domains), 3):
         columns = st.columns(3)
         for column, domain in zip(columns, domains[start:start + 3]):
@@ -215,6 +218,10 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
                 words = domain.focus_en if language == "en" else domain.focus_ko
                 st.markdown(f'<div class="pc-card-heading"><strong>{escape(name)}</strong><span class="pc-pill {state["tone"]}">{escape(state[language])}</span></div>'
                             f'<div class="pc-keywords">{escape(" · ".join(words))}</div>', unsafe_allow_html=True)
+                if review is not None:
+                    sources = [f for f in review["findings"] if domain.key in f.get("endpoint_keys", [])]
+                    values = [m for m in review["measurements"] if domain.key in m.get("endpoint_keys", [])]
+                    st.caption(_label(f"원문 {len(sources)}건 · 시험별 수치 {len(values)}건", f"{len(sources)} sources · {len(values)} study values", language))
                 if st.button(_label("영역 보기", "Explore domain", language),
                              key=f"pc_domain_{key}_{domain.key}", use_container_width=True):
                     st.session_state["preclinical_focus"] = domain.key
@@ -222,7 +229,7 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
                         on_assess(domain.key)
                     st.rerun()
     if on_assess is not None:
-        _render_domain_detail(DOMAIN_BY_KEY.get(st.session_state.get("preclinical_focus", "liver"), DOMAINS[0]), language, key, on_assess)
+        _render_domain_detail(DOMAIN_BY_KEY.get(st.session_state.get("preclinical_focus", "liver"), DOMAINS[0]), language, key, on_assess, review)
     st.download_button(_label("12개 항목 PNG 세트 받기", "Download all 12 PNGs", language), png_archive(),
                        file_name="ToxiGuard_preclinical_PNGs.zip", mime="application/zip", key=f"pc_all_{key}")
     st.caption(_label("그림은 검토 항목을 설명하는 개념도입니다. 색이나 장기 모양은 독성 결과·위험도·시험 대체 가능성을 뜻하지 않습니다.",

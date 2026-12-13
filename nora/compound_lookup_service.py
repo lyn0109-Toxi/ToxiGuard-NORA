@@ -71,7 +71,7 @@ def _validate_result(result: dict[str, Any], compound_name: str = "") -> None:
         for key in ("source_url", "pubchem_url"):
             if item.get(key) and not _url(item[key]):
                 raise ValueError("독성 자료의 출처 URL이 올바르지 않습니다.")
-        for key in ("finding_id", "heading", "source_name"):
+        for key in ("finding_id", "heading", "source_name", "study_context", "value_name"):
             if not isinstance(item.get(key, ""), str):
                 raise ValueError("독성 자료의 출처 형식이 올바르지 않습니다.")
     if result.get("query_url") and not _url(result["query_url"]):
@@ -161,6 +161,8 @@ def _reference_document(result: dict[str, Any]) -> DocumentRecord | None:
     for index, finding in enumerate(findings, 1):
         text = "\n".join([
             finding.get("heading", ""), finding["text"],
+            *([f"Value label: {finding['value_name']}"] if finding.get("value_name") else []),
+            *([f"Same-information context: {finding['study_context']}"] if finding.get("study_context") else []),
             f"Original source: {finding.get('source_name', '')}",
             f"Source URL: {finding.get('source_url', '')}",
             f"PubChem URL: {finding.get('pubchem_url', '')}",

@@ -1,0 +1,261 @@
+from __future__ import annotations
+
+import json
+import math
+import unittest
+
+from nora.toxicology_data import (
+    ToxicityMeasurement, UNKNOWN, extract_toxicity_measurements,
+    measurement_display_value, measurement_groups, metric_summary,
+)
+
+
+def finding(text, **overrides):
+    """Deterministic parser fixture; these are not clinical/toxicology evidence."""
+    row = {
+        "finding_id": "fixture-1", "text": text,
+        "heading": "Toxicity > Reported study values",
+        "endpoint_keys": ["general_toxicity"],
+        "source_name": "Parser fixture", "source_url": "https://example.org/study/1",
+        "pubchem_url": "https://pubchem.ncbi.nlm.nih.gov/compound/1#section=Toxicity",
+    }
+    row.update(overrides)
+    return row
+
+
+def parse(text, **overrides):
+    return extract_toxicity_measurements([finding(text, **overrides)])
+
+
+class ToxicologyDataTests(unittest.TestCase):
+    def test_explicit_noael_preserves_numeric_and_full_source_context(self):
+        text = "Rat oral gavage, 90 days: NOAEL = 100 mg/kg bw/day."
+        value, = parse(text, study_context="Study A: repeat-dose assessment.")
+        self.assertEqual((value.metric, value.value, value.unit), ("NOAEL", 100, "mg/kg/day"))
+        self.assertEqual((value.species, value.route, value.duration), ("rat", "oral (gavage)", "90 days"))
+        self.assertTrue(value.context_complete)
+        self.assertEqual(value.source_excerpt, text)
+        self.assertEqual(value.source_context, "Study A: repeat-dose assessment.")
+        self.assertEqual(value.source_url, "https://example.org/study/1")
+        self.assertEqual(value.value_text, "100")
+
+    def test_ld50_does_not_create_noael(self):
+        values = parse("Rat oral single-dose LD50 = 2 g/kg.")
+        self.assertEqual([x.metric for x in values], ["LD50"])
+        self.assertEqual(metric_summary(values, "NOAEL")["status"], "no_data")
+
+    def test_noel_absent_effects_and_poisoning_are_not_noael(self):
+        for text in ("Rat oral NOEL = 100 mg/kg/day.", "No adverse effects at 100 mg/kg/day.",
+                     "Poisoning was reported following ingestion of 5 g/kg.",
+                     "TDLo oral 200 mg/kg.", "DILI severity class 5."):
+            with self.subTest(text=text):
+                self.assertEqual(parse(text), [])
+
+    def test_not_established_noael_does_not_bind_tested_dose(self):
+        for text in ("NOAEL was not determined at 100 mg/kg/day.",
+                     "NOAEL could not be established; rats received 100 mg/kg/day.",
+                     "No NOAEL was established at 100 mg/kg/day.",
+                     "NOAEL was not 100 mg/kg/day.", "NOAEL was not less than 100 mg/kg/day."):
+            with self.subTest(text=text):
+                self.assertEqual(parse(text), [])
+
+    def test_explicit_metric_and_unit_are_both_required(self):
+        self.assertEqual(parse("Rat oral 90 days, 100 mg/kg/day."), [])
+        self.assertEqual(parse("Rat oral NOAEL = 100."), [])
+        self.assertEqual(parse("LD50 = 5", heading="DILI severity class 5"), [])
+
+    def test_inequalities_preserve_bound_and_display(self):
+        for sign, expected in ((">", ">"), ("≥", ">="), ("<=", "<="),
+                               ("greater than", ">"), ("at least", ">="),
+                               ("less than or equal to", "<="), ("up to", "<=")):
+            with self.subTest(sign=sign):
+                value, = parse(f"Rat oral LD50 {sign} 2,000 mg/kg.")
+                self.assertEqual(value.comparator, expected)
+                self.assertEqual(value.value, 2000)
+                self.assertEqual(value.value_text, "2,000")
+                self.assertEqual(measurement_display_value(value), f"{expected}2,000 mg/kg")
+
+    def test_reported_range_has_no_invented_midpoint(self):
+        value, = parse("Rat oral NOAEL = 50–100 mg/kg/day.")
+        self.assertEqual((value.value, value.value_low, value.value_high), (None, 50, 100))
+        self.assertEqual(value.comparator, "range")
+        self.assertEqual(measurement_display_value(value), "50–100 mg/kg/day")
+
+    def test_between_range_and_unassigned_list_are_distinct(self):
+        value, = parse("NOAEL between 50 and 100 mg/kg/day.")
+        self.assertEqual((value.value_low, value.value_high), (50, 100))
+        self.assertEqual(parse("NOAEL 50 and 100 mg/kg/day."), [])
+        self.assertEqual(parse("NOAEL values 50, 100, 200 mg/kg/day."), [])
+        self.assertEqual(parse("NOAEL 100–50 mg/kg/day."), [])
+
+    def test_each_metric_has_own_explicit_value(self):
+        values = parse("Rat oral NOAEL 10 mg/kg/day and LOAEL 30 mg/kg/day.")
+        self.assertEqual([(v.metric, v.value) for v in values], [("NOAEL", 10), ("LOAEL", 30)])
+
+    def test_joint_metric_labels_with_respectively_are_not_guessed(self):
+        self.assertEqual(parse("NOAEL and LOAEL were 10 and 30 mg/kg/day, respectively."), [])
+
+    def test_separate_studies_keep_separate_contexts(self):
+        values = parse("Rat oral, 90 days: NOAEL 100 mg/kg/day; dog oral, 28 days: NOAEL 50 mg/kg/day.")
+        self.assertEqual([(v.species, v.duration, v.value) for v in values],
+                         [("rat", "90 days", 100), ("dog", "28 days", 50)])
+        self.assertEqual(len(measurement_groups(values)), 2)
+        self.assertEqual(metric_summary(values, "NOAEL")["display_value"], "")
+
+    def test_ambiguous_same_record_context_is_explicitly_unknown(self):
+        value, = parse("NOAEL 100 mg/kg/day.", study_context="Rat and dog; oral and intravenous; 28 days and 90 days.")
+        self.assertEqual((value.species, value.route, value.duration), (UNKNOWN, UNKNOWN, UNKNOWN))
+        self.assertIn("multiple_species_in_context", value.warnings)
+        self.assertIn("multiple_routes_in_context", value.warnings)
+        self.assertIn("multiple_durations_in_context", value.warnings)
+        self.assertFalse(value.context_complete)
+
+    def test_adjacent_study_context_is_not_borrowed(self):
+        value, = parse("Rat oral, 90 days: study completed; NOAEL 100 mg/kg/day.")
+        self.assertEqual((value.species, value.route, value.duration), (UNKNOWN, UNKNOWN, UNKNOWN))
+        self.assertIn("species_not_stated", value.warnings)
+
+    def test_sibling_metric_cannot_supply_another_studys_conditions(self):
+        context = "NOAEL 10 mg/kg/day, rat, oral, 28 days."
+        value, = parse("LOAEL 20 mg/kg/day.", study_context=context)
+        self.assertEqual(value.source_context, context)
+        self.assertEqual((value.species, value.route, value.duration), (UNKNOWN, UNKNOWN, UNKNOWN))
+        self.assertIn("sibling_metric_context_not_attributed", value.warnings)
+
+    def test_single_heading_label_can_bind_pubchem_numeric_value(self):
+        value, = parse("350 mg/kg", heading="Toxicity > LD50 (rat, oral)",
+                       study_context='PubChem numeric source (JSON): {"Number": [350], "Unit": "mg/kg"}')
+        self.assertEqual((value.metric, value.value, value.species, value.route), ("LD50", 350, "rat", "oral"))
+        self.assertIn('"Number": [350]', value.source_context)
+
+    def test_value_name_preserves_metric_binding(self):
+        value, = parse("20 mg/kg/day", value_name="NOAEL", study_context="Rat oral 28 days.")
+        self.assertEqual((value.metric, value.duration), ("NOAEL", "28 days"))
+
+    def test_multiple_heading_labels_and_severity_class_do_not_bind(self):
+        self.assertEqual(parse("100 mg/kg", heading="Toxicity > LD50 / NOAEL"), [])
+        self.assertEqual(parse("5", heading="Toxicity > DILI Severity Class"), [])
+        self.assertEqual(parse("100 mg/kg", heading="Toxicity > LD50 > Unlabelled result"), [])
+
+    def test_multinumber_structured_array_does_not_become_one_level(self):
+        for text in ("[200, 400] mg/kg/day", "[200,400] mg/kg/day"):
+            with self.subTest(text=text):
+                self.assertEqual(parse(text, value_name="NOAEL"), [])
+
+    def test_prediction_flags_are_retained(self):
+        value, = parse("Predicted LD50 = 450 mg/kg (QSAR).")
+        self.assertEqual((value.evidence_kind, value.study_type), ("predicted", "in_silico"))
+        self.assertIn("predicted_value_not_measured", value.warnings)
+        value, = parse("LD50 450 mg/kg (predicted).")
+        self.assertEqual(value.evidence_kind, "predicted")
+        value, = parse("450 mg/kg", value_name="Predicted LD50")
+        self.assertEqual(value.evidence_kind, "predicted")
+
+    def test_rat_model_is_not_automatically_a_computational_prediction(self):
+        value, = parse("Rat model, oral, single-dose LD50 = 450 mg/kg.")
+        self.assertEqual(value.evidence_kind, "reported")
+        self.assertEqual(value.study_type, "in_vivo")
+
+    def test_predictions_do_not_leak_from_previous_metric(self):
+        values = parse("Predicted LD50 450 mg/kg, measured NOAEL 10 mg/kg/day.")
+        self.assertEqual([x.evidence_kind for x in values], ["predicted", "reported"])
+
+    def test_units_normalize_without_converting_dose_scale(self):
+        for original, normalized in (("µg/kg bw/day", "µg/kg/day"), ("ug/kg/day", "µg/kg/day"),
+                                     ("mg kg−1 day−1", "mg/kg/day"), ("uM", "µM"),
+                                     ("μM", "µM"), ("mM", "mM"), ("mg/L", "mg/L")):
+            with self.subTest(unit=original):
+                value, = parse(f"IC50 = 4 {original}.")
+                self.assertEqual(value.unit, normalized)
+                self.assertEqual(value.unit_text, original)
+                self.assertEqual(value.value, 4)
+
+    def test_scientific_notation_and_parenthesized_metric(self):
+        value, = parse("Rat oral LD(50) = 1.2e3 mg/kg.")
+        self.assertEqual((value.metric, value.value, value.value_text), ("LD50", 1200, "1.2e3"))
+        value, = parse("LD₅₀ = 500 mg/kg.")
+        self.assertEqual(value.metric, "LD50")
+
+    def test_invalid_numbers_never_become_positive_finite_doses(self):
+        for number in ("-100", "−100", "NaN", "Infinity", "1e999", "1,5"):
+            with self.subTest(number=number):
+                self.assertEqual(parse(f"NOAEL {number} mg/kg/day."), [])
+        for number in ("- 100", "− 100", "-\t100", "−\n100"):
+            with self.subTest(bare_number=number):
+                self.assertEqual(parse(f"{number} mg/kg/day", value_name="NOAEL"), [])
+
+    def test_bmdl_response_levels_remain_separate(self):
+        values = parse("BMDL5 10 mg/kg/day; BMDL10 20 mg/kg/day.")
+        self.assertEqual([v.metric for v in values], ["BMDL", "BMDL"])
+        self.assertEqual([v.metric_label for v in values], ["BMDL5", "BMDL10"])
+        self.assertEqual(len(measurement_groups(values)), 2)
+
+    def test_age_is_not_an_exposure_duration(self):
+        value, = parse("Rats aged 8 weeks, oral LD50 500 mg/kg.")
+        self.assertEqual(value.duration, UNKNOWN)
+
+    def test_special_species_and_lc50_exposure_duration(self):
+        value, = parse("Guinea pig oral single-dose LD50 500 mg/kg.")
+        self.assertEqual(value.species, "guinea pig")
+        value, = parse("Non-human primate oral NOAEL 10 mg/kg/day.")
+        self.assertEqual(value.species, "monkey")
+        value, = parse("Fish 96 hours LC50 1 mg/L.")
+        self.assertEqual(value.duration, "96 hours")
+        self.assertIn("non_mammalian_study_context", value.warnings)
+
+    def test_identical_rows_deduplicate_but_retain_source_ids(self):
+        first = finding("Rat oral NOAEL 100 mg/kg/day.")
+        second = dict(first, finding_id="fixture-2")
+        values = extract_toxicity_measurements([first, second])
+        self.assertEqual(len(values), 1)
+        self.assertEqual(values[0].source_finding_ids, ("fixture-1", "fixture-2"))
+        self.assertEqual(values[0].measurement_id, extract_toxicity_measurements([first])[0].measurement_id)
+
+    def test_different_sources_or_conflicting_results_are_not_deduplicated(self):
+        values = extract_toxicity_measurements([
+            finding("Rat oral NOAEL 100 mg/kg/day."),
+            finding("Rat oral NOAEL 100 mg/kg/day.", source_url="https://example.org/study/2"),
+            finding("Rat oral NOAEL 50 mg/kg/day."),
+        ])
+        self.assertEqual(len(values), 3)
+        group, = measurement_groups(values)
+        self.assertEqual(len(group["records"]), 3)
+        self.assertEqual(metric_summary(values, "NOAEL")["status"], "multiple_results")
+        self.assertEqual(metric_summary(values, "NOAEL")["display_value"], "")
+
+    def test_grouping_never_pools_different_units_routes_species_or_durations(self):
+        values = extract_toxicity_measurements([
+            finding("Rat oral 90 days NOAEL 100 mg/kg/day."),
+            finding("Rat oral 90 days NOAEL 0.1 g/kg/day."),
+            finding("Rat intravenous 90 days NOAEL 100 mg/kg/day."),
+            finding("Dog oral 90 days NOAEL 100 mg/kg/day."),
+            finding("Rat oral 28 days NOAEL 100 mg/kg/day."),
+        ])
+        self.assertEqual(len(measurement_groups(values)), 5)
+        self.assertEqual(metric_summary(values, "NOAEL")["status"], "multiple_contexts")
+
+    def test_json_roundtrip_retains_provenance_and_rejects_invalid_numeric_payloads(self):
+        value, = parse("Rat oral 90 days NOAEL > 100 mg/kg/day.")
+        payload = json.loads(json.dumps(value.to_dict(), ensure_ascii=False, allow_nan=False))
+        self.assertEqual(ToxicityMeasurement.from_dict(payload), value)
+        for bad in (math.nan, math.inf, -1, True, "100"):
+            with self.subTest(value=bad):
+                with self.assertRaises(ValueError):
+                    ToxicityMeasurement.from_dict(dict(payload, value=bad))
+
+    def test_metric_summary_signals_missing_and_predicted_only(self):
+        self.assertEqual(metric_summary([], "NOAEL")["status"], "no_data")
+        values = parse("Predicted NOAEL 100 mg/kg/day.")
+        summary = metric_summary(values, "NOAEL")
+        self.assertEqual((summary["status"], summary["reported_count"], summary["predicted_count"]),
+                         ("predicted_only", 0, 1))
+        with self.assertRaises(ValueError):
+            metric_summary([], "NOEL")
+
+    def test_illustrative_examples_are_not_attributed_as_study_values(self):
+        self.assertEqual(parse("For example, NOAEL 100 mg/kg/day could be used."), [])
+        self.assertEqual(parse("Hypothetical LD50 300 mg/kg."), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

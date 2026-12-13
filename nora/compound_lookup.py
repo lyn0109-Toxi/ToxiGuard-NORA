@@ -10,6 +10,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 import re
 import threading
 import time
@@ -60,6 +61,10 @@ class ToxicityFinding:
     source_url: str
     pubchem_url: str
     reference_number: int | None = None
+    # Exact labels and context from this Information object only. They never
+    # borrow a species, route or duration from a neighboring study annotation.
+    value_name: str = ""
+    study_context: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)
@@ -118,10 +123,15 @@ _ENDPOINT_PATTERNS = {
     "reproductive": r"\b(?:reprod\w*|fertil\w*|embryo\w*|fet[au]l|foetal|terato\w*|testi\w*|ovari\w*|uterus|pregnan\w*|lactation)\b",
     "carcinogenic": r"\b(?:carcinog\w*|tumou?rs?|neoplasm\w*|oncogen\w*)\b",
     "local_tolerance": r"\b(?:skin|dermal|ocular|eyes?|cornea\w*|irrita\w*|sensiti[sz]\w*|mucosa\w*)\b",
-    "general_toxicity": r"\b(?:acute|chronic|repeat(?:ed)?[ -](?:dose|exposure)|LD\s?50|LC\s?50|lethal|mortality|deaths?)\b",
+    "general_toxicity": r"\b(?:acute|chronic|repeat(?:ed)?[ -](?:dose|exposure)|NOAEL|LOAEL|NOEL|LOEL|BMDL?|LD\s?50|LC\s?50|lethal|mortality|deaths?)\b",
     "exposure": r"\b(?:pharmacokinet\w*|toxicokinet\w*|ADME|PBPK|QIVIVE|metaboli\w*|bioavail\w*|clearance|Cmax|AUC|absorp\w*|excreti\w*|distribut\w*|half[ -]life|protein[ -]binding)\b",
 }
 _ENDPOINT_REGEX = {key: re.compile(value, re.IGNORECASE) for key, value in _ENDPOINT_PATTERNS.items()}
+_QUANTITATIVE_LABEL = re.compile(
+    r"\b(?:NOAEL|LOAEL|NOEL|LOEL|BMDL?|LD\s*50|LC\s*50|EC\s*50|IC\s*50)\b"
+    r"|\b(?:no[ -]observed[ -](?:adverse[ -])?effect|lowest[ -]observed[ -](?:adverse[ -])?effect|lethal[ -](?:dose|concentration))\b",
+    re.IGNORECASE,
+)
 
 
 def endpoint_tags(heading: str, text: str) -> tuple[str, ...]:
@@ -195,6 +205,21 @@ def _findings(record: dict[str, Any], cid: int) -> tuple[list[ToxicityFinding], 
     # than preclinical hazard findings. Never confuse ecotoxicity with organ data.
     excluded = {"Ecological Information", "Treatment", "Antidote and Emergency Treatment"}
 
+    def bounded_context(parts: list[str]) -> str:
+        # Avoid combining large source arrays into an unbounded temporary string.
+        context = ""
+        for part in parts:
+            separator = "\n" if context else ""
+            remaining = MAX_EXCERPT_CHARS - len(context) - len(separator)
+            if remaining <= 0:
+                warnings.append("Some study context is an excerpt; open the source for the complete text.")
+                break
+            context += separator + part[:remaining]
+            if len(part) > remaining:
+                warnings.append("Some study context is an excerpt; open the source for the complete text.")
+                break
+        return context
+
     def walk(sections: Any, path: tuple[str, ...] = (), depth: int = 0) -> None:
         if not isinstance(sections, list) or depth > 20:
             return
@@ -211,13 +236,12 @@ def _findings(record: dict[str, Any], cid: int) -> tuple[list[ToxicityFinding], 
                 if not isinstance(item, dict) or not isinstance(item.get("Value"), dict):
                     continue
                 value = item["Value"]
-                if "ExternalTableName" in value:
-                    warnings.append("Some PubChem annotations link to external tables; their rows were not retrieved.")
                 strings = value.get("StringWithMarkup", [])
-                if not isinstance(strings, list):
-                    continue
+                strings = strings if isinstance(strings, list) else []
                 item_label = item.get("Name", "")
                 heading = " > ".join((*current_path, item_label) if isinstance(item_label, str) and item_label else current_path)
+                value_name = value.get("Name", "")
+                value_name = value_name if isinstance(value_name, str) else ""
                 number = item.get("ReferenceNumber")
                 number = number if _positive_int(number) else None
                 reference = references.get(number, {})
@@ -225,13 +249,46 @@ def _findings(record: dict[str, Any], cid: int) -> tuple[list[ToxicityFinding], 
                 source_name = source_name if isinstance(source_name, str) and source_name else "PubChem annotation (source not supplied)"
                 pubchem_url = f"{PUBCHEM_BASE}/compound/{cid}#section={quote(label or 'Toxicity', safe='')}"
                 source_url = _public_url(item.get("URL")) or _public_url(reference.get("URL")) or pubchem_url
-                for string in strings:
-                    if not isinstance(string, dict) or not isinstance(string.get("String"), str):
-                        continue
-                    original = string["String"]
-                    if not original.strip():
-                        continue
-                    digest = hashlib.sha256(f"{cid}\0{heading}\0{number}\0{original}".encode("utf-8")).hexdigest()[:24]
+                if "ExternalTableName" in value:
+                    warnings.append("Some PubChem annotations link to external tables; their rows were not retrieved.")
+                    table = value["ExternalTableName"]
+                    if isinstance(table, str) and "collection=toxvaldb" in table and label == "Effect Level":
+                        warnings.append(
+                            "NOAEL/LOAEL may be in the linked ToxValDB Effect Level table; its rows and study conditions "
+                            f"were not retrieved. Review the source: {pubchem_url}"
+                        )
+                passages = [string["String"] for string in strings
+                            if isinstance(string, dict) and isinstance(string.get("String"), str)
+                            and string["String"].strip()]
+                # PUG View can also supply real numbers and a unit instead of a
+                # StringWithMarkup. Preserve their source representation; a
+                # score or an unlabeled number must not become a NOAEL claim.
+                numeric_context = ""
+                raw_numbers = value.get("Number")
+                if isinstance(raw_numbers, list) and raw_numbers:
+                    if all(type(entry) is int or (type(entry) is float and math.isfinite(entry)) for entry in raw_numbers):
+                        numeric_json = json.dumps(raw_numbers[0] if len(raw_numbers) == 1 else raw_numbers, allow_nan=False)
+                        unit = value.get("Unit", "")
+                        unit = unit if isinstance(unit, str) else ""
+                        passages.append(f"{numeric_json} {unit}" if unit else numeric_json)
+                        native_value = {"Number": raw_numbers}
+                        if isinstance(value.get("Unit"), str):
+                            native_value["Unit"] = value["Unit"]
+                        numeric_context = "PubChem numeric source (JSON): " + json.dumps(native_value, ensure_ascii=False, allow_nan=False)
+                    else:
+                        warnings.append("Some PubChem numeric annotations were invalid and were not retrieved as measurements.")
+                description = item.get("Description", "")
+                description = description if isinstance(description, str) else ""
+                for index, original in enumerate(passages):
+                    context_parts = ([description] if description.strip() else [])
+                    context_parts.extend(passage for other, passage in enumerate(passages) if other != index)
+                    if numeric_context:
+                        context_parts.append(numeric_context)
+                    study_context = bounded_context(context_parts)
+                    digest_input = f"{cid}\0{heading}\0{number}\0{original}"
+                    if value_name or study_context:
+                        digest_input += f"\0{value_name}\0{study_context}"
+                    digest = hashlib.sha256(digest_input.encode("utf-8")).hexdigest()[:24]
                     if digest in seen:
                         continue
                     seen.add(digest)
@@ -239,23 +296,44 @@ def _findings(record: dict[str, Any], cid: int) -> tuple[list[ToxicityFinding], 
                     if len(original) > MAX_EXCERPT_CHARS:
                         warnings.append("Some long source passages are excerpts; open the source for the complete text.")
                     found.append(ToxicityFinding(
-                        finding_id=digest, endpoint_keys=endpoint_tags(heading, text),
+                        finding_id=digest, endpoint_keys=endpoint_tags(f"{heading}\n{value_name}", text),
                         heading=heading, text=text, source_name=source_name,
                         source_url=source_url, pubchem_url=pubchem_url, reference_number=number,
+                        value_name=value_name, study_context=study_context,
                     ))
             walk(section.get("Section", []), current_path, depth + 1)
 
     walk(record.get("Section", []))
     if len(found) > MAX_FINDINGS:
-        # Round-robin sections so a large summary cannot hide later organ data.
-        groups: dict[str, list[ToxicityFinding]] = {}
+        # Prioritize explicitly labeled toxicity values, while reserving a
+        # quarter of the bounded result for other source passages. Round-robin
+        # each heading in both groups so large summaries cannot hide organs.
+        quantified: list[ToxicityFinding] = []
+        other: list[ToxicityFinding] = []
         for finding in found:
-            groups.setdefault(finding.heading, []).append(finding)
+            target = quantified if _QUANTITATIVE_LABEL.search(f"{finding.heading}\n{finding.value_name}\n{finding.text}") else other
+            target.append(finding)
+
+        def groups_for(findings: list[ToxicityFinding]) -> list[list[ToxicityFinding]]:
+            groups: dict[str, list[ToxicityFinding]] = {}
+            for finding in findings:
+                groups.setdefault(finding.heading, []).append(finding)
+            return list(groups.values())
+
         selected: list[ToxicityFinding] = []
-        while len(selected) < MAX_FINDINGS and any(groups.values()):
-            for group in groups.values():
-                if group and len(selected) < MAX_FINDINGS:
-                    selected.append(group.pop(0))
+        quantitative_groups = groups_for(quantified)
+        other_groups = groups_for(other)
+
+        def take(groups: list[list[ToxicityFinding]], count: int) -> None:
+            end = min(MAX_FINDINGS, len(selected) + count)
+            while len(selected) < end and any(groups):
+                for group in groups:
+                    if group and len(selected) < end:
+                        selected.append(group.pop(0))
+
+        take(quantitative_groups, MAX_FINDINGS * 3 // 4)
+        take(other_groups, MAX_FINDINGS // 4)
+        take(quantitative_groups + other_groups, MAX_FINDINGS - len(selected))
         found = selected
         warnings.append(f"Showing {MAX_FINDINGS} source passages; additional annotations remain on PubChem.")
     return found, list(dict.fromkeys(warnings))
