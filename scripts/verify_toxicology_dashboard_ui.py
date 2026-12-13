@@ -23,8 +23,8 @@ def run_flow():
     def search(query, **kwargs):
         calls.append(query)
         data = fixture(query)
-        data["findings"] = [{**data["findings"][0], "endpoint_keys": ["liver", "general_toxicity"],
-                             "heading": "Repeated-dose organ study", "text": "Rat oral 90 days NOAEL = 25 mg/kg/day.",
+        data["findings"] = [{**data["findings"][0], "endpoint_keys": ["kidney", "general_toxicity"],
+                             "heading": "Repeated-dose renal study", "text": "Rat oral 90 days NOAEL = 25 mg/kg/day.",
                              "source_name": "Isolated software test fixture"}]
         return data
 
@@ -52,20 +52,17 @@ def run_flow():
         button(app, "Prepare all 12 data PNGs").click().run()
         no_exceptions(app)
         assert any(x.label == "Download data PNGs and sources ZIP" for x in app.get("download_button"))
-        # The separate preclinical UI suite exercises the domain-card router.
-        # Native navigation avoids AppTest retaining an orphan widget from a
-        # mid-script rerun when the overview contains downloadable images.
-        app.radio(key="nav_page").set_value("assessment").run()
+        app.button(key="pc_domain_overview_kidney").click().run()
         no_exceptions(app)
         assert app.session_state["nav_page"] == "assessment"
-        app.checkbox(key="tox_animate_assessment_liver").check().run()
+        app.checkbox(key="tox_animate_assessment_kidney").check().run()
         no_exceptions(app)
         assert any("prefers-reduced-motion: reduce" in m.value and "<picture>" in m.value for m in app.markdown)
         assert any(x.label == "Explanatory animated PNG" for x in app.get("download_button"))
-        app.checkbox(key="tox_animate_assessment_liver").uncheck().run()
+        app.checkbox(key="tox_animate_assessment_kidney").uncheck().run()
         assert not any("<picture>" in m.value for m in app.markdown)
-        app.checkbox(key=f"{project.project_id}_liver_show_lookup").check().run()
-        summary_widget(app, project.project_id, "liver").input("NOAEL = 999 mg/kg/day; unverified reviewer note.")
+        app.checkbox(key=f"{project.project_id}_kidney_show_lookup").check().run()
+        summary_widget(app, project.project_id, "kidney").input("NOAEL = 999 mg/kg/day; unverified reviewer note.")
         button(app, "Save review edits").click().run()
         no_exceptions(app)
         assert [m["value"] for m in build_toxicology_review(project)["measurements"]] == [25]
