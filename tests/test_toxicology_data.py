@@ -170,6 +170,45 @@ class ToxicologyDataTests(unittest.TestCase):
                 self.assertEqual(value.unit_text, original)
                 self.assertEqual(value.value, 4)
 
+    def test_unsupported_compound_units_are_not_truncated(self):
+        for unit in ("mg/kg/week", "mg/kg/month", "mg/kg bw/week", "mg/kg per week",
+                     "mg/kg/7 days", "mg kg−1 week−1", "mg/kg/day/week", "mg/L/week"):
+            with self.subTest(unit=unit):
+                self.assertEqual(parse(f"NOAEL=100 {unit}"), [])
+                self.assertEqual(parse(f"100 {unit}", value_name="NOAEL"), [])
+        # An LC50 concentration followed by its exposure time is not a dose
+        # denominator. This common source notation keeps both explicit parts.
+        value, = parse("LC50 (rat) = 8,000 ppm/4 hr")
+        self.assertEqual((value.unit, value.duration), ("ppm", "4 hours"))
+
+    def test_unparsed_bounds_or_combined_approximation_cannot_become_exact(self):
+        for qualified in ("> ca. 500", "< ca. 500", "> approximately 500", "ca. 500", "under 500",
+                          "no more than 500", "no greater than 500", "no less than 500",
+                          "up to approximately 500", "exceeds 500", "exceeded 500", "maximum 500", "minimum 500"):
+            with self.subTest(qualified=qualified):
+                self.assertEqual(parse(f"LD50 {qualified} mg/kg"), [])
+                self.assertEqual(parse(f"{qualified} mg/kg", value_name="LD50"), [])
+        for word, expected in (("below", "<"), ("above", ">")):
+            with self.subTest(word=word):
+                explicit, = parse(f"NOAEL {word} 10 mg/kg/day")
+                bare, = parse(f"{word} 10 mg/kg/day", value_name="NOAEL")
+                self.assertEqual((explicit.comparator, bare.comparator), (expected, expected))
+
+    def test_prediction_in_current_value_metadata_is_retained(self):
+        for metadata in ("(rat, oral, QSAR prediction)", "(rat, oral, in silico)",
+                         "in rat orally, QSAR prediction"):
+            with self.subTest(metadata=metadata):
+                value, = parse(f"LD50 500 mg/kg {metadata}")
+                self.assertEqual((value.evidence_kind, value.study_type), ("predicted", "in_silico"))
+                bare, = parse(f"500 mg/kg {metadata}", value_name="LD50")
+                self.assertEqual(bare.evidence_kind, "predicted")
+
+    def test_prediction_prefix_of_next_metric_is_not_current_value_metadata(self):
+        for separator in (" and predicted ", ", predicted "):
+            with self.subTest(separator=separator):
+                values = parse("LD50 500 mg/kg" + separator + "NOAEL 10 mg/kg/day")
+                self.assertEqual([value.evidence_kind for value in values], ["reported", "predicted"])
+
     def test_scientific_notation_and_parenthesized_metric(self):
         value, = parse("Rat oral LD(50) = 1.2e3 mg/kg.")
         self.assertEqual((value.metric, value.value, value.value_text), ("LD50", 1200, "1.2e3"))

@@ -22,7 +22,7 @@ METRICS = ("NOAEL", "LOAEL", "LD50", "LC50", "IC50", "EC50", "BMDL")
 # The explicit alternatives below intentionally exclude NOEL/LOEL and TDLo.
 _METRIC = re.compile(r"(?<![A-Za-z0-9])(?:NOAEL|LOAEL|LD[ _]?\(?[5₅][0₀]\)?|LC[ _]?\(?[5₅][0₀]\)?|IC[ _]?\(?[5₅][0₀]\)?|EC[ _]?\(?[5₅][0₀]\)?|BMDL(?:\d+(?:\.\d+)?)?)(?![A-Za-z0-9])", re.I)
 _NUMBER = r"(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)(?:[eE][+−-]?\d+)?"
-_COMPARATOR = r"(?:>=|<=|≥|≤|>|<|~|≈|about\s+|approximately\s+|greater\s+than\s+or\s+equal\s+to\s+|less\s+than\s+or\s+equal\s+to\s+|greater\s+than\s+|more\s+than\s+|higher\s+than\s+|less\s+than\s+|lower\s+than\s+|at\s+least\s+|at\s+most\s+|up\s+to\s+|between\s+)?"
+_COMPARATOR = r"(?:>=|<=|≥|≤|>|<|~|≈|about\s+|approximately\s+|greater\s+than\s+or\s+equal\s+to\s+|less\s+than\s+or\s+equal\s+to\s+|greater\s+than\s+|more\s+than\s+|higher\s+than\s+|less\s+than\s+|lower\s+than\s+|at\s+least\s+|at\s+most\s+|up\s+to\s+|below\s+|above\s+|between\s+)?"
 _RANGE = rf"{_NUMBER}(?:\s*(?:–|—|−|-|to|and)\s*{_NUMBER})?"
 _MASS = r"(?:ng|[µμu]g|mcg|mg|g|IU|U|vg|vp)"
 _WEIGHT = r"kg(?:\s*[- ]?\s*(?:bw|b\.?w\.?|body\s*weight))?"
@@ -32,6 +32,8 @@ _VALUE_UNIT = re.compile(rf"(?<![\w.,−-])(?P<comparator>{_COMPARATOR})\s*(?P<n
 _NEGATED = re.compile(r"\b(?:not|cannot|no\s+(?:NOAEL|LOAEL|LD\s?50|LC\s?50)|unknown|undetermined|unavailable)\b", re.I)
 _EXAMPLE = re.compile(r"\b(?:hypothetical|illustrative|for\s+example|e\.g\.|synthetic\s+(?:study|data|example))\b", re.I)
 _PREDICTED = re.compile(r"\b(?:predict(?:ed|ion)?|estimated?|QSAR|in[ -]silico|modelled|modeled|model[ -]based|calculated)\b", re.I)
+_UNPARSED_QUALIFIER = re.compile(r"[<>≤≥≈~]|\b(?:no|more|below|above|under|over|ca\.?|circa|about|approx(?:imately)?\.?|greater|less|higher|lower|least|most|between|up\s+to|exceeds?|exceeded|maximum|minimum|max|min)\b", re.I)
+_UNIT_CONTINUATION = re.compile(r"^\s*(?:/\s*[A-Za-zµμ]|per\b|[·*]|[-−]\s*(?:day|week|month|year|hour)|(?:days?|d|weeks?|wks?|months?|mos?|years?|yrs?|hours?|hrs?|h)\s*(?:\(?[−-]\s*1|\^\s*[−-]\s*1))", re.I)
 _JOINT_LABELS = re.compile(rf"{_METRIC.pattern}(?:\s*(?:and|/|,)\s*{_METRIC.pattern})+", re.I)
 _SPECIES = (
     ("rat", r"\b(?:rats?|rattus\s+norvegicus)\b"),
@@ -206,6 +208,12 @@ def _context(text: str) -> tuple[str, str, str, str, tuple[str, ...]]:
 
 
 def _parse_value(match: re.Match[str]) -> tuple[float | None, float | None, float | None, str] | None:
+    suffix = match.string[match.end():]
+    # A supported unit prefix is not a complete unsupported compound unit.
+    # Concentration notation such as ppm/4 hr retains its exposure duration;
+    # a dose such as mg/kg/7 days cannot be reduced to mg/kg.
+    if _UNIT_CONTINUATION.search(suffix) or (re.search(r"\bkg\b", match["unit"], re.I) and re.match(r"^\s*/", suffix)):
+        return None
     numbers = re.findall(_NUMBER, match["number"])
     if not 1 <= len(numbers) <= 2:
         return None
@@ -213,13 +221,43 @@ def _parse_value(match: re.Match[str]) -> tuple[float | None, float | None, floa
     if any(value is None for value in values):
         return None
     raw_comparator = match["comparator"].strip().lower()
-    comparator = {"≥": ">=", "≤": "<=", "~": "approx", "≈": "approx", "about": "approx", "approximately": "approx", "greater than": ">", "more than": ">", "higher than": ">", "less than": "<", "lower than": "<", "at least": ">=", "at most": "<=", "up to": "<=", "greater than or equal to": ">=", "less than or equal to": "<=", "between": "="}.get(re.sub(r"\s+", " ", raw_comparator), raw_comparator or "=")
+    comparator = {"≥": ">=", "≤": "<=", "~": "approx", "≈": "approx", "about": "approx", "approximately": "approx", "greater than": ">", "more than": ">", "higher than": ">", "above": ">", "less than": "<", "lower than": "<", "below": "<", "at least": ">=", "at most": "<=", "up to": "<=", "greater than or equal to": ">=", "less than or equal to": "<=", "between": "="}.get(re.sub(r"\s+", " ", raw_comparator), raw_comparator or "=")
     if len(values) == 2:
         if (comparator not in {"=", "approx"} or values[0] > values[1]
                 or (re.search(r"\band\b", match["number"], re.I) and raw_comparator != "between")):
             return None
         return None, values[0], values[1], "range"
     return values[0], values[0], values[0], comparator
+
+
+def _current_value_suffix(suffix: str, *, has_next_metric: bool) -> str:
+    """Keep current value metadata without the next metric's prefix adjective."""
+    depth = 0
+    first_open = None
+    cut = len(suffix)
+    connectors = {match.start() for match in re.finditer(r"\b(?:and|but|while|whereas)\b", suffix, re.I)}
+    for index, character in enumerate(suffix):
+        if character in "([":
+            if depth == 0:
+                first_open = index
+            depth += 1
+        elif character in ")]":
+            depth = max(0, depth - 1)
+            if not depth:
+                first_open = None
+        elif not depth and has_next_metric and index in connectors:
+            cut = index
+            break
+    if has_next_metric and depth and first_open is not None:
+        cut = min(cut, first_open)
+    local = suffix[:cut]
+    if has_next_metric:
+        # ', predicted NOAEL ...' attaches prediction to NOAEL; by contrast,
+        # '(rat, oral, QSAR prediction)' belongs to the preceding LD50 value.
+        next_prefix = re.search(r"(?:^|,)\s*(?:(?:predicted|estimated|QSAR|in[ -]silico|modelled|modeled|model[ -]based|calculated)\s*)+$", local, re.I)
+        if next_prefix:
+            local = local[:next_prefix.start()]
+    return local
 
 
 def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasurement]:
@@ -265,16 +303,16 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             # multi-species statement. A treatment duration in the label gap is
             # allowed, but an earlier unbound numeric dose is not.
             gap_without_duration = _DURATION.sub("", gap)
-            if re.search(_NUMBER, gap_without_duration) or re.search(r"\bvalues\b", gap, re.I):
+            if (re.search(_NUMBER, gap_without_duration) or re.search(r"\bvalues\b", gap, re.I)
+                    or _UNPARSED_QUALIFIER.search(gap)):
                 continue
             metric, metric_label = _normal_metric(marker.group())
             previous_end = markers[index-1].end() if index else left
             prefix = text[max(left, previous_end, marker.start()-45):marker.end()]
             suffix = tail[match.end():]
-            immediate_suffix = re.match(r"^\s*[\[(]?\s*(?:predicted|estimated|QSAR|in[ -]silico|modelled|modeled)\b", suffix, re.I)
             # A prediction adjective attached to the next metric must not
             # reclassify a preceding source-reported value in the same clause.
-            suffix_evidence = immediate_suffix.group() if immediate_suffix else ""
+            suffix_evidence = _current_value_suffix(suffix, has_next_metric=index+1 < len(markers) and end == markers[index+1].start())
             local_evidence = " ".join((prefix, gap, suffix_evidence, value_name, heading, metadata_context))
             candidates.append((metric, metric_label, match, clause, local_evidence))
         if not markers:
@@ -283,10 +321,11 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             # A multi-value paragraph with a heading label has no safe row bind.
             values = list(_VALUE_UNIT.finditer(text))
             negative_prefix = bool(values and re.search(r"[−-]\s*$", text[:values[0].start()]))
+            unparsed_qualifier = bool(values and _UNPARSED_QUALIFIER.search(text[:values[0].start()]))
             if (len(unique) == 1 and len(values) == 1 and not text.lstrip().startswith("[")
-                    and not negative_prefix and not _NEGATED.search(text) and not _EXAMPLE.search(text)):
+                    and not negative_prefix and not unparsed_qualifier and not _NEGATED.search(text) and not _EXAMPLE.search(text)):
                 metric, metric_label = next(iter(unique))
-                candidates.append((metric, metric_label, values[0], text, f"{value_name} {heading} {metadata_context} {text[:values[0].end()]}"))
+                candidates.append((metric, metric_label, values[0], text, f"{value_name} {heading} {metadata_context} {text}"))
         for metric, metric_label, match, clause, local_evidence in candidates:
             parsed = _parse_value(match)
             if parsed is None:
