@@ -100,6 +100,33 @@ class ToxicologyDataTests(unittest.TestCase):
         values = parse("Rat oral NOAEL 10 mg/kg/day and LOAEL 30 mg/kg/day.")
         self.assertEqual([(v.metric, v.value) for v in values], [("NOAEL", 10), ("LOAEL", 30)])
 
+    def test_mixed_animal_and_cell_metrics_do_not_share_study_context(self):
+        text = "NOAEL 10 mg/kg/day in a 28-day rat oral study, whereas an in vitro IC50 was 5 µM"
+        values = parse(text)
+        self.assertEqual([(v.metric, v.value, v.unit) for v in values],
+                         [("NOAEL", 10, "mg/kg/day"), ("IC50", 5, "µM")])
+        for value in values:
+            self.assertEqual((value.species, value.route, value.duration, value.study_type),
+                             (UNKNOWN, UNKNOWN, UNKNOWN, "unknown"))
+            self.assertFalse(value.context_complete)
+            self.assertIn("multi_metric_context_not_attributed", value.warnings)
+            self.assertEqual(value.source_excerpt, text)
+
+    def test_different_animal_studies_in_one_clause_do_not_share_context(self):
+        values = parse("Rat oral 28 days NOAEL 10 mg/kg/day and dog intravenous 90 days LOAEL 20 mg/kg/day")
+        self.assertEqual([(v.metric, v.value) for v in values], [("NOAEL", 10), ("LOAEL", 20)])
+        self.assertTrue(all((v.species, v.route, v.duration, v.study_type) ==
+                            (UNKNOWN, UNKNOWN, UNKNOWN, "unknown") for v in values))
+
+    def test_single_metric_animal_and_cell_context_remains_unchanged(self):
+        animal, = parse("NOAEL 10 mg/kg/day in a 28-day rat oral study")
+        self.assertEqual((animal.species, animal.route, animal.duration, animal.study_type),
+                         ("rat", "oral", "28 days", "in_vivo"))
+        self.assertTrue(animal.context_complete)
+        cell, = parse("In vitro IC50 5 µM in human hepatocytes")
+        self.assertEqual((cell.species, cell.study_type), ("human", "in_vitro"))
+        self.assertNotIn("multi_metric_context_not_attributed", cell.warnings)
+
     def test_joint_metric_labels_with_respectively_are_not_guessed(self):
         self.assertEqual(parse("NOAEL and LOAEL were 10 and 30 mg/kg/day, respectively."), [])
 

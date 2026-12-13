@@ -379,11 +379,19 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             unit = _unit(match["unit"])
             combined_context = "\n".join(part for part in (clause, metadata_context, label_context) if part)
             species, route, duration, study_type, warnings = _context(combined_context)
+            multi_metric_context = len(list(_METRIC.finditer(clause))) > 1
+            if multi_metric_context:
+                # One clause can juxtapose unrelated animal and cell studies.
+                # Retain each explicitly bound number without transferring any
+                # study conditions across metric labels.
+                species = route = duration = UNKNOWN
+                study_type = "unknown"
+                warnings = (*warnings, "multi_metric_context_not_attributed")
             if context_discarded:
                 warnings = (*warnings, "sibling_metric_context_not_attributed")
             evidence = "predicted" if _PREDICTED.search(local_evidence) else "reported"
             if evidence == "predicted":
-                study_type = "in_silico"
+                study_type = "unknown" if multi_metric_context else "in_silico"
                 warnings = (*warnings, "predicted_value_not_measured")
             keys = finding.get("endpoint_keys", ())
             keys = tuple(str(key) for key in keys) if isinstance(keys, (tuple, list)) else ()
