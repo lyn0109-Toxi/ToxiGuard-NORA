@@ -14,6 +14,19 @@ from nora.toxicology_review import build_toxicology_review, review_findings
 
 
 class StudyPlanningContextRegressionTests(unittest.TestCase):
+    def test_upload_filename_cannot_label_a_treatment_dose(self):
+        project = create_compound_project("filename-test")
+        for metric in ("NOAEL", "LOAEL", "LD50", "BMDL10"):
+            project.documents = [document("DOC-dose", name=f"{metric} study.pdf",
+                                          text="Rats received 10 mg/kg/day orally for 28 days.")]
+            self.assertEqual(build_toxicology_review(project)["measurements"], [])
+        project.documents = [document("DOC-labelled", name="NOAEL study.pdf",
+                                      text="Rat oral 28 days NOAEL = 10 mg/kg/day.")]
+        values = build_toxicology_review(project)["measurements"]
+        self.assertEqual(len(values), 1)
+        self.assertEqual(values[0]["value"], 10)
+        self.assertIn("NOAEL study.pdf", values[0]["source_records"][0]["heading"])
+
     def test_preclinical_is_not_clinical_stage(self):
         project = create_compound_project("stage-test")
         inp = project.assessment_input

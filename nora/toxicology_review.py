@@ -58,12 +58,19 @@ def build_toxicology_review(project: Any) -> dict:
     state = lookup_state(project)
     result = state.get("result", {})
     findings = review_findings(project)
-    measurements = [item.to_dict() for item in extract_toxicity_measurements(findings)]
+    # Uploaded segment headings contain filenames/page locations, not trusted
+    # endpoint labels. Only an explicit label in their original text can bind
+    # a measurement; a file named 'NOAEL study.pdf' cannot turn a dose into one.
+    numeric_sources = [
+        {**item, "heading": "", "value_name": ""} if item.get("document_id") else item
+        for item in findings
+    ]
+    measurements = [item.to_dict() for item in extract_toxicity_measurements(numeric_sources)]
     by_id = {item.get("finding_id"): item for item in findings}
     for measurement in measurements:
         measurement["source_records"] = [
             {key: by_id[identifier].get(key, "") for key in
-             ("finding_id", "source_kind", "document_id", "source_segment_id", "source_location", "source_name", "source_url", "pubchem_url")}
+             ("finding_id", "source_kind", "document_id", "source_segment_id", "source_location", "heading", "source_name", "source_url", "pubchem_url")}
             for identifier in measurement["source_finding_ids"] if identifier in by_id
         ]
     return {"compound_name": project.compound_name or project.assessment_input.product.active_substance,
