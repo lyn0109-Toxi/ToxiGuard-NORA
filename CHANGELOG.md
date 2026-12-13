@@ -4,6 +4,7 @@ All notable changes to ToxiGuard NORA are documented here.
 
 ## [0.15.0] - 2026-12-12
 
+- Requires Streamlit 1.68 or later for the source-linked dashboard widget APIs.
 - Added a compound-specific, source-linked twelve-domain toxicology data map, individual data PNGs, a PNG/source ZIP and an opt-in four-frame APNG explanation with reduced-motion static fallback.
 - Extracted explicitly labelled NOAEL, LOAEL, LD50, LC50, IC50, EC50 and BMDL values from retained public passages and classified uploaded originals. Preserved comparisons, ranges, units, species, route, duration, predicted/source-reported distinction and provenance without pooling studies or deriving human doses.
 - Preserved PubChem numeric Number/Unit values and same-Information context, prioritized explicit metric passages within the bounded retrieval cap and disclosed uncollected external ToxValDB tables.

@@ -177,6 +177,28 @@ class ToxicologyDataTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(parse(text, value_name="NOAEL"), [])
 
+    def test_bare_value_lists_do_not_select_the_final_number(self):
+        for text in ("50, 100, 200 mg/kg/day", "50 or 100 mg/kg/day", "50, 100 or 200 mg/kg/day"):
+            with self.subTest(text=text):
+                self.assertEqual(parse(text, value_name="NOAEL"), [])
+                self.assertEqual(parse(text, heading="Toxicity > NOAEL"), [])
+        value, = parse("Rat oral 90 days: 100 mg/kg/day", value_name="NOAEL")
+        self.assertEqual((value.value, value.species, value.route, value.duration), (100, "rat", "oral", "90 days"))
+
+    def test_metadata_illustration_and_current_negation_block_bare_measurements(self):
+        for metadata in ({"study_context": "Illustrative example, not an observed study measurement."},
+                         {"value_name": "Illustrative NOAEL"},
+                         {"heading": "Illustrative study > NOAEL"},
+                         {"study_context": "The study level could not be established."},
+                         {"value_name": "NOAEL not established"}):
+            with self.subTest(metadata=metadata):
+                self.assertEqual(parse("100 mg/kg/day", **dict({"value_name": "NOAEL"}, **metadata)), [])
+        # The existing sibling metric filter prevents a different metric's
+        # unestablished status from negating this independently labelled value.
+        value, = parse("100 mg/kg/day", value_name="NOAEL", study_context="LOAEL was not established.")
+        self.assertEqual(value.metric, "NOAEL")
+        self.assertIn("sibling_metric_context_not_attributed", value.warnings)
+
     def test_prediction_flags_are_retained(self):
         value, = parse("Predicted LD50 = 450 mg/kg (QSAR).")
         self.assertEqual((value.evidence_kind, value.study_type), ("predicted", "in_silico"))

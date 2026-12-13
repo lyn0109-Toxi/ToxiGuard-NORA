@@ -318,6 +318,10 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
         metadata_context = "\n".join(part for part in source_context.splitlines() if not _METRIC.search(part))
         context_discarded = metadata_context != source_context
         value_name = finding.get("value_name", "") if isinstance(finding.get("value_name", ""), str) else ""
+        # Structured numbers may be illustrative even when their own value
+        # string contains no prose. Source metadata must retain that caveat.
+        if _EXAMPLE.search("\n".join((text, value_name, heading, source_context))):
+            continue
         label_context = " ".join(part for part in (value_name, heading.rsplit(">", 1)[-1]) if _METRIC.search(part))
         markers = list(_METRIC.finditer(text))
         ambiguous_parentheticals = _ambiguous_parenthetical_metrics(text, markers)
@@ -365,8 +369,11 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             values = list(_VALUE_UNIT.finditer(text))
             negative_prefix = bool(values and re.search(r"[−-]\s*$", text[:values[0].start()]))
             unparsed_qualifier = bool(values and _UNPARSED_QUALIFIER.search(text[:values[0].start()]))
+            unbound_prefix_number = bool(values and re.search(_NUMBER, _DURATION.sub("", text[:values[0].start()])))
+            binding_context = "\n".join((text, value_name, heading, metadata_context))
             if (len(unique) == 1 and len(values) == 1 and not text.lstrip().startswith("[")
-                    and not negative_prefix and not unparsed_qualifier and not _NEGATED.search(text) and not _EXAMPLE.search(text)):
+                    and not negative_prefix and not unparsed_qualifier and not unbound_prefix_number
+                    and not _NEGATED.search(binding_context)):
                 metric, metric_label = next(iter(unique))
                 candidates.append((metric, metric_label, values[0], text, f"{value_name} {heading} {metadata_context} {text}"))
         for metric, metric_label, match, clause, local_evidence in candidates:
