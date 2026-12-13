@@ -2,7 +2,7 @@
 
 [![NTR Validation](https://github.com/lyn0109-Toxi/ToxiGuard-NORA/actions/workflows/ci.yml/badge.svg)](https://github.com/lyn0109-Toxi/ToxiGuard-NORA/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB)
-![Streamlit](https://img.shields.io/badge/Streamlit-1.39%2B-FF4B4B)
+![Streamlit](https://img.shields.io/badge/Streamlit-1.68%2B-FF4B4B)
 ![Ontology](https://img.shields.io/badge/Ontology-TG--PTO--ET-138A82)
 ![License](https://img.shields.io/badge/License-Proprietary-10243F)
 
@@ -30,6 +30,8 @@ The validation update adds strict numeric input checks, stable snapshots for unc
 Start by entering the compound or active-ingredient name on the overview. Each compound has an independent project with its own documents, reviewed assertions, twelve endpoint workspaces and result history. Starting another compound saves the current review and opens clean inputs; selecting a saved review restores that compound. Names identify the subject and do not create toxicity predictions.
 
 **Explore domain** opens that compound's assessment input immediately. The selected domain and compound remain visible while entering evidence and reading results.
+
+Version 0.15 adds source-linked toxicology data PNGs and an opt-in animated PNG explanation. Search a compound, view all twelve domains, inspect study-specific NOAEL/LOAEL/LD50 and other explicitly reported metrics, and download the figures with provenance. Original reports classified as customer evidence or external references can supply additional labelled values; editable notes never become measurements. [Visual toxicology workflow and limits](docs/TOXICOLOGY_VISUAL_DATA_KR.md).
 
 The visual workspace includes 12 transparent PNG domain illustrations, grouped browsing, individual/all-PNG downloads, and an evidence-use result track. [Asset catalogue and prompts](assets/preclinical/README.md). Each domain has its own input, reviewed assertions, expert snapshot and R0–R5 result. Cached roles are recalculated from the evidence snapshot and become stale when source information changes.
 
