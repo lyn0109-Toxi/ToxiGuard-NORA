@@ -123,12 +123,12 @@ _ENDPOINT_PATTERNS = {
     "reproductive": r"\b(?:reprod\w*|fertil\w*|embryo\w*|fet[au]l|foetal|terato\w*|testi\w*|ovari\w*|uterus|pregnan\w*|lactation)\b",
     "carcinogenic": r"\b(?:carcinog\w*|tumou?rs?|neoplasm\w*|oncogen\w*)\b",
     "local_tolerance": r"\b(?:skin|dermal|ocular|eyes?|cornea\w*|irrita\w*|sensiti[sz]\w*|mucosa\w*)\b",
-    "general_toxicity": r"\b(?:acute|chronic|repeat(?:ed)?[ -](?:dose|exposure)|NOAEL|LOAEL|NOEL|LOEL|BMDL?|LD\s?50|LC\s?50|lethal|mortality|deaths?)\b",
+    "general_toxicity": r"\b(?:acute|chronic|repeat(?:ed)?[ -](?:dose|exposure)|NOAEL|LOAEL|NOEL|LOEL|BMD(?:L(?:\d+(?:\.\d+)?)?)?|LD\s?50|LC\s?50|lethal|mortality|deaths?)\b",
     "exposure": r"\b(?:pharmacokinet\w*|toxicokinet\w*|ADME|PBPK|QIVIVE|metaboli\w*|bioavail\w*|clearance|Cmax|AUC|absorp\w*|excreti\w*|distribut\w*|half[ -]life|protein[ -]binding)\b",
 }
 _ENDPOINT_REGEX = {key: re.compile(value, re.IGNORECASE) for key, value in _ENDPOINT_PATTERNS.items()}
 _QUANTITATIVE_LABEL = re.compile(
-    r"\b(?:NOAEL|LOAEL|NOEL|LOEL|BMDL?|LD\s*50|LC\s*50|EC\s*50|IC\s*50)\b"
+    r"\b(?:NOAEL|LOAEL|NOEL|LOEL|BMD(?:L(?:\d+(?:\.\d+)?)?)?|LD\s*50|LC\s*50|EC\s*50|IC\s*50)\b"
     r"|\b(?:no[ -]observed[ -](?:adverse[ -])?effect|lowest[ -]observed[ -](?:adverse[ -])?effect|lethal[ -](?:dose|concentration))\b",
     re.IGNORECASE,
 )

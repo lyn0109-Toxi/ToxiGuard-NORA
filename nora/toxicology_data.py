@@ -30,7 +30,7 @@ _PERIOD = r"(?:day|days|d|h|hr|hours?)"
 _UNIT = rf"(?:{_MASS}\s*/\s*{_WEIGHT}(?:\s*(?:/|per\s+)\s*{_PERIOD})?|{_MASS}\s+kg\s*(?:\(?[−-]1\)?)(?:\s+(?:day|d)\s*\(?[−-]1\)?)?|{_MASS}\s*/\s*(?:m[Ll]|[Ll]|m[³3]|cm[³3])|[µμu]M|nM|mM|mol\s*/\s*[Ll]|mmol\s*/\s*[Ll]|[µμu]mol\s*/\s*[Ll]|ppm|ppb|%)"
 _VALUE_UNIT = re.compile(rf"(?<![\w.,−-])(?P<comparator>{_COMPARATOR})\s*(?P<number>{_RANGE})(?![\d.,])\s*(?P<unit>{_UNIT})(?![A-Za-z0-9])", re.I)
 _NEGATED = re.compile(r"\b(?:not|cannot|no\s+(?:NOAEL|LOAEL|LD\s?50|LC\s?50)|unknown|undetermined|unavailable)\b", re.I)
-_EXAMPLE = re.compile(r"\b(?:hypothetical|illustrative|for\s+example|synthetic\s+(?:study|data|example))\b|(?<!\w)e\.\s*g\.(?!\w)", re.I)
+_EXAMPLE = re.compile(r"\b(?:hypothetical|illustrative|examples?|synthetic\s+(?:study|data|example))\b|(?<!\w)e\.\s*g\.(?!\w)", re.I)
 _PREDICTED = re.compile(r"\b(?:predict(?:ed|ion)?|estimated?|QSAR|in[ -]silico|modelled|modeled|model[ -]based|calculated)\b", re.I)
 _UNPARSED_QUALIFIER = re.compile(r"[<>≤≥≈~]|\b(?:no|more|below|above|under|over|ca\.?|circa|about|approx(?:imately)?\.?|greater|less|higher|lower|least|most|between|up\s+to|exceeds?|exceeded|maximum|minimum|max|min)\b", re.I)
 _UNIT_CONTINUATION = re.compile(r"^\s*(?:/\s*[A-Za-zµμ]|per\b|[·*]|[-−]\s*(?:day|week|month|year|hour)|(?:days?|d|weeks?|wks?|months?|mos?|years?|yrs?|hours?|hrs?|h)\s*(?:\(?[−-]\s*1|\^\s*[−-]\s*1))", re.I)
@@ -293,6 +293,16 @@ def _ambiguous_parenthetical_metrics(text: str, markers: list[re.Match[str]]) ->
     return blocked
 
 
+def _applicable_metric_metadata(metric: str, metric_label: str, parts: Iterable[str]) -> str:
+    """Qualifiers apply to an unlabelled or matching metric, never another one."""
+    applicable = []
+    for part in parts:
+        labels = {_normal_metric(marker.group()) for marker in _METRIC.finditer(part)}
+        if not labels or (metric, metric_label) in labels:
+            applicable.append(part)
+    return "\n".join(applicable)
+
+
 def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasurement]:
     """Extract only explicit metric/value/unit bindings, preserving each study.
 
@@ -333,9 +343,12 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             clause, left, right = _clause(text, marker.start())
             end = min(right, markers[index+1].start() if index+1 < len(markers) else len(text))
             tail = text[marker.end():end]
-            match = _VALUE_UNIT.search(tail)
-            if not match or match.start() > 120:
+            values = list(_VALUE_UNIT.finditer(tail))
+            # Alternatives and sex-specific rows need an explicit row model;
+            # one label must not silently select the first of several values.
+            if len(values) != 1 or values[0].start() > 120:
                 continue
+            match = values[0]
             gap = tail[:match.start()]
             # 'A NOAEL of 100 ... could not be established' qualifies the
             # candidate after its value. Fail closed on the whole clause.
@@ -360,7 +373,7 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             # A prediction adjective attached to the next metric must not
             # reclassify a preceding source-reported value in the same clause.
             suffix_evidence = _current_value_suffix(suffix, has_next_metric=index+1 < len(markers) and end == markers[index+1].start())
-            local_evidence = " ".join((prefix, gap, suffix_evidence, value_name, heading, metadata_context))
+            local_evidence = " ".join((prefix, gap, suffix_evidence))
             candidates.append((metric, metric_label, match, clause, local_evidence))
         if not markers:
             labels = list(_METRIC.finditer(" ".join((value_name, heading.rsplit(">", 1)[-1]))))
@@ -370,13 +383,16 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             negative_prefix = bool(values and re.search(r"[−-]\s*$", text[:values[0].start()]))
             unparsed_qualifier = bool(values and _UNPARSED_QUALIFIER.search(text[:values[0].start()]))
             unbound_prefix_number = bool(values and re.search(_NUMBER, _DURATION.sub("", text[:values[0].start()])))
-            binding_context = "\n".join((text, value_name, heading, metadata_context))
             if (len(unique) == 1 and len(values) == 1 and not text.lstrip().startswith("[")
                     and not negative_prefix and not unparsed_qualifier and not unbound_prefix_number
-                    and not _NEGATED.search(binding_context)):
+                    and not _NEGATED.search(text)):
                 metric, metric_label = next(iter(unique))
-                candidates.append((metric, metric_label, values[0], text, f"{value_name} {heading} {metadata_context} {text}"))
+                candidates.append((metric, metric_label, values[0], text, text))
         for metric, metric_label, match, clause, local_evidence in candidates:
+            applicable_metadata = _applicable_metric_metadata(
+                metric, metric_label, (value_name, *heading.split(">"), *source_context.splitlines()))
+            if _NEGATED.search(applicable_metadata):
+                continue
             parsed = _parse_value(match)
             if parsed is None:
                 continue
@@ -396,7 +412,7 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
                 warnings = (*warnings, "multi_metric_context_not_attributed")
             if context_discarded:
                 warnings = (*warnings, "sibling_metric_context_not_attributed")
-            evidence = "predicted" if _PREDICTED.search(local_evidence) else "reported"
+            evidence = "predicted" if _PREDICTED.search(local_evidence + "\n" + applicable_metadata) else "reported"
             if evidence == "predicted":
                 study_type = "unknown" if multi_metric_context else "in_silico"
                 warnings = (*warnings, "predicted_value_not_measured")

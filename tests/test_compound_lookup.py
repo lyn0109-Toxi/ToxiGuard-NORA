@@ -258,6 +258,21 @@ class CompoundLookupTests(unittest.TestCase):
         for metric in ("NOAEL", "LOAEL", "NOEL", "LOEL", "BMD", "BMDL"):
             self.assertEqual(endpoint_tags("Effect Level", f"{metric} 10 mg/kg/day"), ("general_toxicity",))
 
+    def test_response_qualified_bmdl_routes_to_general_toxicity_and_survives_cap(self):
+        for label in ("BMDL10", "BMDL5", "BMDL10.5"):
+            self.assertEqual(endpoint_tags("Effect Level", f"{label} = 2 mg/kg/day in rats,oral28days"), ("general_toxicity",))
+        self.assertEqual(endpoint_tags("Notes", "BMDLetter is an unrelated identifier."), ())
+        payload = record()
+        texts = [{"String": f"Unclassified source paragraph {index}."} for index in range(100)]
+        texts.extend({"String": f"{label} = 2 mg/kg/day in rats,oral28days"} for label in ("BMDL10", "BMDL5", "BMDL10.5"))
+        payload["Record"]["Section"][0]["Section"].insert(0, {
+            "TOCHeading": "Effect Level", "Information": [{"ReferenceNumber": 1, "Value": {"StringWithMarkup": texts}}],
+        })
+        result = lookup_compound("synthetic compound", fetch_json=FixtureFetch(toxicity=payload))
+        retained = [finding for finding in result.findings if finding.text.startswith("BMDL")]
+        self.assertEqual(len(retained), 3)
+        self.assertTrue(all(finding.endpoint_keys == ("general_toxicity",) for finding in retained))
+
     def test_transport_is_bounded_and_classifies_http_and_json_errors(self):
         class Response(io.BytesIO):
             def geturl(self):

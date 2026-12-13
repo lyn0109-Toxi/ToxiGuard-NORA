@@ -100,6 +100,16 @@ class ToxicologyDataTests(unittest.TestCase):
         values = parse("Rat oral NOAEL 10 mg/kg/day and LOAEL 30 mg/kg/day.")
         self.assertEqual([(v.metric, v.value) for v in values], [("NOAEL", 10), ("LOAEL", 30)])
 
+    def test_explicit_metric_does_not_select_first_alternative_or_sex_specific_value(self):
+        for text in ("NOAEL 50 mg/kg/day or 100 mg/kg/day",
+                     "NOAEL 50 mg/kg/day in males and 100 mg/kg/day in females"):
+            with self.subTest(text=text):
+                self.assertEqual(parse(text), [])
+        value, = parse("NOAEL 50 mg/kg/day in rats orally for 28 days")
+        self.assertEqual((value.value, value.unit), (50, "mg/kg/day"))
+        values = parse("NOAEL 50 mg/kg/day and LOAEL 100 mg/kg/day")
+        self.assertEqual([(value.metric, value.value) for value in values], [("NOAEL", 50), ("LOAEL", 100)])
+
     def test_mixed_animal_and_cell_metrics_do_not_share_study_context(self):
         text = "NOAEL 10 mg/kg/day in a 28-day rat oral study, whereas an in vitro IC50 was 5 µM"
         values = parse(text)
@@ -198,6 +208,23 @@ class ToxicologyDataTests(unittest.TestCase):
         value, = parse("100 mg/kg/day", value_name="NOAEL", study_context="LOAEL was not established.")
         self.assertEqual(value.metric, "NOAEL")
         self.assertIn("sibling_metric_context_not_attributed", value.warnings)
+
+    def test_same_information_denial_applies_to_explicit_and_bare_values(self):
+        for text in ("NOAEL=100 mg/kg/day", "100 mg/kg/day"):
+            for context in ("Not established in this study.", "NOAEL could not be established."):
+                with self.subTest(text=text, context=context):
+                    self.assertEqual(parse(text, value_name="NOAEL", study_context=context), [])
+            independent, = parse(text, value_name="NOAEL", study_context="LOAEL could not be established.")
+            self.assertEqual(independent.metric, "NOAEL")
+
+    def test_same_information_prediction_is_scoped_to_current_metric(self):
+        for text in ("NOAEL=100 mg/kg/day", "100 mg/kg/day"):
+            with self.subTest(text=text):
+                predicted, = parse(text, value_name="NOAEL", study_context="Predicted NOAEL from QSAR, rat oral 28 days.")
+                self.assertEqual(predicted.evidence_kind, "predicted")
+                self.assertEqual((predicted.species, predicted.route, predicted.duration), (UNKNOWN, UNKNOWN, UNKNOWN))
+                independent, = parse(text, value_name="NOAEL", study_context="Predicted LOAEL from QSAR.")
+                self.assertEqual(independent.evidence_kind, "reported")
 
     def test_prediction_flags_are_retained(self):
         value, = parse("Predicted LD50 = 450 mg/kg (QSAR).")
@@ -369,6 +396,8 @@ class ToxicologyDataTests(unittest.TestCase):
             metric_summary([], "NOEL")
 
     def test_illustrative_examples_are_not_attributed_as_study_values(self):
+        self.assertEqual(parse("Example: NOAEL 100 mg/kg/day."), [])
+        self.assertEqual(parse("100 mg/kg/day", value_name="NOAEL", study_context="Example value for documentation."), [])
         self.assertEqual(parse("For example, NOAEL 100 mg/kg/day could be used."), [])
         self.assertEqual(parse("Hypothetical LD50 300 mg/kg."), [])
         for prefix in ("e.g., ", "E.G., ", "e.g. ", "e.g.: "):
