@@ -179,6 +179,30 @@ render_validation_workbench(st.session_state.qa_project, "liver", "en")
         self.assertEqual(next(item for item in app.text_input if item.label == "Dataset version").value, "")
         self.assertFalse(any("This CSV is entirely fictional" in item.value for item in app.info))
 
+        # An empty model choice from the prediction workflow must not turn the
+        # explicitly loaded training fixture into a baseline-only demonstration.
+        mode_widget = next(item for item in app.radio if item.label == "Analysis mode")
+        scope = mode_widget.key.removesuffix("_mode")
+        app.session_state[scope + "_models"] = []
+        mode_widget.set_value("training").run()
+        self.assertFalse(app.exception)
+        self.assertEqual(next(item for item in app.multiselect if item.label == "Models to compare").value, [])
+        next(item for item in app.number_input if item.label == "Positive classification threshold").set_value(0.35).run()
+        next(item for item in app.number_input if item.label == "Random seed").set_value(7).run()
+        next(item for item in app.selectbox if item.label == "Group bootstrap resamples").set_value(100).run()
+        next(item for item in app.button if item.label == "Load fictional CSV example").click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual(next(item for item in app.multiselect if item.label == "Models to compare").value,
+                         ["logistic", "random_forest", "gradient_boosting"])
+        self.assertEqual(next(item for item in app.number_input if item.label == "Positive classification threshold").value, 0.35)
+        self.assertEqual(next(item for item in app.number_input if item.label == "Random seed").value, 7)
+        self.assertEqual(next(item for item in app.selectbox if item.label == "Group bootstrap resamples").value, 100)
+        next(item for item in app.button if item.label == "Compare ML models").click().run()
+        self.assertFalse(app.exception)
+        self.assertEqual({model["model_id"] for model in project.validation_runs[-1]["report"]["models"]},
+                         {"dummy", "logistic", "random_forest", "gradient_boosting"})
+        self.assertEqual(project.last_result, before["last_result"])
+
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="nora-validation-workbench-ui-") as directory:

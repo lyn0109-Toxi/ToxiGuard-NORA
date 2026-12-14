@@ -103,6 +103,8 @@ def _load_demo(scope, mode):
     st.session_state[scope + "_input_method"] = "paste"
     st.session_state[scope + "_csv"] = text
     st.session_state[scope + "_demo_origin"] = True
+    if mode == "training":
+        st.session_state[scope + "_models"] = list(MODELS)
     for field, value in {"dataset_version": "SYNTHETIC-DEMO-1", "ground_truth_reference": "Fictional labels for software demonstration only",
                          "context_of_use": "Fictional binary classification software example; no real compound prediction",
                          "reviewer": "Fictional demonstration user", "group_basis": "compound"}.items():

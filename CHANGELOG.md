@@ -2,6 +2,11 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.17.1] - 2026-12-14
+
+- Extended Python compatibility validation through 3.14 after observing that version in the deployed Streamlit environment; CI now covers Python 3.11–3.14.
+- Explicitly initialized all three classifier choices when loading the fictional training example, including after a prior baseline-only selection.
+
 ## [0.17.0] - 2026-12-14
 
 - Added a source-table binary toxicity validation workbench with confusion matrices, false-negative metrics, 95% intervals, ROC/AP, Brier and calibration diagnostics, plus PNG/CSV/JSON exports.

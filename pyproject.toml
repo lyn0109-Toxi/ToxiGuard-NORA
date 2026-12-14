@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "toxiguard-nora"
-version = "0.17.0"
+version = "0.17.1"
 description = "Ontology-driven evidence assurance for AI/NAM early-toxicity decisions"
 readme = "README.md"
-requires-python = ">=3.11,<3.14"
+requires-python = ">=3.11,<3.15"
 license = {text = "Proprietary"}
 authors = [
   {name = "Youngnam Lee", email = "youngnam.lee@slu.edu"}
