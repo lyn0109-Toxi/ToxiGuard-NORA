@@ -84,6 +84,7 @@ with _nora_import_lock:
         endpoint_lookup_summary,
         lookup_state,
         save_lookup_summary,
+        supplement_saved_lookup,
     )
     from nora.guideline_references import (
         load_guideline_references,
@@ -327,6 +328,9 @@ def project() -> ProjectBundle:
         st.session_state.assessment_result = None
         _clear_assessment_widgets(current.project_id)
         st.session_state.endpoint_navigation_revision = st.session_state.get("endpoint_navigation_revision", 0) + 1
+    if supplement_saved_lookup(current):
+        st.session_state.assessment_result = None
+        get_store().save(current)
     return current
 
 
@@ -577,6 +581,15 @@ def _render_compound_lookup(endpoint_key: str | None = None) -> None:
 
 
 def _compound_entry() -> bool:
+    current = project()
+    if current.compound_name:
+        with st.expander(L("성분 검색·저장 검토", "Search and saved compound reviews"),
+                         expanded=bool(st.session_state.get("compound_name_error"))):
+            return _compound_entry_form()
+    return _compound_entry_form()
+
+
+def _compound_entry_form() -> bool:
     p = project()
     name = p.compound_name or p.assessment_input.product.active_substance
     st.markdown(f"### {safe_html(L('물질명으로 독성 자료 찾기', 'Find toxicity references by compound name'))}")
@@ -687,8 +700,7 @@ def header() -> None:
         )
     with right:
         st.markdown(
-            f'<div class="nora-language-anchor"><span>{safe_html(T("language"))}</span>'
-            f'<strong>{safe_html(L("한국어 / English", "Korean / English"))}</strong></div>',
+            f'<div class="nora-language-anchor"><span>{safe_html(T("language"))}</span></div>',
             unsafe_allow_html=True,
         )
         st.radio(
@@ -709,11 +721,11 @@ def header() -> None:
     identity_error = compound_identity_issue(p)
     if identity_error:
         st.error(identity_error)
-    st.markdown(
-        f'<div class="nora-trust-line"><strong>{safe_html(T("tagline"))}</strong>'
-        '</div>',
-        unsafe_allow_html=True,
-    )
+    if st.session_state.get(NAV_PAGE_KEY) != "overview" or not p.compound_name:
+        st.markdown(
+            f'<div class="nora-trust-line"><strong>{safe_html(T("tagline"))}</strong></div>',
+            unsafe_allow_html=True,
+        )
 
 
 def status_strip() -> None:
@@ -1153,23 +1165,28 @@ def page_project_overview() -> None:
     if st.session_state.get("compound_name_error") or (st.session_state.get("compound_name_required") and not compound_ready):
         return
 
-    cou = p.assessment_input.context_of_use
-    product = p.assessment_input.product
     current = result()
     review = build_toxicology_review(p) if compound_ready else None
     if review is not None:
-        if review["status"] in {"ambiguous", "unavailable", "not_found", "partial"}:
-            st.warning(L("검색 범위가 제한되었거나 물질 확인이 필요합니다. 아래 ‘검색 원문·수정’에서 확인하세요.",
-                         "Search coverage is limited or the identity needs confirmation. Open Search sources and edits below."))
-        render_review_summary(review, language())
-        st.button(L("시험 계획 조건 입력", "Enter study planning context"), key=f"tox_context_{p.project_id}",
-                  on_click=queue_navigation, args=("assessment",))
-    render_preclinical_explorer(p.assessment_input, current, language(), states=endpoint_result_states(p),
-                               on_assess=_open_endpoint_assessment, review=review)
+        render_review_summary(review, language(), key=p.project_id, on_assess=_open_endpoint_assessment)
+        with st.expander(L("영역별 R0–R5·전체 일러스트", "Domain R0–R5 and all illustrations"), expanded=False):
+            render_preclinical_explorer(p.assessment_input, current, language(), states=endpoint_result_states(p),
+                                       on_assess=_open_endpoint_assessment, review=review, show_detail=False)
+    else:
+        render_preclinical_explorer(p.assessment_input, current, language(), states=endpoint_result_states(p),
+                                   on_assess=_open_endpoint_assessment)
     if not compound_ready:
         return
-    with st.expander(L("검색 원문·수정", "Search sources and edits"), expanded=review["status"] in {"ambiguous", "unavailable", "not_found"}):
+    with st.expander(L("검색 원문·수정", "Search sources and edits"),
+                     expanded=review["status"] == "ambiguous" or (not review["findings"] and review["status"] in {"unavailable", "not_found"})):
         _render_compound_lookup()
+    with st.expander(L("프로젝트 도구·가이드라인", "Project tools and guidance"), expanded=False):
+        _render_overview_workspace_options(p, current)
+
+
+def _render_overview_workspace_options(p: ProjectBundle, current) -> None:
+    cou = p.assessment_input.context_of_use
+    product = p.assessment_input.product
     render_guideline_library()
     next_title, next_description, next_page = _next_action_state()
     render_next_action(next_title, next_description, T("next_best_action"))

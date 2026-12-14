@@ -12,9 +12,10 @@ import streamlit as st
 
 from .endpoint_profiles import PROFILE_BY_KEY
 from .toxicology_data import measurement_display_value
+from .toxicology_review import preferred_review_domain, review_availability
 from .toxicology_visuals import (
     build_visual_bundle, render_endpoint_apng, render_endpoint_png,
-    render_toxicity_overview_png,
+    render_toxicity_overview_png, display_source_findings,
 )
 
 
@@ -57,7 +58,7 @@ def _bundle(payload: str, language: str) -> bytes:
 
 def _csv_bytes(rows: list[dict]) -> bytes:
     output = io.StringIO(newline="")
-    fields = ["metric", "metric_label", "value_text", "unit", "comparator", "species", "route", "duration",
+    fields = ["measurement_id", "metric", "metric_label", "value_text", "unit", "comparator", "species", "route", "duration", "test_substance", "substance_scope", "evidence_type", "source_finding_ids",
               "evidence_kind", "context_complete", "source_name", "source_url", "pubchem_url", "source_excerpt", "source_context"]
     writer = csv.DictWriter(output, fieldnames=fields, extrasaction="ignore")
     writer.writeheader()
@@ -68,84 +69,118 @@ def _csv_bytes(rows: list[dict]) -> bytes:
     return output.getvalue().encode("utf-8-sig")
 
 
-def render_review_summary(review: dict, language: str = "ko") -> None:
-    st.markdown("### " + _l("성분별 독성 데이터 지도", "Compound toxicology data map", language))
+def _select_visual_domain(key: str, endpoint_key: str) -> None:
+    st.session_state[f"tox_focus_{key}"] = endpoint_key
+
+
+def render_review_summary(review: dict, language: str = "ko", *, key: str = "overview", on_assess=None) -> None:
+    """One selected evidence story; full maps, text and exports are optional."""
+    available = review_availability(review)
     identity = review["identity"]
-    st.caption(" · ".join(str(x) for x in [review["compound_name"], f"CID {identity['cid']}" if identity.get("cid") else "",
-                                          identity.get("molecular_formula", "")] if x))
-    columns = st.columns(3)
-    for column, metric in zip(columns, ("NOAEL", "LOAEL", "LD50")):
-        values = [m for m in review["measurements"] if m["metric"] == metric]
-        label = _l("미확인", "Not identified", language)
-        if len(values) == 1:
-            label = measurement_display_value(values[0])
-        elif values:
-            label = _l(f"{len(values)}건의 수치", f"{len(values)} separate values", language)
-        column.metric(metric, label)
-        if len(values) == 1:
-            row = values[0]
-            kind = _l("예측값 · 미측정", "Predicted · not measured", language) if row["evidence_kind"] == "predicted" else _l("원문 보고 · 검증 필요", "Source-reported · verify", language)
-            column.caption(kind + " · " + " / ".join(str(row[k]) for k in ("species", "route", "duration")))
-            if not row["context_complete"]:
-                column.caption(_l("시험 조건 미확인", "Study context incomplete", language))
-        elif values:
-            count = sum(row["evidence_kind"] == "predicted" for row in values)
-            column.caption(_l(f"예측 {count}건 포함 · 시험별 원문 확인", f"Includes {count} predicted · inspect each source", language))
-    st.caption(_l("원문 보고값·예측값을 구분합니다. 시험별 조건이 다르며 사람 안전용량으로 환산하지 않습니다.",
-                  "Source-reported and predicted values are distinguished, kept study-specific and not converted to a human safe dose.", language))
-    # A single overview is readable at full width; detailed figures live in the
-    # existing twelve-domain atlas directly below.
-    png = _figure(_payload(review), "all", language)
-    st.image(png, caption=_l("자료가 없는 영역도 표시됩니다. 개수와 색은 독성 강도를 뜻하지 않습니다.",
-                            "Missing domains remain visible. Counts and colors do not represent toxicity severity.", language), use_container_width=True)
+    st.markdown("### " + _l("독성 핵심 보기", "Toxicology at a glance", language))
+    st.caption(" · ".join(str(x) for x in [review["compound_name"], f"CID {identity['cid']}" if identity.get("cid") else ""] if x))
+    if available["has_sources"]:
+        st.success(_l(f"참고자료 {available['source_count']}건 · 시험별 수치 {available['value_count']}건",
+                      f"{available['source_count']} reference passages · {available['value_count']} study values", language))
+        if available["retrieval_failed"]:
+            st.caption(_l("저장된 자료 표시 중 · 최근 검색은 완료되지 않았습니다.", "Showing saved references · the latest search did not complete.", language))
+    else:
+        messages = {
+            "unavailable": ("검색 연결 실패 · 독성 자료 유무를 판단할 수 없습니다.", "Search unavailable · evidence availability is unknown."),
+            "not_found": ("물질 식별을 완료하지 못했습니다. 영문명·CAS로 다시 검색하세요.", "Compound identity unresolved. Retry the English name or CAS."),
+            "ambiguous": ("검색 물질을 선택해 주세요.", "Select the matched compound."),
+        }
+        message = messages.get(review.get("status"), ("이 조회에서 원문을 가져오지 못했습니다.", "No source passages were retrieved in this search."))
+        st.info(_l(*message, language))
+    metrics = [(metric, [row for row in review["measurements"] if row["metric"] == metric]) for metric in ("NOAEL", "LOAEL", "LD50")]
+    present = [(metric, rows) for metric, rows in metrics if rows]
+    if present:
+        singles = [(metric, rows) for metric, rows in present if len(rows) == 1]
+        if singles:
+            for column, (metric, rows) in zip(st.columns(len(singles)), singles):
+                row = rows[0]
+                column.metric(metric, measurement_display_value(row))
+                kind = _l("예측", "Predicted", language) if row["evidence_kind"] == "predicted" else _l("원문 보고", "Source-reported", language)
+                column.caption(kind + " · " + " / ".join(str(row[k]) for k in ("species", "route", "duration")))
+        multiple = [f"{metric} {len(rows)}" for metric, rows in present if len(rows) > 1]
+        if multiple:
+            st.caption(_l("시험별 보고값 · ", "Separate study values · ", language) + " / ".join(multiple))
+        if any(row.get("substance_scope") == "source_form" for row in review["measurements"]):
+            st.caption(_l("별도 형태·용량기준 확인이 필요한 보고값이 포함됩니다.", "Includes source values requiring form/dose-basis review.", language))
+    elif available["has_sources"]:
+        st.caption(_l("독성 원문은 있습니다. 이 조회에서 NOAEL·LD50 등의 명시 수치는 미확인입니다.",
+                      "Toxicity references are available; explicit NOAEL/LD50 values were not identified in this search.", language))
+    st.caption(_l("자료 건수는 독성 강도가 아닙니다. 임상 경고와 비임상 시험값을 구분해 보세요.",
+                  "Counts are not toxicity severity. Clinical warnings and nonclinical study values are distinguished.", language))
+
+    keys = list(PROFILE_BY_KEY)
+    preferred = preferred_review_domain(review)
+    numeric = sorted(review["measurements"], key=lambda row: row.get("evidence_type") != "official_nonclinical_table")
+    if numeric:
+        numeric_domain = next((row["endpoint_keys"][0] for row in numeric if row.get("endpoint_keys")), None)
+        if numeric_domain:
+            st.button(_l("비임상 수치 보기", "View nonclinical values", language), key=f"tox_numeric_{key}",
+                      on_click=_select_visual_domain, args=(key, numeric_domain),
+                      disabled=st.session_state.get(f"tox_focus_{key}", preferred) == numeric_domain)
+    labels = {name: (PROFILE_BY_KEY[name].en if language == "en" else PROFILE_BY_KEY[name].ko)
+              + f" · {sum(name in item.get('endpoint_keys', []) for item in review['findings'])}" for name in keys}
+    selected = st.radio(_l("핵심 영역", "Evidence domain", language), keys, index=keys.index(preferred),
+                        format_func=lambda name, labels=labels: labels[name], horizontal=True, key=f"tox_focus_{key}")
+    render_endpoint_data(review, selected, language, f"overview_{key}", animate_default=available["has_sources"])
+    if on_assess is not None:
+        st.button(_l("이 영역 R0–R5 검토", "Review this domain's R0–R5", language), key=f"tox_assess_{key}_{selected}",
+                  on_click=on_assess, args=(selected,))
+
     with st.expander(_l("시험별 수치·원문 출처", "Study values and original sources", language), expanded=False):
-        if not review["measurements"]:
-            st.info(_l("확인된 수치가 없습니다. 원문 보고서를 업로드하면 명시된 NOAEL·LOAEL 등을 추가로 표시합니다.",
-                       "No explicit values were identified. Upload an original report to display its labelled NOAEL, LOAEL and other values.", language))
-        for index, row in enumerate(review["measurements"], 1):
-            metric = row.get("metric_label") or row["metric"]
-            st.markdown(f"**{index}. {escape(metric)} · {escape(measurement_display_value(row))}**")
+        if review["measurements"]:
+            labels = {i: f"{row.get('metric_label') or row['metric']} {measurement_display_value(row)} · {row['species']} / {row['duration']}" for i, row in enumerate(review["measurements"])}
+            choice = st.selectbox(_l("확인할 시험값", "Study value to inspect", language), list(labels),
+                                  format_func=lambda i, labels=labels: labels[i], key=f"tox_study_{key}")
+            row = review["measurements"][choice]
             st.caption(" · ".join(str(row[k]) for k in ("species", "route", "duration", "evidence_kind")))
+            if row.get("substance_scope") == "source_form":
+                st.warning(_l("형태·용량기준 확인: ", "Review form/dose basis: ", language) + row.get("test_substance", ""))
             st.text(row["source_excerpt"])
             if row.get("source_context") and row["source_context"] != row["source_excerpt"]:
-                st.text(row["source_context"])
+                with st.expander(_l("출처의 시험조건", "Source study context", language)):
+                    st.text(row["source_context"])
             st.caption(row.get("source_name", ""))
             url = row.get("source_url") or row.get("pubchem_url")
             if url:
-                st.link_button(_l("원문", "Source", language), url, key=f"tox_value_source_{index}")
-            for warning in row.get("warnings", []):
-                st.caption(str(warning))
+                st.link_button(_l("원문", "Source", language), url, key=f"tox_value_source_{key}_{choice}")
+        else:
+            st.info(_l("명시 수치 미확인 · 원문 보고서를 추가해 검토할 수 있습니다.", "Explicit values unidentified · add an original study report for review.", language))
         st.download_button(_l("독성 수치 CSV", "Toxicology values CSV", language), _csv_bytes(review["measurements"]),
                            file_name="toxicology_study_values.csv", mime="text/csv", key="tox_values_csv")
         st.download_button(_l("전체 데이터·출처 JSON", "Data and provenance JSON", language),
                            json.dumps(review, ensure_ascii=False, indent=2, allow_nan=False).encode(),
                            file_name="toxicology_review.json", mime="application/json", key="tox_data_json")
-    with st.expander(_l("어떤 시험을 검토할까요?", "Which studies should be reviewed?", language), expanded=False):
-        st.caption(" · ".join(f"{key}: {value or '—'}" for key, value in review["context"].items()))
-        st.caption(_l("개발 맥락에 따른 설계 초안입니다. 법정 필수시험 확정이나 시험 면제를 뜻하지 않습니다. NAM은 해당 사용 목적에 맞는 검증이 필요합니다.",
-                      "A context-dependent design draft, not a mandatory battery or waiver. NAMs need validation for their intended use.", language))
-        statuses = {"context_needed": _l("조건 입력 필요", "Context needed", language),
-                    "review_first": _l("우선 설계 검토", "Prioritize design review", language),
-                    "data_review": _l("자료·기전 검토", "Review evidence and mechanism", language)}
-        for item in review["study_plan"]:
-            profile = PROFILE_BY_KEY[item["endpoint_key"]]
-            st.markdown(f"**{profile.en if language == 'en' else profile.ko} · {statuses[item['status']]}**")
-            st.caption(item[f"title_{language}"] + " · " + item[f"reason_{language}"])
-    st.download_button(_l("데이터 지도 PNG", "Data map PNG", language), png,
-                       file_name="toxicology_overview.png", mime="image/png", key="tox_overview_png")
-    if st.button(_l("12개 항목의 데이터 PNG 세트 준비", "Prepare all 12 data PNGs", language), key="tox_prepare_bundle"):
-        st.session_state["tox_bundle_payload"] = _payload(review)
-    if st.session_state.get("tox_bundle_payload") == _payload(review):
-        st.download_button(_l("데이터 PNG·원자료 ZIP 받기", "Download data PNGs and sources ZIP", language),
-                           _bundle(_payload(review), language), file_name="toxicology_visual_data.zip",
-                           mime="application/zip", key="tox_bundle_download")
+    with st.expander(_l("전체 지도·시험 계획·다운로드", "Full map, study plan and downloads", language), expanded=False):
+        png = _figure(_payload(review), "all", language)
+        if st.checkbox(_l("전체 지도 펼치기", "Show the full map", language), key=f"tox_full_map_{key}"):
+            st.image(png, use_container_width=True)
+        st.caption(_l("제품·경로·단계·기간에 따른 검토 초안입니다. 필수시험 확정이나 시험 면제를 뜻하지 않습니다.",
+                      "A context-dependent review draft; not a mandatory battery or study waiver.", language))
+        st.dataframe([{_l("영역", "Domain", language): (PROFILE_BY_KEY[item["endpoint_key"]].en if language == "en" else PROFILE_BY_KEY[item["endpoint_key"]].ko),
+                       _l("시험 검토", "Study review", language): item[f"title_{language}"],
+                       _l("조건", "Context", language): item[f"reason_{language}"]} for item in review["study_plan"]],
+                     hide_index=True, use_container_width=True)
+        st.download_button(_l("데이터 지도 PNG", "Data map PNG", language), png,
+                           file_name="toxicology_overview.png", mime="image/png", key="tox_overview_png")
+        if st.button(_l("12개 항목의 데이터 PNG 세트 준비", "Prepare all 12 data PNGs", language), key="tox_prepare_bundle"):
+            st.session_state["tox_bundle_payload"] = _payload(review)
+        if st.session_state.get("tox_bundle_payload") == _payload(review):
+            st.download_button(_l("데이터 PNG·원자료 ZIP 받기", "Download data PNGs and sources ZIP", language),
+                               _bundle(_payload(review), language), file_name="toxicology_visual_data.zip",
+                               mime="application/zip", key="tox_bundle_download")
 
 
-def render_endpoint_data(review: dict, endpoint_key: str, language: str, widget_key: str) -> None:
+def render_endpoint_data(review: dict, endpoint_key: str, language: str, widget_key: str, *, animate_default: bool = False) -> None:
     payload = _payload(review, endpoint_key)
     png = _figure(payload, endpoint_key, language)
-    play = st.checkbox(_l("그림으로 순서 설명 재생", "Play the visual explanation", language), value=False,
+    play = st.checkbox(_l("핵심 설명 재생", "Play the key points", language), value=animate_default,
                        key=f"tox_animate_{widget_key}_{endpoint_key}")
+    animation = None
     if play:
         animation = _figure(payload, endpoint_key, language, True)
         static_url = "data:image/png;base64," + base64.b64encode(png).decode()
@@ -154,19 +189,27 @@ def render_endpoint_data(review: dict, endpoint_key: str, language: str, widget_
         st.markdown(f'<picture><source media="(prefers-reduced-motion: reduce)" srcset="{static_url}">'
                     f'<img src="{animation_url}" alt="{alt}" style="width:100%;height:auto;border-radius:18px"></picture>',
                     unsafe_allow_html=True)
-        st.download_button(_l("설명 애니메이션 PNG", "Explanatory animated PNG", language), animation,
-                           file_name=f"{endpoint_key}_explanation.apng", mime="image/apng", key=f"tox_apng_{widget_key}_{endpoint_key}")
     else:
         st.image(png, use_container_width=True)
-    st.download_button(_l("이 성분·항목의 데이터 PNG", "This compound/domain data PNG", language), png,
-                       file_name=f"{endpoint_key}_toxicology.png", mime="image/png", key=f"tox_png_{widget_key}_{endpoint_key}")
-    sources = [f for f in review["findings"] if endpoint_key in f.get("endpoint_keys", [])]
-    with st.expander(_l(f"원문 확인 · {len(sources)}건", f"Original excerpts · {len(sources)}", language), expanded=False):
-        for index, source in enumerate(sources, 1):
-            st.caption(f"{index}. {source.get('heading', '')} · {source.get('source_name', '')}")
+    sources = [item for item in review["findings"] if endpoint_key in item.get("endpoint_keys", [])]
+    unique = display_source_findings(sources)
+    with st.expander(_l("원문·PNG 내보내기", "Sources and PNG exports", language), expanded=False):
+        st.download_button(_l("이 성분·항목의 데이터 PNG", "This compound/domain data PNG", language), png,
+                           file_name=f"{endpoint_key}_toxicology.png", mime="image/png", key=f"tox_png_{widget_key}_{endpoint_key}")
+        if animation is not None:
+            st.download_button(_l("설명 애니메이션 PNG", "Explanatory animated PNG", language), animation,
+                               file_name=f"{endpoint_key}_explanation.apng", mime="image/apng", key=f"tox_apng_{widget_key}_{endpoint_key}")
+        st.caption(_l(f"원문 {len(sources)}건 · 중복 표시 정리 후 {len(unique)}건", f"{len(sources)} source records · {len(unique)} distinct displays", language))
+        if unique:
+            labels = {i: (item.get('source_name', '') + ' · ' + (item.get('source_location') or item.get('heading', '').rsplit('>', 1)[-1])) for i, item in enumerate(unique)}
+            index = st.selectbox(_l("확인할 발췌", "Excerpt to inspect", language), list(labels),
+                                 format_func=lambda i, labels=labels: labels[i], key=f"tox_source_choice_{widget_key}_{endpoint_key}")
+            source = unique[index]
+            st.caption(source.get("source_name", ""))
             st.text(source["text"])
             if source.get("study_context") and source["study_context"] != source["text"]:
-                st.text(source["study_context"])
+                with st.expander(_l("출처 조건·메타데이터", "Source context and metadata", language)):
+                    st.text(source["study_context"])
             url = source.get("source_url") or source.get("pubchem_url")
             if url:
                 st.link_button(_l("자료 출처", "Reference source", language), url,

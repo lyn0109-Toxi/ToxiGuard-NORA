@@ -11,7 +11,7 @@ from PIL import Image, ImageChops, ImageDraw
 
 from nora.endpoint_profiles import PROFILE_BY_KEY
 from nora.toxicology_visuals import (
-    HEIGHT, WIDTH, build_visual_bundle, render_endpoint_apng,
+    HEIGHT, WIDTH, build_visual_bundle, display_source_findings, render_endpoint_apng,
     render_endpoint_png, render_toxicity_overview_png,
 )
 
@@ -49,6 +49,43 @@ def payload(data):
 
 
 class ToxicologyVisualTests(unittest.TestCase):
+    def test_display_deduplication_keeps_independent_context_and_originals(self):
+        first = finding()
+        duplicate = {**first, "finding_id": "duplicate-only", "text": "  " + first["text"] + "\n"}
+        another_study = {**first, "finding_id": "different-study", "study_context": "A different exposure period."}
+        rows = [first, duplicate, another_study]
+        self.assertEqual(len(display_source_findings(rows)), 2)
+        data = render_endpoint_png("Fixture only", "liver", rows)
+        # The shorter presentation must not remove source evidence from export.
+        self.assertEqual(payload(data)["findings"], rows)
+
+    def test_curated_source_types_and_related_form_are_visible_without_rewriting_sources(self):
+        labels = []
+        original_text = ImageDraw.ImageDraw.text
+        def capture(draw, xy, text, *args, **kwargs):
+            labels.append(text)
+            return original_text(draw, xy, text, *args, **kwargs)
+        generic = {**finding(), "finding_id": "generic", "text": "Generic source text retained in metadata."}
+        clinical = {**finding(), "finding_id": "clinical", "evidence_type": "clinical_label",
+                    "text": "Clinical source original remains complete.", "display_text_en": "Clinical warning from the stated source."}
+        table = {**finding(), "finding_id": "table", "evidence_type": "official_nonclinical_table",
+                 "text": "Structured table transcription: a source-form study value.",
+                 "display_text_en": "Source-form study table; inspect the dose basis."}
+        rows = [generic, table, clinical]
+        self.assertEqual([r["finding_id"] for r in display_source_findings(rows)], ["clinical", "table", "generic"])
+        substance = "Tacrolimus hydrate (source-form dose basis; confirmation needed)"
+        value = measurement(substance_scope="source_form", test_substance=substance)
+        with patch.object(ImageDraw.ImageDraw, "text", new=capture):
+            data = render_endpoint_png("Fixture only", "liver", rows, [value], language="en")
+        self.assertIn("Clinical warning", labels)
+        self.assertIn("Official table · structured", labels)
+        self.assertIn("Form / dose basis", labels)
+        self.assertTrue(any("Tacrolimus hydrate" in label for label in labels))
+        self.assertFalse(any("Generic source text" in label for label in labels))
+        self.assertEqual(payload(data)["findings"], rows)
+        self.assertEqual(payload(data)["measurements"][0]["test_substance"], substance)
+        self.assertEqual(payload(data)["measurements"][0]["substance_scope"], "source_form")
+
     def test_endpoint_png_is_readable_size_and_preserves_separate_study_contexts(self):
         records = [measurement(), measurement("LD50", value=2000, value_text="2,000", unit="mg/kg", duration="미확인", context_complete=False),
                    measurement("NOAEL", endpoint="kidney", value=99, value_text="99")]
@@ -56,7 +93,8 @@ class ToxicologyVisualTests(unittest.TestCase):
                  {"endpoint_key": "kidney", "title_ko": "신장 시험 검토", "status": "data_review"}]
         data = render_endpoint_png("가상 물질 · 검증 전용", "liver", [finding()], records, plans, cid=123)
         with Image.open(BytesIO(data)) as image:
-            self.assertEqual(image.size, (WIDTH, HEIGHT))
+            self.assertEqual(image.size, (WIDTH, 1275))
+            self.assertLess(image.height, HEIGHT)
             self.assertEqual(image.mode, "RGBA")
             self.assertEqual(image.getextrema()[-1], (255, 255))
         provenance = payload(data)
@@ -68,6 +106,26 @@ class ToxicologyVisualTests(unittest.TestCase):
         self.assertEqual(provenance["findings"][0]["text"], finding()["text"])
         self.assertEqual(provenance["measurements"][0]["source_url"], records[0]["source_url"])
         self.assertNotIn("toxicity_score", provenance)
+
+    def test_sparse_views_are_compact_and_keep_all_source_context(self):
+        records = [measurement(), measurement("LD50", value_text="2,000", value=2000, unit="mg/kg", duration="미확인", context_complete=False),
+                   measurement("IC50", value_text="3–7", value=None, value_low=3, value_high=7, unit="µM", comparator="range", evidence_kind="predicted"),
+                   measurement("LOAEL", value_text="100", value=100)]
+        for count, expected_height in ((0, 1200), (1, 1275), (2, 1275), (3, HEIGHT), (4, HEIGHT)):
+            selected = records[:count]
+            with self.subTest(count=count):
+                data = render_endpoint_png("Fixture only", "liver", [finding()], selected)
+                with Image.open(BytesIO(data)) as image:
+                    self.assertEqual(image.size, (WIDTH, expected_height))
+                self.assertEqual(payload(data)["findings"], [finding()])
+                self.assertEqual(payload(data)["measurements"], selected)
+        # A content-dependent figure still uses one stable canvas in every
+        # animation frame, and never reintroduces empty second-row cards.
+        data = render_endpoint_apng("Fixture only", "liver", [finding()], records[:2])
+        with Image.open(BytesIO(data)) as image:
+            for frame in range(image.n_frames):
+                image.seek(frame)
+                self.assertEqual(image.size, (WIDTH, 1275))
 
     def test_missing_values_remain_missing_and_prediction_range_is_not_averaged(self):
         data = render_endpoint_png("Fixture only", "liver", [finding()])
@@ -112,7 +170,7 @@ class ToxicologyVisualTests(unittest.TestCase):
             durations = []
             for frame in range(image.n_frames):
                 image.seek(frame)
-                crops.append(image.convert("RGB").crop((74, 778, 1120, 1185)))
+                crops.append(image.convert("RGB").crop((74, 778, 1120, 963)))
                 durations.append(image.info["duration"])
             self.assertEqual(durations, [1400, 1700, 1700, 2200])
             for crop in crops[1:]:

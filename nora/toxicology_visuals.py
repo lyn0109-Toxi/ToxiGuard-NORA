@@ -13,6 +13,7 @@ from io import BytesIO
 import json
 import math
 from pathlib import Path
+import re
 from typing import Any
 import zipfile
 
@@ -23,7 +24,7 @@ from .endpoint_profiles import PROFILE_BY_KEY
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_ROOT = ROOT / "assets" / "preclinical"
-VISUAL_VERSION = "nora-source-toxicology-visual-1"
+VISUAL_VERSION = "nora-source-toxicology-visual-2"
 WIDTH, HEIGHT = 1200, 1560
 BG = "#f3f7fa"
 SURFACE = "#ffffff"
@@ -67,6 +68,40 @@ def _records(items: Iterable[Any] | None) -> list[dict[str, Any]]:
         if isinstance(item, Mapping):
             result.append(dict(item))
     return result
+
+
+def display_source_findings(items: Iterable[Any] | None) -> list[dict[str, Any]]:
+    """Collapse exact repeated excerpts for display, never source storage.
+
+    Study context, heading, source identity and discovery labels remain part of
+    the key. Equal dose values or superficially similar clinical language are
+    not evidence that two studies can be merged.
+    """
+    result, seen = [], set()
+    for item in _records(items):
+        identity = {key: value for key, value in item.items()
+                    if key not in {"finding_id", "retrieved_at_utc"}}
+        for key in ("text", "source_excerpt", "heading", "study_context"):
+            if isinstance(identity.get(key), str):
+                identity[key] = " ".join(identity[key].split())
+        key = json.dumps(identity, sort_keys=True, ensure_ascii=False, default=str)
+        if key in seen:
+            continue
+        seen.add(key)
+        result.append(item)
+    priority = {"clinical_label": 0, "official_nonclinical_table": 1}
+    # This is editorial display ordering, not an evidence-quality score. The
+    # original order and every retained passage stay in exported provenance.
+    return sorted(result, key=lambda item: priority.get(item.get("evidence_type"), 2))
+
+
+def _compact_heading(value: Any, language: str) -> str:
+    heading = _text(value, limit=700)
+    # PUG View routes are display scaffolding; retain the complete heading in
+    # provenance. Do not mistake a numeric inequality for a route separator.
+    if " > " in heading and not re.search(r"\b(?:NOAEL|LOAEL|LD50|LC50|IC50|EC50|BMDL\d*)\s*>", heading, re.I):
+        heading = heading.rsplit(" > ", 1)[-1]
+    return heading or _l("독성 원문", "Source excerpt", language)
 
 
 @lru_cache(maxsize=40)
@@ -222,7 +257,22 @@ def _png_info(payload: dict) -> PngImagePlugin.PngInfo:
     return info
 
 
-def _header(canvas, compound_name, cid, title, language):
+def _phase_track(draw, phase: int, language: str) -> None:
+    labels = ((_l("원문", "Sources", language)), (_l("수치", "Values", language)),
+              (_l("계획", "Plan", language)), (_l("출처", "Verify", language)))
+    centers = [888, 970, 1052, 1134]
+    for index, x in enumerate(centers):
+        if index < len(centers) - 1:
+            draw.line((x + 15, 142, centers[index + 1] - 15, 142), fill=LINE, width=2)
+        active = index == phase
+        draw.ellipse((x - 14, 128, x + 14, 156), fill=TEAL if active else "#e3ecf0")
+        draw.text((x - 5, 131), str(index + 1), font=_font(15, True), fill="white" if active else MUTED)
+        font = _font(12, active)
+        draw.text((x - draw.textlength(labels[index], font=font) / 2, 160), labels[index], font=font,
+                  fill=TEAL if active else MUTED)
+
+
+def _header(canvas, compound_name, cid, title, language, phase: int | None = None):
     draw = ImageDraw.Draw(canvas)
     draw.rectangle((0, 0, WIDTH, 114), fill=INK)
     draw.text((34, 20), "TOXIGUARD  /  SOURCE TOXICOLOGY", font=_font(18, True), fill="#97dfd3")
@@ -233,7 +283,9 @@ def _header(canvas, compound_name, cid, title, language):
     if cid is not None:
         draw.text((WIDTH - 255, 24), f"PubChem CID {cid}", font=_fit(draw, f"PubChem CID {cid}", 220, 20, minimum=14), fill="#d7e9ee")
     draw.text((WIDTH - 255, 58), _l("문헌·조건별 정보", "Source & study context", language), font=_font(18), fill="#d7e9ee")
-    draw.text((34, 130), title, font=_fit(draw, title, WIDTH - 68, 31, bold=True, minimum=22), fill=INK)
+    draw.text((34, 130), title, font=_fit(draw, title, WIDTH - (430 if phase is not None else 68), 31, bold=True, minimum=22), fill=INK)
+    if phase is not None:
+        _phase_track(draw, phase, language)
 
 
 def _direction_summary(findings: list[dict], language: str, *, has_measurements: bool = False):
@@ -269,11 +321,19 @@ def _metric_card(draw, box, row, refs, language):
     unit_font = _fit(draw, unit, right - x - 44, 21, minimum=15)
     draw.text((x + 22, y + 127), _wrapped(draw, unit, right - x - 44, unit_font, max_lines=1)[0], font=unit_font, fill=BLUE)
     conditions = " · ".join(value for _, value in _context(row, language))
-    _paragraph(draw, (x + 22, y + 160), conditions, right - x - 44, size=17, fill=MUTED, max_lines=1)
-    if not row.get("context_complete"):
+    related_form = row.get("substance_scope") == "source_form"
+    _paragraph(draw, (x + 22, y + (153 if related_form else 160)), conditions, right - x - 44,
+               size=15 if related_form else 17, fill=MUTED, max_lines=1)
+    if related_form:
+        _pill(draw, (right - 166, y + 117), _l("형태·용량기준 확인", "Form / dose basis", language), fill=SOFT_AMBER, ink=AMBER, size=14, padding=8)
+        substance = _text(row.get("test_substance"), limit=150) or _l("시험물질명 미확인", "Study substance unknown", language)
+        _paragraph(draw, (x + 22, y + 174), _l("시험물질: ", "Test substance: ", language) + substance,
+                   right - x - 44, size=13, fill=AMBER, max_lines=1)
+    elif not row.get("context_complete"):
         _pill(draw, (right - 147, y + 117), _l("조건 미확인", "Context missing", language), fill=SOFT_AMBER, ink=AMBER, size=12, padding=7)
     source = f"{_ref_for(row, refs)}  {_source_title(row)}"
-    _paragraph(draw, (x + 22, bottom - 31), source, right - x - 44, size=15, fill=MUTED, max_lines=1)
+    _paragraph(draw, (x + 22, bottom - (27 if related_form else 31)), source, right - x - 44,
+               size=13 if related_form else 15, fill=MUTED, max_lines=1)
 
 
 def _study_label(item: Any, language: str) -> str:
@@ -286,12 +346,15 @@ def _study_reason(item: Any, language: str) -> str:
     if not isinstance(item, Mapping):
         return ""
     reason = _text(item.get("reason_en" if language == "en" else "reason_ko"), limit=500)
+    # Counts already appear in the evidence panel; keep the next-action area
+    # focused on the one decision the reviewer needs to make.
+    reason = re.sub(r"\s*·\s*(?:원문\s*\d+건\s*연결|\d+\s+linked source passage\(s\))\s*$", "", reason)
     missing = item.get("missing_context") or ()
     if missing:
         labels = {"modality": ("제품 유형", "product type"), "route": ("투여 경로", "route"),
                   "stage": ("개발 단계", "stage"), "duration": ("투여 기간", "duration")}
         missing_label = ", ".join(_l(*labels.get(str(key), (str(key), str(key))), language) for key in missing)
-        reason = _l("미입력: ", "Missing: ", language) + missing_label + (" · " + reason if reason else "")
+        reason = _l("미입력: ", "Missing: ", language) + missing_label
     return reason
 
 
@@ -312,33 +375,55 @@ def _plans_for_endpoint(study_plan: Iterable[Any], endpoint_key: str) -> list[An
 def _source_excerpt_panel(draw, findings, refs, language, phase, *, has_measurements=False):
     """Show exact short excerpts, not a synthesized positive/negative verdict."""
     _panel(draw, (34, 414, 1166, 679), outline=TEAL if phase == 0 else LINE, width=3 if phase == 0 else 1)
-    draw.text((56, 430), _l("원문이 말하는 독성 정보", "Toxicology in source excerpts", language), font=_font(23, True), fill=INK)
-    draw.text((728, 434), _l("발췌문 · 전체 문맥 확인", "Excerpts · review full context", language), font=_font(16), fill=AMBER)
+    draw.text((56, 430), _l("핵심 근거", "Source highlights", language), font=_font(23, True), fill=INK)
+    draw.text((920, 434), _l("짧은 발췌", "Short excerpts", language), font=_font(16), fill=MUTED)
     if not findings:
-        _paragraph(draw, (56, 495), _l("이 항목에 연결된 독성 원문을 찾지 못했습니다.", "No source excerpt was identified for this domain.", language), 1060, size=25, fill=MUTED, max_lines=2)
-        next_step = _l("수치 카드의 출처에서 원문과 시험 조건을 확인하세요.", "Verify the original study and conditions at the value-card sources.", language) if has_measurements else _l("새 원자료를 추가하면 수치와 함께 검토할 수 있습니다.", "Add original study data to review findings alongside the values.", language)
+        _paragraph(draw, (56, 495), _l("이 영역의 연결 원문 미확인", "No source excerpt was identified for this domain.", language), 1060, size=25, fill=MUTED, max_lines=2)
+        next_step = _l("아래 수치의 출처를 확인하세요.", "Review the value sources below.", language) if has_measurements else _l("원자료 추가 후 검토", "Review after adding source data", language)
         _paragraph(draw, (56, 590), next_step, 1060, size=20, fill=MUTED, max_lines=2)
         return
-    for index, row in enumerate(findings[:2]):
-        x = 56 + index * 560
+    candidates = display_source_findings(findings)
+    curated = [item for item in candidates if item.get("evidence_type") in {"clinical_label", "official_nonclinical_table"}]
+    displayed = (curated or candidates)[:2]
+    column_width = 1100 // len(displayed)
+    text_width = column_width - 30
+    for index, row in enumerate(displayed):
+        x = 56 + index * column_width
         if index:
-            draw.line((596, 474, 596, 655), fill=LINE, width=1)
-        heading = _text(row.get("heading"), limit=180) or _l("독성 원문", "Source toxicology", language)
-        _paragraph(draw, (x, 475), heading, 520, size=16, fill=TEAL, bold=True, max_lines=1)
-        excerpt = _text(row.get("text") or row.get("source_excerpt"), limit=1800)
-        _paragraph(draw, (x, 508), excerpt or _l("본문 미확인", "Excerpt unavailable", language), 520, size=20, fill=INK, max_lines=4, line_height=28)
-        label = _text(row.get("label_en" if language == "en" else "label_ko"), limit=60) or _l("원문 확인 필요", "Source review required", language)
-        _paragraph(draw, (x, 639), f"{_ref_for(row, refs)}  {_source_title(row)} · {label}", 520, size=14, fill=MUTED, max_lines=1)
+            draw.line((x - 10, 474, x - 10, 655), fill=LINE, width=1)
+        table = row.get("evidence_type") == "official_nonclinical_table"
+        clinical = row.get("evidence_type") == "clinical_label"
+        heading = (_l("공식표 · 구조화", "Official table · structured", language) if table else
+                   _l("임상 경고", "Clinical warning", language) if clinical else _compact_heading(row.get("heading"), language))
+        _paragraph(draw, (x, 475), heading, text_width, size=16, fill=AMBER if clinical else TEAL, bold=True, max_lines=1)
+        excerpt = _text(row.get("display_text_en" if language == "en" else "display_text_ko") or row.get("text") or row.get("source_excerpt"), limit=1800)
+        if table:
+            excerpt = re.sub(r"^Structured table transcription:\s*", "", excerpt)
+        _paragraph(draw, (x, 508), excerpt or _l("본문 미확인", "Excerpt unavailable", language), text_width, size=23, fill=INK, max_lines=2, line_height=33)
+        _paragraph(draw, (x, 639), f"{_ref_for(row, refs)}  {_source_title(row)}", text_width, size=14, fill=MUTED, max_lines=1)
+
+
+def _endpoint_layout(value_count: int) -> dict[str, int | bool]:
+    """Keep sparse evidence views compact without hiding study information."""
+    shown = min(value_count, 4)
+    compact = shown < 3
+    numeric_bottom = 898 if not shown else 973 if compact else 1216
+    plan_top = numeric_bottom + (46 if compact else 57)
+    plan_bottom = plan_top + 176
+    return {"compact": compact, "numeric_bottom": numeric_bottom,
+            "plan_top": plan_top, "plan_bottom": plan_bottom,
+            "height": plan_bottom + (80 if compact else 111)}
 
 
 def _endpoint_canvas(compound_name, endpoint_key, findings, measurements, study_plan, cid, language, phase: int | None = None):
     profile = PROFILE_BY_KEY.get(endpoint_key)
     if profile is None:
         raise ValueError(f"Unknown toxicology endpoint: {endpoint_key}")
-    canvas = Image.new("RGBA", (WIDTH, HEIGHT), BG)
+    layout = _endpoint_layout(len(measurements))
+    canvas = Image.new("RGBA", (WIDTH, layout["height"]), BG)
     draw = ImageDraw.Draw(canvas)
     title = profile.en if language == "en" else profile.ko
-    _header(canvas, compound_name, cid, title, language)
+    _header(canvas, compound_name, cid, title, language, phase)
     refs = _source_refs(findings, measurements)
 
     # An organ illustration identifies the domain, not toxicity severity.
@@ -359,25 +444,18 @@ def _endpoint_canvas(compound_name, endpoint_key, findings, measurements, study_
     shown = measurements[:4]
     boxes = [(34, 748, 590, 973), (610, 748, 1166, 973), (34, 991, 590, 1216), (610, 991, 1166, 1216)]
     if not shown:
-        _panel(draw, (34, 748, 1166, 1216), fill="#f8fafb", outline=BLUE if phase == 1 else LINE, width=3 if phase == 1 else 1)
-        draw.text((76, 797), "NOAEL  —", font=_font(44, True), fill=MUTED)
-        _paragraph(draw, (76, 871), _l("이 검색 자료에서 확인된 NOAEL 수치가 없습니다.", "No NOAEL value was identified in these search references.", language), 1020, size=27, fill=INK, max_lines=2)
-        _paragraph(draw, (76, 968), _l("LD50·IC50·자료 없음으로 NOAEL을 만들지 않습니다.", "NOAEL is not inferred from LD50, IC50 or missing data.", language), 1020, size=22, fill=MUTED, max_lines=2)
-        _paragraph(draw, (76, 1070), _l("원자료를 추가하거나 시험 조건을 확인하세요.", "Add original study data or verify study conditions.", language), 1020, size=22, fill=AMBER, max_lines=2)
+        _panel(draw, (34, 748, 1166, layout["numeric_bottom"]), fill="#f8fafb", outline=BLUE if phase == 1 else LINE, width=3 if phase == 1 else 1)
+        draw.text((56, 769), _l("정량값  —", "Study values  —", language), font=_font(34, True), fill=MUTED)
+        _paragraph(draw, (56, 824), _l("이 영역의 정량 시험값 미확인 · 원자료와 시험 조건 확인", "No quantitative study value for this domain · review source and conditions", language), 1080, size=22, fill=INK, max_lines=2)
     else:
         for box, row in zip(boxes, shown):
             _metric_card(draw, box, row, refs, language)
         if phase == 1:
-            draw.rounded_rectangle((34, 748, 1166, 1216), radius=24, outline=BLUE, width=3)
-        if len(shown) < 4:
-            for box in boxes[len(shown):]:
-                _panel(draw, box, fill="#f8fafb")
-                draw.text((box[0] + 24, box[1] + 48), "—", font=_font(43, True), fill="#9cafba")
-                _paragraph(draw, (box[0] + 24, box[1] + 114), _l("추가 보고 수치 없음", "No additional study value", language), box[2] - box[0] - 48, size=21, fill=MUTED, max_lines=2)
-    suffix = _l(f"{len(shown)} / {len(measurements)}건 표시 · 서로 다른 조건의 수치는 합산하지 않습니다.", f"Showing {len(shown)} / {len(measurements)} values · different study conditions are not pooled.", language) if measurements else _l("미확인은 무독성 판정이 아닙니다.", "Missing data does not establish absence of toxicity.", language)
+            draw.rounded_rectangle((34, 748, 1166, layout["numeric_bottom"]), radius=24, outline=BLUE, width=3)
+    suffix = _l(f"{len(shown)} / {len(measurements)}건 표시 · 시험별 별도 값", f"Showing {len(shown)} / {len(measurements)} · separate study values", language) if measurements else _l("미확인은 무독성 판정이 아닙니다.", "Missing data does not establish absence of toxicity.", language)
     if measurements and not any(row.get("metric") == "NOAEL" and row.get("evidence_kind") == "reported" for row in measurements):
         suffix = _l("문헌 보고 NOAEL 미확인 · ", "No reported NOAEL identified · ", language) + suffix
-    _paragraph(draw, (34, 1228), suffix, 1132, size=16, fill=MUTED, max_lines=1)
+    _paragraph(draw, (34, layout["numeric_bottom"] + 12), suffix, 1132, size=16, fill=MUTED, max_lines=1)
 
     plans = list(study_plan)[:3]
     if not plans:
@@ -386,40 +464,43 @@ def _endpoint_canvas(compound_name, endpoint_key, findings, measurements, study_
                  _l("원자료·대조군·재현성 확인", "Check original data, controls and reproducibility", language)]
     needs_context = any(_study_status(item, language)[1] for item in plans)
     panel_ink = AMBER if needs_context else TEAL
-    _panel(draw, (34, 1273, 1166, 1449), fill=SOFT_AMBER if needs_context else SOFT_TEAL,
+    _panel(draw, (34, layout["plan_top"], 1166, layout["plan_bottom"]), fill=SOFT_AMBER if needs_context else SOFT_TEAL,
            outline=panel_ink if phase == 2 else "#e5d5b8" if needs_context else "#cde3de", width=3 if phase == 2 else 1)
-    plan_heading = _l("다음 평가 후보 · 조건 입력 후 설계 검토", "Evaluation candidates · design review after context input", language) if needs_context else _l("다음 평가 계획 · 검토 초안", "Next evaluation plan · review draft", language)
-    draw.text((56, 1290), plan_heading, font=_font(23, True), fill=panel_ink)
+    plan_heading = _l("설계 후보 · 조건 확인 후", "Candidate studies · after context input", language) if needs_context else _l("다음 검토 · 설계 초안", "Next review · design draft", language)
+    draw.text((56, layout["plan_top"] + 17), plan_heading, font=_font(23, True), fill=panel_ink)
     column_width = 1100 // len(plans)
     for index, item in enumerate(plans):
         label = _study_label(item, language)
         reason = _study_reason(item, language)
         status_label, item_needs_context = _study_status(item, language)
         x = 56 + index * column_width
-        _pill(draw, (x, 1330), status_label, fill="#f5dfb8" if item_needs_context else "#d5eee7", ink=AMBER if item_needs_context else TEAL, size=14, padding=9)
-        _paragraph(draw, (x, 1373), label or "—", column_width - 30, size=18 if reason else 20, fill=INK, max_lines=1 if reason else 2)
+        _pill(draw, (x, layout["plan_top"] + 57), status_label, fill="#f5dfb8" if item_needs_context else "#d5eee7", ink=AMBER if item_needs_context else TEAL, size=14, padding=9)
+        _paragraph(draw, (x, layout["plan_top"] + 100), label or "—", column_width - 30, size=18 if reason else 20, fill=INK, max_lines=1 if reason else 2)
         if reason:
-            _paragraph(draw, (x, 1403), reason, column_width - 30, size=15, fill=AMBER if item_needs_context else MUTED, max_lines=2, line_height=20)
+            _paragraph(draw, (x, layout["plan_top"] + 130), reason, column_width - 30, size=15, fill=AMBER if item_needs_context else MUTED, max_lines=2, line_height=20)
 
-    _paragraph(draw, (34, 1464), _l("문헌자료 · 비교조건 확인 / 사람 안전용량·허가 판정으로 사용하지 않습니다.", "Source references · verify context / not a human safe dose or authorization decision.", language), 1132, size=16, fill=MUTED, max_lines=1)
+    footer_top = layout["plan_bottom"] + 15
+    _paragraph(draw, (34, footer_top), _l("문헌 보고값 · 사람 안전용량이나 허가 판정이 아닙니다.", "Source-reported values · not a human safe dose or authorization decision.", language), 1132, size=16, fill=MUTED, max_lines=1)
     refs_text = "  |  ".join(f"{ref['ref']} {ref['source_name']}" for ref in refs[:4])
-    _paragraph(draw, (34, 1495), refs_text or _l("출처 미확인", "Source not identified", language), 1132, size=15, fill=MUTED, max_lines=1)
-    _paragraph(draw, (34, 1527), _l("원문·전체 출처 URL과 조건은 함께 제공되는 자료표 및 PNG 메타데이터에 보존됩니다.", "Full source URLs and study context are retained in the data table and PNG metadata.", language), 1132, size=14, fill=MUTED, max_lines=1)
+    if not layout["compact"]:
+        _paragraph(draw, (34, footer_top + 31), refs_text or _l("출처 미확인", "Source not identified", language), 1132, size=15, fill=MUTED, max_lines=1)
+    _paragraph(draw, (34, footer_top + (31 if layout["compact"] else 63)), _l("전체 원문·출처·조건: 함께 제공되는 데이터와 PNG 정보", "Full text, sources and context: accompanying data and PNG metadata", language), 1132, size=14, fill=MUTED, max_lines=1)
 
     if phase is not None:
         # All values remain visible in every frame. A non-APNG viewer therefore
         # still sees a complete scientific figure rather than a hidden-data step.
-        labels = [_l("1  원문과 독성 항목", "1  Source & endpoint", language), _l("2  조건별 보고 수치", "2  Study-specific values", language),
-                  _l("3  다음 평가 계획", "3  Next evaluation plan", language), _l("4  출처·불확실성 확인", "4  Sources & uncertainty", language)]
-        _pill(draw, (WIDTH - 350, 132), labels[phase], fill=SOFT_BLUE, ink=BLUE, size=16, padding=10)
         if phase == 3:
-            draw.rounded_rectangle((25, 1457, 1175, 1552), radius=12, outline=AMBER, width=3)
+            draw.rounded_rectangle((25, footer_top - 7, 1175, layout["height"] - 8), radius=12, outline=AMBER, width=3)
     return canvas
 
 
 def render_endpoint_png(compound_name: str, endpoint_key: str, findings: Iterable[Any] = (), measurements: Iterable[Any] = (),
                         study_plan: Iterable[Any] = (), *, cid: int | None = None, language: str = "ko") -> bytes:
-    """Export a static, contextualized endpoint review figure (1200 × 1560)."""
+    """Export a 1200px-wide figure, compact for zero to two study values.
+
+    Height is 1200px with no values, 1275px with one/two values, and at most
+    ``HEIGHT`` (1560px) with three/four displayed values.
+    """
     findings, measurements = _records(findings), _records(measurements)
     # Callers may pass the full compound corpus; do not mix other endpoints.
     findings = _scope(findings, endpoint_key)

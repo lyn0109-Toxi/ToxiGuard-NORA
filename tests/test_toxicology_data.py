@@ -28,6 +28,24 @@ def parse(text, **overrides):
 
 
 class ToxicologyDataTests(unittest.TestCase):
+    def test_terminal_hydrate_note_is_not_a_dose_denominator(self):
+        iv, = parse("LD50 Rat iv 23,600 ug/kg /Tacrolimus hydrate/")
+        self.assertEqual((iv.value, iv.unit, iv.route), (23600, "µg/kg", "intravenous"))
+        self.assertEqual((iv.test_substance, iv.substance_scope), ("Tacrolimus hydrate", "source_form"))
+        self.assertIn("source_substance_form_requires_review", iv.warnings)
+        oral, = parse("LD50 Rat oral 134 mg/kg /Tacrolimus hydrate/")
+        self.assertEqual((oral.value, oral.test_substance), (134, "Tacrolimus hydrate"))
+        for text in ("NOAEL 100 mg/kg/week/", "NOAEL 100 mg/kg/week /Tacrolimus hydrate/",
+                     "NOAEL 100 mg/kg /week hydrate/", "NOAEL 100 mg/kg /hydrate/"):
+            self.assertEqual(parse(text), [], text)
+        self.assertEqual(type(iv).from_dict(iv.to_dict()), iv)
+
+    def test_gestational_window_is_retained_without_duration_conversion(self):
+        for window in ("GD7-17", "GD6–18", "GD 7 to 17"):
+            row, = parse(f"NOAEL 1.0 mg/kg in rat oral exposure {window}.")
+            self.assertEqual(row.duration, window)
+            self.assertTrue(row.context_complete)
+
     def test_explicit_noael_preserves_numeric_and_full_source_context(self):
         text = "Rat oral gavage, 90 days: NOAEL = 100 mg/kg bw/day."
         value, = parse(text, study_context="Study A: repeat-dose assessment.")

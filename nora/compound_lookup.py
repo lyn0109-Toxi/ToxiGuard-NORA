@@ -65,6 +65,14 @@ class ToxicityFinding:
     # Sibling strings may describe independent studies and stay separate.
     value_name: str = ""
     study_context: str = ""
+    evidence_type: str = ""
+    curation_version: str = ""
+    source_location: str = ""
+    source_form: str = ""
+    identity_scope: str = ""
+    display_text_ko: str = ""
+    display_text_en: str = ""
+    source_sha256: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)
@@ -334,7 +342,7 @@ def _findings(record: dict[str, Any], cid: int) -> tuple[list[ToxicityFinding], 
         take(other_groups, MAX_FINDINGS // 4)
         take(quantitative_groups + other_groups, MAX_FINDINGS - len(selected))
         found = selected
-        warnings.append(f"Showing {MAX_FINDINGS} source passages; additional annotations remain on PubChem.")
+        warnings.append(f"Showing {MAX_FINDINGS} PubChem source passages; additional annotations remain on PubChem.")
     return found, list(dict.fromkeys(warnings))
 
 
@@ -364,9 +372,21 @@ def lookup_compound(
     def result(status: str, candidates: list[CompoundCandidate] | None = None,
                identity: CompoundCandidate | None = None,
                findings: list[ToxicityFinding] | None = None) -> LookupResult:
+        sources = list(findings or [])
+        provider = "PubChem"
+        # The registry contains dated, individually attributed transcriptions,
+        # not an HTTP fallback or inferred measurements. Bind only a resolved
+        # CID and a successful/partial lookup; never supplement an ambiguous
+        # or failed search, or replace the original PubChem passages.
+        if status in {"ok", "partial"} and identity is not None:
+            from .curated_toxicology import curated_toxicity_findings
+            curated = curated_toxicity_findings(identity.cid)
+            if curated:
+                sources.extend(curated)
+                provider = "PubChem + official reference registry"
         return LookupResult(query=query, status=status, candidates=candidates or [], identity=identity,
-                            findings=findings or [], warnings=list(dict.fromkeys(warnings)),
-                            retrieved_at_utc=retrieved, query_url=query_url)
+                            findings=sources, warnings=list(dict.fromkeys(warnings)),
+                            retrieved_at_utc=retrieved, provider=provider, query_url=query_url)
 
     explicit = re.fullmatch(r"CID\s*:\s*([1-9][0-9]*)", query, re.IGNORECASE)
     if explicit:
