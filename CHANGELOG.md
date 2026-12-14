@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.18.0] - 2026-12-14
+
+- Added local SMILES/SDF candidate screening with explicit multi-record selection, normalized structure identity and molecular PNGs. Candidate structures are not sent to external prediction services.
+- Added organ-specific model scores, structural applicability diagnostics, source-label matches and documented internal scaffold holdout performance. Unsupported endpoints remain unassessed; scores are not patient adverse-event probabilities.
+- Preserved candidate-specific prediction records and JSON/CSV/PNG exports independently of source references, measured assays and R0–R5 evidence roles.
+
 ## [0.17.1] - 2026-12-14
 
 - Extended Python compatibility validation through 3.14 after observing that version in the deployed Streamlit environment; CI now covers Python 3.11–3.14.

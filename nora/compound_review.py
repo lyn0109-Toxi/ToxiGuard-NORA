@@ -94,6 +94,7 @@ def create_compound_project(name: str, owner: str = "") -> ProjectBundle:
 def _has_meaningful_data(project: ProjectBundle) -> bool:
     return bool(
         getattr(project, "compound_name", "") or project.description or project.documents or project.assertions
+        or getattr(project, "validation_runs", []) or getattr(project, "structure_runs", [])
         or project.last_result is not None or project.assessment_history or project.endpoint_workspaces
         or project.assessment_input.to_dict() != AssessmentInput().to_dict()
         or project.project_name not in {"새 NTR 프로젝트", "NTR 프로젝트", "New NTR project", "New NTR Project", "NTR Project"}

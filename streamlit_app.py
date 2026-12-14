@@ -75,6 +75,7 @@ with _nora_import_lock:
     from nora.toxicology_review import build_toxicology_review
     from nora.toxicology_dashboard import render_review_summary, render_endpoint_data
     from nora.validation_workbench import render_validation_workbench, render_saved_validation
+    from nora.structure_prediction_workbench import render_structure_prediction_workbench, render_saved_structure_predictions
     from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
     from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
     from nora.compound_review import create_compound_project, start_compound_review, compound_identity_issue, save_review_if_meaningful
@@ -319,7 +320,7 @@ def project() -> ProjectBundle:
     assay = getattr(getattr(current, "assessment_input", None), "nam_assay", None)
     metadata = getattr(getattr(current, "assessment_input", None), "review_metadata", None)
     if (not isinstance(current, ProjectBundle) or not hasattr(current, "endpoint_workspaces") or not hasattr(current, "compound_name")
-            or not hasattr(current, "compound_lookup")
+            or not hasattr(current, "compound_lookup") or not hasattr(current, "structure_runs")
             or not hasattr(assay, "assessed_endpoint") or not hasattr(metadata, "endpoint_criteria")):
         # Streamlit preserves live session objects when modules are reloaded.
         # Rehydrate through the project serializer to add new defaults while
@@ -1165,6 +1166,10 @@ def page_project_overview() -> None:
     p = project()
 
     compound_ready = _compound_entry()
+    if st.button(L("SMILES·SDF로 신약 예측", "Screen a new SMILES / SDF structure"), key="open_structure_prediction"):
+        st.session_state["structure_prediction_open"] = True
+        queue_navigation("assessment")
+        st.rerun()
     if st.session_state.get("compound_name_error") or (st.session_state.get("compound_name_required") and not compound_ready):
         return
 
@@ -2146,6 +2151,10 @@ def page_assessment_input() -> None:
     if project().compound_name or lookup_state(project()):
         if st.checkbox(L("이 영역의 검색 자료·검토 수정 보기", "Show public references and review edits for this domain"), key=f"{project().project_id}_{active_key}_show_lookup"):
             _render_compound_lookup(active_key)
+    render_structure_prediction_workbench(
+        project(), language(),
+        on_saved=(lambda saved: get_store().save(saved)) if os.environ.get("NORA_STRUCTURE_AUTOSAVE") == "1" else None,
+    )
     render_validation_workbench(project(), active_key, language())
     updated = _assessment_form()
     if updated:
@@ -2194,6 +2203,7 @@ def page_results() -> None:
     )
     render_context_references()
 
+    render_saved_structure_predictions(p, lang)
     validation_domain = profile_for_endpoint(p.assessment_input.context_of_use.target_endpoint)
     if validation_domain:
         render_saved_validation(p, validation_domain.key, lang)
