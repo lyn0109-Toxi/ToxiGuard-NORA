@@ -78,6 +78,7 @@ class ProjectBundle:
     compound_name: str = ""
     compound_lookup: dict[str, Any] = field(default_factory=dict)
     validation_runs: list[dict[str, Any]] = field(default_factory=list)
+    structure_runs: list[dict[str, Any]] = field(default_factory=list)
 
     @classmethod
     def new(cls, name: str = "새 NTR 프로젝트", owner: str = "") -> "ProjectBundle":
@@ -113,6 +114,9 @@ class ProjectBundle:
         validate_lookup_state(getattr(self, "compound_lookup", {}), compound_name=compound_name)
         validation_runs = getattr(self, "validation_runs", [])
         validate_validation_runs(validation_runs, self.project_id, compound_name or self.assessment_input.product.active_substance)
+        from .structure_prediction_service import validate_structure_runs
+        structure_runs = getattr(self, "structure_runs", [])
+        validate_structure_runs(structure_runs, self.project_id)
         return {
             "schema_version": __project_schema_version__,
             "project_id": self.project_id,
@@ -120,6 +124,7 @@ class ProjectBundle:
             "compound_name": compound_name,
             "compound_lookup": deepcopy(getattr(self, "compound_lookup", {})),
             "validation_runs": deepcopy(validation_runs),
+            "structure_runs": deepcopy(structure_runs),
             "created_at_utc": self.created_at_utc,
             "updated_at_utc": self.updated_at_utc,
             "owner": self.owner,
@@ -185,6 +190,7 @@ class ProjectBundle:
             compound_name=compound_name,
             compound_lookup=deepcopy(lookup),
             validation_runs=deepcopy(payload.get("validation_runs", [])),
+            structure_runs=deepcopy(payload.get("structure_runs", [])),
         )
         _portable_json(project.to_dict())
         return project
@@ -328,6 +334,10 @@ def _project_payload(project: ProjectBundle) -> dict[str, Any]:
     runs = getattr(project, "validation_runs", [])
     validate_validation_runs(runs, project.project_id, compound_name or project.assessment_input.product.active_substance)
     payload["validation_runs"] = deepcopy(runs)
+    from .structure_prediction_service import validate_structure_runs
+    structure_runs = getattr(project, "structure_runs", [])
+    validate_structure_runs(structure_runs, project.project_id)
+    payload["structure_runs"] = deepcopy(structure_runs)
     return payload
 
 

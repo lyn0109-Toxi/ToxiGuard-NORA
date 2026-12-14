@@ -1,0 +1,286 @@
+{
+  "built_at_utc": "2026-12-14T17:51:52.319852+00:00",
+  "data_processing_audit_sha256": "1bcd4c02e99bb1f5758e344631027e38118f907d399eface14d9d6acffc6b559",
+  "data_sha256": "61a21134caf081dfd0d4266d2cf9aeb182392da5c3a06f31f80a4203c4cf7d82",
+  "engine_version": "nora-local-structure-1.0",
+  "mapping_phase": "complete",
+  "models": {
+    "cardiac": {
+      "dataset": "DICTrank 2023",
+      "file": "cardiac.json",
+      "model_version": "1.0.0+158fcade9da0",
+      "sha256": "6e0e73e70353ae4cdfb1b1f5885f07e7cee9d38916406ddf456ab211745e1a03",
+      "summary": {
+        "label_counts": {
+          "negative": 219,
+          "positive": 564
+        },
+        "normalized_unique_structures": 783,
+        "parent_family_overlap": 0,
+        "parity": {
+          "calibrated_max_absolute_error": 5.551115123125783e-17,
+          "raw_max_absolute_error": 2.220446049250313e-16
+        },
+        "partition_counts": {
+          "calibration": {
+            "n": 158,
+            "negative": 45,
+            "positive": 113,
+            "scaffold_groups": 82
+          },
+          "test": {
+            "n": 156,
+            "negative": 43,
+            "positive": 113,
+            "scaffold_groups": 86
+          },
+          "train": {
+            "n": 469,
+            "negative": 131,
+            "positive": 338,
+            "scaffold_groups": 335
+          }
+        },
+        "scaffold_overlap": 0,
+        "scaffold_policy": "Grouping-only ChargeParent + bounded canonical tautomer + no stereochemistry, then Bemis-Murcko; all acyclic structures share ACYCLIC. Remaining/permanent charges are preserved. Original charged/stereochemical features remain unchanged.",
+        "selection": {
+          "candidate_scores": [
+            {
+              "mean_ap": 0.8567593110643802,
+              "model_type": "logistic",
+              "parameters": {
+                "C": 0.1
+              },
+              "std_ap_not_ci": 0.01676558382323932
+            },
+            {
+              "mean_ap": 0.847602177559807,
+              "model_type": "logistic",
+              "parameters": {
+                "C": 1.0
+              },
+              "std_ap_not_ci": 0.016001063975927272
+            },
+            {
+              "mean_ap": 0.8413859807959637,
+              "model_type": "logistic",
+              "parameters": {
+                "C": 10.0
+              },
+              "std_ap_not_ci": 0.01388857551979167
+            },
+            {
+              "mean_ap": 0.8244400392785312,
+              "model_type": "random_forest",
+              "parameters": {
+                "min_samples_leaf": 1
+              },
+              "std_ap_not_ci": 0.03895815270407983
+            },
+            {
+              "mean_ap": 0.8053589655997783,
+              "model_type": "random_forest",
+              "parameters": {
+                "min_samples_leaf": 3
+              },
+              "std_ap_not_ci": 0.02618157415147788
+            }
+          ],
+          "mean_ap": 0.8567593110643802,
+          "method": "development_only_3fold_scaffold_average_precision",
+          "model_type": "logistic",
+          "parameters": {
+            "C": 0.1
+          },
+          "std_ap_not_ci": 0.01676558382323932
+        }
+      }
+    },
+    "kidney": {
+      "dataset": "DIRIL 2024",
+      "file": "kidney.json",
+      "model_version": "1.0.0+af39cd2f4124",
+      "sha256": "a4014cb0868d753abd0c980f06bdeef89d82c1fd05216245a008d13ab41980df",
+      "summary": {
+        "label_counts": {
+          "negative": 140,
+          "positive": 161
+        },
+        "normalized_unique_structures": 301,
+        "parent_family_overlap": 0,
+        "parity": {
+          "calibrated_max_absolute_error": 1.1102230246251565e-16,
+          "raw_max_absolute_error": 0.0
+        },
+        "partition_counts": {
+          "calibration": {
+            "n": 59,
+            "negative": 27,
+            "positive": 32,
+            "scaffold_groups": 48
+          },
+          "test": {
+            "n": 59,
+            "negative": 28,
+            "positive": 31,
+            "scaffold_groups": 33
+          },
+          "train": {
+            "n": 183,
+            "negative": 85,
+            "positive": 98,
+            "scaffold_groups": 145
+          }
+        },
+        "scaffold_overlap": 0,
+        "scaffold_policy": "Grouping-only ChargeParent + bounded canonical tautomer + no stereochemistry, then Bemis-Murcko; all acyclic structures share ACYCLIC. Remaining/permanent charges are preserved. Original charged/stereochemical features remain unchanged.",
+        "selection": {
+          "candidate_scores": [
+            {
+              "mean_ap": 0.6898721712102888,
+              "model_type": "logistic",
+              "parameters": {
+                "C": 0.1
+              },
+              "std_ap_not_ci": 0.031670754156123145
+            },
+            {
+              "mean_ap": 0.6892891725686668,
+              "model_type": "logistic",
+              "parameters": {
+                "C": 1.0
+              },
+              "std_ap_not_ci": 0.036738866262769954
+            },
+            {
+              "mean_ap": 0.6885398525178746,
+              "model_type": "logistic",
+              "parameters": {
+                "C": 10.0
+              },
+              "std_ap_not_ci": 0.03479130745898185
+            },
+            {
+              "mean_ap": 0.7142888464964052,
+              "model_type": "random_forest",
+              "parameters": {
+                "min_samples_leaf": 1
+              },
+              "std_ap_not_ci": 0.052701638078320345
+            },
+            {
+              "mean_ap": 0.6914300516563215,
+              "model_type": "random_forest",
+              "parameters": {
+                "min_samples_leaf": 3
+              },
+              "std_ap_not_ci": 0.022018811968326585
+            }
+          ],
+          "mean_ap": 0.7142888464964052,
+          "method": "development_only_3fold_scaffold_average_precision",
+          "model_type": "random_forest",
+          "parameters": {
+            "min_samples_leaf": 1
+          },
+          "std_ap_not_ci": 0.052701638078320345
+        }
+      }
+    },
+    "liver": {
+      "dataset": "DILIrank 2.0",
+      "file": "liver.json",
+      "model_version": "1.0.0+c28bf7fdfb96",
+      "sha256": "58ca720eb3aff4fdab34408186451ff3646374635ad36ca6b57a6031a2030995",
+      "summary": {
+        "label_counts": {
+          "negative": 237,
+          "positive": 453
+        },
+        "normalized_unique_structures": 690,
+        "parent_family_overlap": 0,
+        "parity": {
+          "calibrated_max_absolute_error": 5.551115123125783e-17,
+          "raw_max_absolute_error": 0.0
+        },
+        "partition_counts": {
+          "calibration": {
+            "n": 138,
+            "negative": 47,
+            "positive": 91,
+            "scaffold_groups": 65
+          },
+          "test": {
+            "n": 137,
+            "negative": 47,
+            "positive": 90,
+            "scaffold_groups": 84
+          },
+          "train": {
+            "n": 415,
+            "negative": 143,
+            "positive": 272,
+            "scaffold_groups": 312
+          }
+        },
+        "scaffold_overlap": 0,
+        "scaffold_policy": "Grouping-only ChargeParent + bounded canonical tautomer + no stereochemistry, then Bemis-Murcko; all acyclic structures share ACYCLIC. Remaining/permanent charges are preserved. Original charged/stereochemical features remain unchanged.",
+        "selection": {
+          "candidate_scores": [
+            {
+              "mean_ap": 0.7861795617090039,
+              "model_type": "logistic",
+              "parameters": {
+                "C": 0.1
+              },
+              "std_ap_not_ci": 0.011678687747475524
+            },
+            {
+              "mean_ap": 0.7817737092713628,
+              "model_type": "logistic",
+              "parameters": {
+                "C": 1.0
+              },
+              "std_ap_not_ci": 0.019784743010940194
+            },
+            {
+              "mean_ap": 0.7835322485707069,
+              "model_type": "logistic",
+              "parameters": {
+                "C": 10.0
+              },
+              "std_ap_not_ci": 0.022526354312067003
+            },
+            {
+              "mean_ap": 0.7902139875108386,
+              "model_type": "random_forest",
+              "parameters": {
+                "min_samples_leaf": 1
+              },
+              "std_ap_not_ci": 0.02237618727454205
+            },
+            {
+              "mean_ap": 0.800978285352599,
+              "model_type": "random_forest",
+              "parameters": {
+                "min_samples_leaf": 3
+              },
+              "std_ap_not_ci": 0.020098360461186942
+            }
+          ],
+          "mean_ap": 0.800978285352599,
+          "method": "development_only_3fold_scaffold_average_precision",
+          "model_type": "random_forest",
+          "parameters": {
+            "min_samples_leaf": 3
+          },
+          "std_ap_not_ci": 0.020098360461186942
+        }
+      }
+    }
+  },
+  "rdkit_version": "2026.09.3",
+  "schema_version": "nora-structure-model-manifest-1",
+  "source_data_manifest_sha256": "5efa3affc75574603cdb8dcdf6373ab84a395dc10ebe7b285ad1ace402d85430",
+  "source_records_sha256": "9911b6d65df9a4af854a0e9b0a9eb486bdb834703a5283d97a64feee7d8ef9ab"
+}

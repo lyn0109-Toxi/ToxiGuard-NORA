@@ -1,0 +1,87 @@
+{
+  "phase": "complete",
+  "retrieved_at_utc": "2026-12-14T17:45:24.332436+00:00",
+  "source_rows": {
+    "liver": 1336,
+    "kidney": 317,
+    "cardiac": 1318
+  },
+  "included_rows": {
+    "liver": 738,
+    "kidney": 306,
+    "cardiac": 905
+  },
+  "included_label_counts": {
+    "liver": {
+      "1": 472,
+      "0": 266
+    },
+    "kidney": {
+      "0": 141,
+      "1": 165
+    },
+    "cardiac": {
+      "0": 257,
+      "1": 648
+    }
+  },
+  "excluded_reasons": {
+    "outside_small_molecule_scope": 100,
+    "biologic_polymer_or_mixture_name": 52,
+    "ambiguous_or_unrecognized_source_label": 461,
+    "provider_http_404": 95,
+    "multiple_distinct_organic_fragments_no_parent_guess": 225,
+    "no_organic_parent": 39,
+    "ambiguous_cids": 11,
+    "no_exact_name_or_synonym_match": 1,
+    "FDA_native_identity_conflict_requires_review": 8,
+    "multiple_active_ingredients_or_combination_name": 3,
+    "missing_name": 27
+  },
+  "raw_category_counts": {
+    "liver": {
+      "vmost-dili-concern": 217,
+      "vno-dili-concern": 414,
+      "vless-dili-concern": 351,
+      "ambiguous-dili-concern": 354
+    },
+    "kidney": {
+      "non-nephrotoxic": 146,
+      "nephrotoxic": 171
+    },
+    "cardiac": {
+      "no": 343,
+      "less": 527,
+      "most": 341,
+      "ambiguous": 107
+    }
+  },
+  "label_policy": "DILIrank vMost+vLess=1 vs vNo=0; DICTrank most+less=1 vs no=0; DIRIL final My Findings (Toxicity): Nephrotoxic=1 vs Non-Nephrotoxic=0; ambiguous excluded.",
+  "clinical_interpretation": "Predicts curated clinical labeling concern. No-concern is not proven absence of toxicity. No clinical incidence, dose response, NOAEL or authorization inference.",
+  "mapping_policy": "Unique complete-name CID AND exact title/synonym; native FDA DIRIL CID requires full InChIKey equality. No salt-name stripping, no candidate-first guessing. Multiple distinct organic fragments excluded.",
+  "dictrank_source_discrepancy": "Workbook normalized labels: most341 less527 no343 ambiguous107. FDA landing page describes most341 less528 no343 ambiguous106. Workbook labels preserved unchanged.",
+  "source_reuse_policy_url": "https://www.fda.gov/about-fda/about-website/website-policies",
+  "reuse_note": "FDA website content is public domain unless otherwise noted. Only FDA labels and chemical identity facts used; DrugBank description/product prose not copied into curated training fields.",
+  "preparation_script_sha256": "03a42a09ebced8928f61296789d3ac7dbd8adccb676961e0bba28eb5dfe52662",
+  "raw_files": {
+    "liver": {
+      "name": "dilirank_2.xlsx",
+      "source_name": "DILIrank 2.0",
+      "url": "https://www.fda.gov/media/113052/download?attachment=",
+      "sha256": "1ca1352ff727af68e68e250eae2ed775bca8492335140ac0afd2233248694993"
+    },
+    "kidney": {
+      "name": "diril.xlsx",
+      "source_name": "DIRIL 2024",
+      "url": "https://www.fda.gov/media/178824/download?attachment=",
+      "sha256": "602edfda3da6b62bb52f8a88cd8fff5783f0635608dd0f2b0eb44299195b50dc"
+    },
+    "cardiac": {
+      "name": "dictrank.xlsx",
+      "source_name": "DICTrank 2023",
+      "url": "https://www.fda.gov/media/178811/download?attachment=",
+      "sha256": "c50e55f6de01233dca24df749a1bff4fe0745d791b4d97ba05ebd7d9d193eb92"
+    }
+  },
+  "curated_sha256": "61a21134caf081dfd0d4266d2cf9aeb182392da5c3a06f31f80a4203c4cf7d82"
+}

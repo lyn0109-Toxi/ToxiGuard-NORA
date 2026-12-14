@@ -29,6 +29,8 @@ The validation update adds strict numeric input checks, stable snapshots for unc
 
 Start by entering the compound or active-ingredient name on the overview. Each compound has an independent project with its own documents, reviewed assertions, twelve endpoint workspaces and result history. Starting another compound saves the current review and opens clean inputs; selecting a saved review restores that compound. Names identify the subject and do not create toxicity predictions.
 
+For an unlabeled small-molecule candidate, use **Assessment Input → Structure-based toxicity screening** with SMILES or SDF. Local packaged models provide organ-specific concern-class scores, structural-similarity diagnostics and documented internal scaffold holdout performance. Reference matches and model inference are shown separately. Supported screening models do not cover every review domain and never promote R0–R5 automatically. See the [structure screening guide](docs/STRUCTURE_PREDICTION_KR.md).
+
 **Explore domain** opens that compound's assessment input immediately. The selected domain and compound remain visible while entering evidence and reading results.
 
 Version 0.16 opens a single selected toxicology story, with a finite animated PNG explanation, stop control and static reduced-motion fallback. Search a compound, choose among twelve domains, and inspect source-specific values and context; full text and maps remain optional. Tacrolimus includes dated official table references and explicitly separated clinical-label warnings. Missing values do not mean missing toxicity evidence, and related substance forms remain flagged. Editable notes never become measurements. [Visual toxicology workflow and limits](docs/TOXICOLOGY_VISUAL_DATA_KR.md).
@@ -153,3 +155,5 @@ See [README_KR.md](README_KR.md), [GOVERNANCE.md](GOVERNANCE.md), and the files 
 This repository is publicly visible for authorized demonstration and review but is **not open source**. See [LICENSE.md](LICENSE.md), [SECURITY.md](SECURITY.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
 
 물질명을 입력해 PubChem 공개 독성 자료를 찾고, 항목별 검토 초안을 수정할 수 있습니다. [물질명 검색·수정 안내](docs/COMPOUND_LOOKUP_KR.md)를 참고하세요.
+
+SMILES·SDF로 정답이 없는 신약 후보를 로컬에서 스크리닝하고, 장기별 모델 점수·구조 유사범위·내부 시험집합 성능을 PNG·JSON·CSV로 확인할 수 있습니다. [구조 기반 예측 안내](docs/STRUCTURE_PREDICTION_KR.md)를 참고하세요. 예측은 실측 근거나 R0–R5 승인으로 자동 반영되지 않습니다.
