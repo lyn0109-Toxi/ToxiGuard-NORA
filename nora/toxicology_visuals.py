@@ -24,7 +24,7 @@ from .endpoint_profiles import PROFILE_BY_KEY
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_ROOT = ROOT / "assets" / "preclinical"
-VISUAL_VERSION = "nora-source-toxicology-visual-2.1"
+VISUAL_VERSION = "nora-source-toxicology-visual-2.2"
 WIDTH, HEIGHT = 1200, 1560
 BG = "#f3f7fa"
 SURFACE = "#ffffff"
@@ -134,7 +134,9 @@ def _fit(draw: ImageDraw.ImageDraw, text: str, width: int, size: int, *, bold: b
 
 def _wrapped(draw: ImageDraw.ImageDraw, text: str, width: int, font, max_lines: int = 2) -> list[str]:
     """Wrap at word boundaries, with a character fallback for Korean/long IDs."""
-    remaining, lines = _text(text, limit=1500), []
+    # Normalize only drawn text, including source excerpts. Keep source records
+    # and URLs intact; deployed Korean fonts can omit the micro-sign glyph.
+    remaining, lines = _text(text, limit=1500).replace("µ", "u").replace("μ", "u"), []
     while remaining and len(lines) < max_lines:
         if draw.textlength(remaining, font=font) <= width:
             lines.append(remaining)

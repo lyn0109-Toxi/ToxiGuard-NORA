@@ -50,19 +50,25 @@ def payload(data):
 
 class ToxicologyVisualTests(unittest.TestCase):
     def test_micro_unit_prefix_is_visible_and_original_units_are_preserved(self):
-        labels = []
         original_text = ImageDraw.ImageDraw.text
         def capture(draw, xy, text, *args, **kwargs):
             labels.append(text)
             return original_text(draw, xy, text, *args, **kwargs)
         rows = [measurement("LD50", unit="µg/kg", unit_text="ug/kg"),
                 measurement("IC50", unit="µM", unit_text="μM")]
-        with patch.object(ImageDraw.ImageDraw, "text", new=capture):
-            data = render_endpoint_png("Fixture only", "liver", (), rows)
-        self.assertIn("ug/kg", labels)
-        self.assertIn("uM", labels)
-        self.assertNotIn("g/kg", labels)
-        self.assertEqual(payload(data)["measurements"], rows)
+        source = {**finding(), "text": "Source reports LD50 50 µg/kg and IC50 3 μM.",
+                  "source_url": "https://example.org/µ-study"}
+        for render in (render_endpoint_png, render_endpoint_apng):
+            labels = []
+            with self.subTest(renderer=render.__name__), patch.object(ImageDraw.ImageDraw, "text", new=capture):
+                data = render("Fixture only", "liver", [source], rows)
+                self.assertIn("ug/kg", labels)
+                self.assertIn("uM", labels)
+                self.assertNotIn("g/kg", labels)
+                self.assertIn("Source reports LD50 50 ug/kg and IC50 3 uM.", labels)
+                self.assertFalse(any("µ" in text or "μ" in text for text in labels))
+                self.assertEqual(payload(data)["measurements"], rows)
+                self.assertEqual(payload(data)["findings"], [source])
 
     def test_display_deduplication_keeps_independent_context_and_originals(self):
         first = finding()

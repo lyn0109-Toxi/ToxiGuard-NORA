@@ -2,6 +2,10 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.16.2] - 2026-12-13
+
+- Extended portable micro-prefix rendering to source excerpts and other wrapped PNG/APNG text. The display layer retains the prefix while original source strings, URLs and provenance remain unchanged. Regression coverage checks both static and animated rendering.
+
 ## [0.16.1] - 2026-12-13
 
 - Kept micro-unit prefixes visible in generated PNG/APNG cards using portable ASCII `u` (`ug/kg`, `uM`). Some server Korean fonts omit the micro-sign glyph; stored units, original excerpts and numeric values remain unchanged.
