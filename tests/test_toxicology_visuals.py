@@ -160,6 +160,28 @@ class ToxicologyVisualTests(unittest.TestCase):
         self.assertEqual(row["evidence_kind"], "predicted")
         self.assertEqual(row["value_text"], "3–7")
 
+    def test_mixed_reported_and_estimated_values_keep_neutral_labels_and_provenance(self):
+        rows = [measurement("LD50", value=None, value_low=150, value_high=200,
+                            value_text="150–200", comparator="range", unit="mg/kg",
+                            species="미확인", route="미확인", duration="미확인",
+                            evidence_kind="predicted", context_complete=False), measurement()]
+        original_text = ImageDraw.ImageDraw.text
+        for language, kind, heading in (("ko", "예측·추정", "독성 지표 · 원문 수치"),
+                                        ("en", "Predicted / estimated", "Toxicology metrics · source values")):
+            for render in (render_endpoint_png, render_endpoint_apng):
+                labels = []
+                def capture(draw, xy, text, *args, **kwargs):
+                    labels.append(text)
+                    return original_text(draw, xy, text, *args, **kwargs)
+                with self.subTest(language=language, renderer=render.__name__), patch.object(ImageDraw.ImageDraw, "text", new=capture):
+                    data = render("Isolated copy fixture", "liver", [finding()], rows, language=language)
+                    self.assertIn(kind, labels)
+                    self.assertIn(heading, labels)
+                    self.assertNotIn("독성 지표 · 시험별 보고값", labels)
+                    self.assertNotIn("Toxicology metrics · separate study values", labels)
+                    self.assertEqual(payload(data)["measurements"], rows)
+                    self.assertEqual(payload(data)["findings"], [finding()])
+
     def test_benchmark_response_and_context_conditions_are_visible(self):
         labels = []
         original_text = ImageDraw.ImageDraw.text

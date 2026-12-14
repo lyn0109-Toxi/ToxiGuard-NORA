@@ -24,7 +24,7 @@ from .endpoint_profiles import PROFILE_BY_KEY
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_ROOT = ROOT / "assets" / "preclinical"
-VISUAL_VERSION = "nora-source-toxicology-visual-2.2"
+VISUAL_VERSION = "nora-source-toxicology-visual-2.3"
 WIDTH, HEIGHT = 1200, 1560
 BG = "#f3f7fa"
 SURFACE = "#ffffff"
@@ -284,7 +284,7 @@ def _header(canvas, compound_name, cid, title, language, phase: int | None = Non
     draw.text((34, 51), displayed_name[0], font=name_font, fill="white")
     if cid is not None:
         draw.text((WIDTH - 255, 24), f"PubChem CID {cid}", font=_fit(draw, f"PubChem CID {cid}", 220, 20, minimum=14), fill="#d7e9ee")
-    draw.text((WIDTH - 255, 58), _l("문헌·조건별 정보", "Source & study context", language), font=_font(18), fill="#d7e9ee")
+    draw.text((WIDTH - 255, 58), _l("문헌·조건별 정보", "Source & context", language), font=_font(18), fill="#d7e9ee")
     draw.text((34, 130), title, font=_fit(draw, title, WIDTH - (430 if phase is not None else 68), 31, bold=True, minimum=22), fill=INK)
     if phase is not None:
         _phase_track(draw, phase, language)
@@ -310,12 +310,15 @@ def _metric_card(draw, box, row, refs, language):
     # Keep benchmark-response labels (for example BMDL5 versus BMDL10) visible.
     # The canonical metric remains the key for its plain-language descriptor.
     display_metric = _text(row.get("metric_label"), limit=40) or metric
-    metric_font = _fit(draw, display_metric, right - x - 190, 27, bold=True, minimum=18)
-    draw.text((x + 22, y + 15), _wrapped(draw, display_metric, right - x - 190, metric_font, max_lines=1)[0], font=metric_font, fill=TEAL)
     predicted = row.get("evidence_kind") == "predicted"
-    _pill(draw, (right - 147, y + 14), _l("예측값", "Predicted", language) if predicted else _l("문헌 보고", "Reported", language),
+    kind_label = _l("예측·추정", "Predicted / estimated", language) if predicted else _l("문헌 보고", "Reported", language)
+    kind_width = math.ceil(draw.textlength(kind_label, font=_font(16, True))) + 24
+    metric_width = right - x - kind_width - 66
+    metric_font = _fit(draw, display_metric, metric_width, 27, bold=True, minimum=18)
+    draw.text((x + 22, y + 15), _wrapped(draw, display_metric, metric_width, metric_font, max_lines=1)[0], font=metric_font, fill=TEAL)
+    _pill(draw, (right - kind_width - 22, y + 14), kind_label,
           fill=SOFT_AMBER if predicted else SOFT_BLUE, ink=AMBER if predicted else BLUE, size=16)
-    metric_label = METRIC_LABELS.get(metric, ("조건별 보고 수치", "Study-specific value"))[language == "en"]
+    metric_label = METRIC_LABELS.get(metric, ("조건별 원문 수치", "Context-specific source value"))[language == "en"]
     draw.text((x + 22, y + 49), metric_label, font=_fit(draw, metric_label, right - x - 44, 16, minimum=14), fill=MUTED)
     value = _numeric_text(row, language)
     draw.text((x + 22, y + 76), value, font=_fit(draw, value, right - x - 44, 43, bold=True, minimum=21), fill=INK)
@@ -439,25 +442,25 @@ def _endpoint_canvas(compound_name, endpoint_key, findings, measurements, study_
     draw.text((270, 239), f"{len(findings)}", font=_font(45, True), fill=TEAL)
     draw.text((332, 258), _l("원문 발췌", "source excerpts", language), font=_font(19), fill=MUTED)
     draw.text((592, 239), f"{len(measurements)}", font=_font(45, True), fill=BLUE)
-    draw.text((654, 258), _l("조건별 수치", "study values", language), font=_font(19), fill=MUTED)
+    draw.text((654, 258), _l("조건별 수치", "source values", language), font=_font(19), fill=MUTED)
     status, fill, ink = _direction_summary(findings, language, has_measurements=bool(measurements))
     _pill(draw, (270, 307), status, fill=fill, ink=ink, size=18)
     _paragraph(draw, (270, 354), _l("색상·발췌 수는 독성 강도나 안전 점수가 아닙니다.", "Color and excerpt counts are not a toxicity or safety score.", language), 860, size=16, fill=MUTED, max_lines=1)
 
     _source_excerpt_panel(draw, findings, refs, language, phase, has_measurements=bool(measurements))
-    draw.text((34, 704), _l("독성 지표 · 시험별 보고값", "Toxicology metrics · separate study values", language), font=_font(26, True), fill=INK)
+    draw.text((34, 704), _l("독성 지표 · 원문 수치", "Toxicology metrics · source values", language), font=_font(26, True), fill=INK)
     shown = measurements[:4]
     boxes = [(34, 748, 590, 973), (610, 748, 1166, 973), (34, 991, 590, 1216), (610, 991, 1166, 1216)]
     if not shown:
         _panel(draw, (34, 748, 1166, layout["numeric_bottom"]), fill="#f8fafb", outline=BLUE if phase == 1 else LINE, width=3 if phase == 1 else 1)
-        draw.text((56, 769), _l("정량값  —", "Study values  —", language), font=_font(34, True), fill=MUTED)
-        _paragraph(draw, (56, 824), _l("이 영역의 정량 시험값 미확인 · 원자료와 시험 조건 확인", "No quantitative study value for this domain · review source and conditions", language), 1080, size=22, fill=INK, max_lines=2)
+        draw.text((56, 769), _l("정량값  —", "Source values  —", language), font=_font(34, True), fill=MUTED)
+        _paragraph(draw, (56, 824), _l("이 영역의 정량 수치 미확인 · 원자료와 조건 확인", "No quantitative source value for this domain · review source and conditions", language), 1080, size=22, fill=INK, max_lines=2)
     else:
         for box, row in zip(boxes, shown):
             _metric_card(draw, box, row, refs, language)
         if phase == 1:
             draw.rounded_rectangle((34, 748, 1166, layout["numeric_bottom"]), radius=24, outline=BLUE, width=3)
-    suffix = _l(f"{len(shown)} / {len(measurements)}건 표시 · 시험별 별도 값", f"Showing {len(shown)} / {len(measurements)} · separate study values", language) if measurements else _l("미확인은 무독성 판정이 아닙니다.", "Missing data does not establish absence of toxicity.", language)
+    suffix = _l(f"{len(shown)} / {len(measurements)}건 표시 · 조건별 별도 값", f"Showing {len(shown)} / {len(measurements)} · separate source values", language) if measurements else _l("미확인은 무독성 판정이 아닙니다.", "Missing data does not establish absence of toxicity.", language)
     if measurements and not any(row.get("metric") == "NOAEL" and row.get("evidence_kind") == "reported" for row in measurements):
         suffix = _l("문헌 보고 NOAEL 미확인 · ", "No reported NOAEL identified · ", language) + suffix
     _paragraph(draw, (34, layout["numeric_bottom"] + 12), suffix, 1132, size=16, fill=MUTED, max_lines=1)
@@ -485,7 +488,7 @@ def _endpoint_canvas(compound_name, endpoint_key, findings, measurements, study_
             _paragraph(draw, (x, layout["plan_top"] + 130), reason, column_width - 30, size=15, fill=AMBER if item_needs_context else MUTED, max_lines=2, line_height=20)
 
     footer_top = layout["plan_bottom"] + 15
-    _paragraph(draw, (34, footer_top), _l("문헌 보고값 · 사람 안전용량이나 허가 판정이 아닙니다.", "Source-reported values · not a human safe dose or authorization decision.", language), 1132, size=16, fill=MUTED, max_lines=1)
+    _paragraph(draw, (34, footer_top), _l("원문 수치 · 사람 안전용량이나 허가 판정이 아닙니다.", "Source values · not a human safe dose or authorization decision.", language), 1132, size=16, fill=MUTED, max_lines=1)
     refs_text = "  |  ".join(f"{ref['ref']} {ref['source_name']}" for ref in refs[:4])
     if not layout["compact"]:
         _paragraph(draw, (34, footer_top + 31), refs_text or _l("출처 미확인", "Source not identified", language), 1132, size=15, fill=MUTED, max_lines=1)
@@ -536,8 +539,8 @@ def render_toxicity_overview_png(compound_name: str, findings: Iterable[Any] = (
     findings, measurements = _records(findings), _records(measurements)
     canvas = Image.new("RGBA", (WIDTH, 1324), BG)
     draw = ImageDraw.Draw(canvas)
-    _header(canvas, compound_name, cid, _l("그림으로 보는 전임상 독성 근거", "Visual preclinical toxicology evidence", language), language)
-    _paragraph(draw, (34, 178), _l("항목별 자료 유무 → 시험별 수치 → 다음 평가 계획", "Domain evidence → study-specific values → next evaluation plan", language), 1132, size=21, fill=MUTED, max_lines=1)
+    _header(canvas, compound_name, cid, _l("그림으로 보는 독성 참고자료", "Visual toxicity references", language), language)
+    _paragraph(draw, (34, 178), _l("항목별 자료 유무 → 원문 수치 → 다음 평가 계획", "Domain evidence → source values → next evaluation plan", language), 1132, size=21, fill=MUTED, max_lines=1)
     for index, (key, profile) in enumerate(PROFILE_BY_KEY.items()):
         x, y = 34 + (index % 4) * 288, 225 + (index // 4) * 332
         f, m = _scope(findings, key), _scope(measurements, key)

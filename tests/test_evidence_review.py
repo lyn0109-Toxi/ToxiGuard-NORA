@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import copy
+import ast
 import unittest
+from pathlib import Path
+from unittest.mock import Mock
 from nora.assertions import apply_reviewed_assertions, extract_assertions
 from nora.evidence import DocumentRecord, extract_document
 from nora.evidence_review import application_blockers, evidence_gap_rows, source_issues
@@ -59,6 +62,27 @@ class EvidenceReviewTests(unittest.TestCase):
         self.assertFalse(application_blockers(self.assertions, [self.doc]))
         updated = apply_reviewed_assertions(AssessmentInput(), self.assertions, documents=[self.doc])
         self.assertNotEqual(updated.ai_model.model_name, 'Customer Model')
+
+    def test_apply_callback_with_no_accepted_claim_preserves_project_and_result(self):
+        # Exercise the actual UI callback without running Streamlit's page renderer.
+        tree = ast.parse((Path(__file__).resolve().parents[1] / 'streamlit_app.py').read_text())
+        callback = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == '_apply_approved_evidence')
+        code = compile(ast.Module(body=[callback], type_ignores=[]), 'streamlit_app.py', 'exec')
+        for status in ('제안됨', '거절'):
+            with self.subTest(status=status):
+                project = ProjectBundle.new('No accepted claims')
+                project.documents = [copy.deepcopy(self.doc)]
+                project.assertions = copy.deepcopy(self.assertions)
+                project.assertions[0].review_status = status
+                project.last_result = {'evidence_role': 0, 'qa_sentinel': 'preserve'}
+                before = copy.deepcopy(project.to_dict())
+                effects = {name: Mock() for name in ('reviewed_assertion_conflicts', 'application_blockers', 'apply_reviewed_assertions', '_clear_assessment_widgets', 'add_event', 'invalidate_result', 'queue_navigation')}
+                namespace = {'project': lambda: project, **effects}
+                exec(code, namespace)
+                namespace['_apply_approved_evidence']()
+                self.assertEqual(project.to_dict(), before)
+                for effect in effects.values():
+                    effect.assert_not_called()
 
     def test_gap_states_are_not_negative_findings(self):
         def state():

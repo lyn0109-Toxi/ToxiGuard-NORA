@@ -33,6 +33,16 @@ def _clean_value(value: str) -> str:
     return value[:220]
 
 
+def _model_version_value(value: str) -> str:
+    value = value.strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", value):
+        return ""
+    missing = re.sub(r"[^a-z0-9]", "", value.lower())
+    if missing in {"not", "no", "na", "none", "null", "unknown", "unavailable", "missing", "notavailable", "notreported", "tbd"}:
+        return ""
+    return value
+
+
 def _add(
     assertions: list[EvidenceAssertion],
     document: DocumentRecord,
@@ -170,6 +180,14 @@ def extract_assertions(document: DocumentRecord) -> list[EvidenceAssertion]:
     not make an Evidence Role decision and does not mark assertions as accepted.
     """
     assertions: list[EvidenceAssertion] = []
+    # The extractors add Excel cell coordinates and preserve Markdown lists.
+    # Accept only those bounded prefixes at a line/cell boundary, rather than
+    # matching the Version suffix of Dataset Version or Protocol Version.
+    version_prefix = r"(?m)(?:^|\|)[ \t]*(?:(?:[-*+]|\d{1,3}[.)])[ \t]+)?(?:[A-Z]{1,3}[1-9][0-9]{0,6}:[ \t]*)?"
+    explicit_version_label = version_prefix + r"(?:Model[ \t]*Version|모델[ \t]*버전)[ \t]*[:：]"
+    has_explicit_model_version = any(re.search(explicit_version_label, segment.text, re.IGNORECASE) for segment in document.segments)
+    version_pattern = (explicit_version_label + r"[ \t]*([^\n;|]*)" if has_explicit_model_version
+                       else version_prefix + r"(?:버전|Version)[ \t]*[:：]?[ \t]*(v?\d+(?:\.\d+){0,3}[A-Za-z0-9._-]*)[ \t]*(?=$|[;|])")
 
     for segment in document.segments:
         text = segment.text
@@ -192,7 +210,7 @@ def extract_assertions(document: DocumentRecord) -> list[EvidenceAssertion]:
 
         # AI model card
         _first_regex(assertions, document, segment, r"(?:모델명|Model\s*Name)\s*[:：]\s*([^\n;|]{2,120})", category="AI 모델", field_path="ai_model.model_name", label_ko="AI 모델명")
-        _first_regex(assertions, document, segment, r"(?:모델\s*)?(?:버전|Version)\s*[:：]?\s*(v?\d+(?:\.\d+){0,3}[A-Za-z0-9._-]*)", category="AI 모델", field_path="ai_model.model_version", label_ko="AI 모델 버전")
+        _first_regex(assertions, document, segment, version_pattern, category="AI 모델", field_path="ai_model.model_version", label_ko="AI 모델 버전", transform=_model_version_value)
         _first_regex(assertions, document, segment, r"Sensitivity\s*[:=]\s*(\d+(?:\.\d+)?)\s*%?", category="AI 모델", field_path="ai_model.sensitivity_percent", label_ko="Sensitivity", value_type="float")
         _first_regex(assertions, document, segment, r"Specificity\s*[:=]\s*(\d+(?:\.\d+)?)\s*%?", category="AI 모델", field_path="ai_model.specificity_percent", label_ko="Specificity", value_type="float")
         _first_regex(assertions, document, segment, r"(?:False[- ]?negative(?:\s*rate)?|거짓\s*음성률)\s*[:=]\s*(\d+(?:\.\d+)?)\s*%?", category="AI 모델", field_path="ai_model.false_negative_rate_percent", label_ko="False-negative rate", value_type="float")

@@ -179,7 +179,15 @@ def run_flow() -> None:
         no_exceptions(app)
         missing = app.session_state["nora_project"]
         assert not missing.documents and not missing.assertions
-        assert any("No matching compound" in item.value for item in app.warning)
+        assert any("PubChem CID identification is unresolved" in item.value and "Some biologics" in item.value
+                   and "Document Evidence" in item.value and "does not mean evidence is absent" in item.value for item in app.warning)
+        app.session_state["nora_language"] = "한국어"
+        app.run()
+        no_exceptions(app)
+        assert any("PubChem CID" in item.value and "바이오의약품" in item.value
+                   and "문서 근거" in item.value and "부재를 뜻하지" in item.value for item in app.warning)
+        app.session_state["nora_language"] = "English"
+        app.run()
         assert any("No references for this domain" in item.value for item in app.info)
         summary_widget(app, missing.project_id, "liver").input("Manually entered review pending original study data.")
         button(app, "Save review edits").click().run()
