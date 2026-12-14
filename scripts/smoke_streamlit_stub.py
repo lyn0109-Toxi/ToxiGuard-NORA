@@ -145,6 +145,9 @@ class StreamlitStub(types.ModuleType):
     def slider(self, _label, _min, _max, value, key=None, **_kwargs):
         return self._register_widget(key, value)
 
+    def number_input(self, _label, value=0, key=None, **_kwargs):
+        return self._register_widget(key, value)
+
     def checkbox(self, _label, value=False, key=None, **_kwargs):
         return self._register_widget(key, value)
 

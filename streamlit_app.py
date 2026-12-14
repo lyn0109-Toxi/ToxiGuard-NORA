@@ -74,6 +74,7 @@ with _nora_import_lock:
     from nora.preclinical_visuals import render_current_domain, render_preclinical_explorer, render_visual_result
     from nora.toxicology_review import build_toxicology_review
     from nora.toxicology_dashboard import render_review_summary, render_endpoint_data
+    from nora.validation_workbench import render_validation_workbench, render_saved_validation
     from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
     from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
     from nora.compound_review import create_compound_project, start_compound_review, compound_identity_issue, save_review_if_meaningful
@@ -2145,6 +2146,7 @@ def page_assessment_input() -> None:
     if project().compound_name or lookup_state(project()):
         if st.checkbox(L("이 영역의 검색 자료·검토 수정 보기", "Show public references and review edits for this domain"), key=f"{project().project_id}_{active_key}_show_lookup"):
             _render_compound_lookup(active_key)
+    render_validation_workbench(project(), active_key, language())
     updated = _assessment_form()
     if updated:
         updated.review_metadata = project().assessment_input.review_metadata
@@ -2191,6 +2193,10 @@ def page_results() -> None:
         T("results_caption"),
     )
     render_context_references()
+
+    validation_domain = profile_for_endpoint(p.assessment_input.context_of_use.target_endpoint)
+    if validation_domain:
+        render_saved_validation(p, validation_domain.key, lang)
 
     with st.expander(L("현재 근거와 사용범위의 전문가 검토", "Expert review of current evidence and scope"), expanded=False):
         st.caption(L("현재 제품·질문·근거에 대한 검토를 기록합니다. 자료가 바뀌면 다시 검토해야 합니다.",

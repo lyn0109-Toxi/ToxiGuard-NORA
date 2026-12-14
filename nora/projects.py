@@ -5,6 +5,7 @@ import os
 import sqlite3
 import unicodedata
 import uuid
+from hashlib import sha256
 from copy import deepcopy
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
@@ -76,6 +77,7 @@ class ProjectBundle:
     endpoint_workspaces: dict[str, dict[str, Any]] = field(default_factory=dict)
     compound_name: str = ""
     compound_lookup: dict[str, Any] = field(default_factory=dict)
+    validation_runs: list[dict[str, Any]] = field(default_factory=list)
 
     @classmethod
     def new(cls, name: str = "새 NTR 프로젝트", owner: str = "") -> "ProjectBundle":
@@ -109,12 +111,15 @@ class ProjectBundle:
             raise ValueError("compound_name must be a string.")
         from .compound_lookup_service import validate_lookup_state
         validate_lookup_state(getattr(self, "compound_lookup", {}), compound_name=compound_name)
+        validation_runs = getattr(self, "validation_runs", [])
+        validate_validation_runs(validation_runs, self.project_id, compound_name or self.assessment_input.product.active_substance)
         return {
             "schema_version": __project_schema_version__,
             "project_id": self.project_id,
             "project_name": self.project_name,
             "compound_name": compound_name,
             "compound_lookup": deepcopy(getattr(self, "compound_lookup", {})),
+            "validation_runs": deepcopy(validation_runs),
             "created_at_utc": self.created_at_utc,
             "updated_at_utc": self.updated_at_utc,
             "owner": self.owner,
@@ -179,9 +184,137 @@ class ProjectBundle:
             endpoint_workspaces=deepcopy(workspaces),
             compound_name=compound_name,
             compound_lookup=deepcopy(lookup),
+            validation_runs=deepcopy(payload.get("validation_runs", [])),
         )
         _portable_json(project.to_dict())
         return project
+
+
+MAX_VALIDATION_RUNS = 20
+
+
+def validation_json_hash(value: Any) -> str:
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def validation_input_fingerprint(project_id: str, compound_name: str, endpoint_key: str, input_sha256: str,
+                                 settings: dict, dataset_metadata: dict, source: str) -> str:
+    return validation_json_hash({"project_id": project_id, "compound_name": compound_name,
+                                "endpoint_key": endpoint_key, "input_sha256": input_sha256,
+                                "settings": settings, "dataset_metadata": dataset_metadata, "source": source})
+
+
+def validate_validation_runs(runs: Any, project_id: str, compound_name: str) -> None:
+    """Keep portable analysis artifacts bounded and separate from assessment evidence."""
+    if not isinstance(runs, list) or len(runs) > MAX_VALIDATION_RUNS:
+        raise ValueError("validation_runs must be a list of at most 20 analysis records.")
+    identifiers = set()
+    required = {"schema_version", "run_id", "project_id", "compound_name", "endpoint_key", "created_at_utc",
+                "source", "input_sha256", "settings_sha256", "input_fingerprint", "report_sha256",
+                "settings", "dataset_metadata", "report"}
+    for run in runs:
+        if not isinstance(run, dict) or set(run) != required:
+            raise ValueError("Invalid validation run schema.")
+        if run["schema_version"] != "nora-validation-run-1" or run["project_id"] != project_id:
+            raise ValueError("Validation run belongs to a different project.")
+        if not isinstance(run["compound_name"], str) or len(run["compound_name"]) > 2000:
+            raise ValueError("Invalid historical validation compound identity.")
+        if run["endpoint_key"] not in PROFILE_BY_KEY or run["source"] not in {"synthetic_demo", "user_csv"}:
+            raise ValueError("Invalid validation endpoint or source.")
+        if not isinstance(run["run_id"], str) or not run["run_id"].startswith("VAL-") or run["run_id"] in identifiers:
+            raise ValueError("Validation run IDs must be unique.")
+        identifiers.add(run["run_id"])
+        try:
+            timestamp = datetime.fromisoformat(run["created_at_utc"].replace("Z", "+00:00"))
+            if timestamp.tzinfo is None:
+                raise ValueError("Timezone required.")
+        except (AttributeError, TypeError, ValueError) as exc:
+            raise ValueError("Invalid validation timestamp.") from exc
+        for key in ("input_sha256", "settings_sha256", "input_fingerprint", "report_sha256"):
+            value = run[key]
+            if not isinstance(value, str) or len(value) != 64 or any(c not in "0123456789abcdef" for c in value):
+                raise ValueError("Invalid validation content hash.")
+        settings, metadata, report = run["settings"], run["dataset_metadata"], run["report"]
+        if not isinstance(settings, dict) or set(settings) != {"mode", "threshold", "seed", "bootstrap_resamples", "models"}:
+            raise ValueError("Invalid validation settings.")
+        if settings["mode"] not in {"predictions", "training"}:
+            raise ValueError("Invalid validation mode.")
+        threshold = settings["threshold"]
+        if type(threshold) not in {float, int} or not 0 <= threshold <= 1:
+            raise ValueError("Invalid validation threshold.")
+        if type(settings["seed"]) is not int or not 0 <= settings["seed"] < 2**32:
+            raise ValueError("Invalid validation seed.")
+        if type(settings["bootstrap_resamples"]) is not int or not 100 <= settings["bootstrap_resamples"] <= 1000:
+            raise ValueError("Invalid bootstrap resample count.")
+        if not isinstance(settings["models"], list) or len(settings["models"]) > 3 or any(model not in {"logistic", "random_forest", "gradient_boosting"} for model in settings["models"]) or len(set(settings["models"])) != len(settings["models"]):
+            raise ValueError("Invalid validation model selection.")
+        if not isinstance(metadata, dict) or set(metadata) != {"dataset_version", "ground_truth_reference", "context_of_use", "reviewer", "group_basis"} or not all(isinstance(v, str) and len(v) <= 2000 for v in metadata.values()):
+            raise ValueError("Invalid validation dataset metadata.")
+        if not all(metadata[key].strip() for key in ("dataset_version", "ground_truth_reference", "context_of_use")) or metadata["group_basis"] not in {"compound", "scaffold", "study", "donor"}:
+            raise ValueError("Dataset version, reference, context and group basis are required.")
+        expected_kind = "predictions" if settings["mode"] == "predictions" else "benchmark"
+        if not isinstance(report, dict) or report.get("kind") != expected_kind:
+            raise ValueError("Validation report and analysis mode must match.")
+        _validation_json_types(run)
+        if expected_kind == "predictions":
+            _validation_prediction_report(report)
+        else:
+            models = report.get("models")
+            if not isinstance(models, list) or not 1 <= len(models) <= 4:
+                raise ValueError("Invalid benchmark model reports.")
+            model_ids = [model.get("model_id") if isinstance(model, dict) else None for model in models]
+            if any(not isinstance(name, str) for name in model_ids) or len(set(model_ids)) != len(model_ids) or report.get("selected_model") not in model_ids:
+                raise ValueError("Invalid benchmark model identity.")
+            for model in models:
+                _validation_prediction_report(model.get("validation"))
+                if not isinstance(model.get("predictions"), list) or len(model["predictions"]) != model["validation"]["n"]:
+                    raise ValueError("Invalid benchmark prediction records.")
+        try:
+            encoded = json.dumps(run, ensure_ascii=False, sort_keys=True, allow_nan=False)
+            if len(encoded.encode("utf-8")) > 5_000_000:
+                raise ValueError("Validation report exceeds the portable size limit.")
+            if run["settings_sha256"] != validation_json_hash(settings) or run["report_sha256"] != validation_json_hash(report):
+                raise ValueError("Validation settings or report hash mismatch.")
+            expected = validation_input_fingerprint(project_id, run["compound_name"], run["endpoint_key"], run["input_sha256"], settings, metadata, run["source"])
+            if run["input_fingerprint"] != expected:
+                raise ValueError("Validation input fingerprint mismatch.")
+        except (TypeError, OverflowError) as exc:
+            raise ValueError("Validation reports must contain portable finite JSON values.") from exc
+
+
+def _validation_json_types(value: Any, depth: int = 0) -> None:
+    if depth > 32:
+        raise ValueError("Validation JSON is too deeply nested.")
+    if value is None or type(value) in {str, bool, int}:
+        return
+    if type(value) is float:
+        if value != value or abs(value) == float("inf"):
+            raise ValueError("Validation JSON must contain finite numbers.")
+        return
+    if isinstance(value, list):
+        for item in value:
+            _validation_json_types(item, depth + 1)
+        return
+    if isinstance(value, dict) and all(isinstance(key, str) for key in value):
+        for item in value.values():
+            _validation_json_types(item, depth + 1)
+        return
+    raise ValueError("Validation JSON requires string object keys and portable values.")
+
+
+def _validation_prediction_report(report: Any) -> None:
+    if not isinstance(report, dict) or report.get("kind") != "predictions":
+        raise ValueError("Invalid classification metric report.")
+    if type(report.get("n")) is not int or not 1 <= report["n"] <= 2000 or type(report.get("group_count")) is not int or not 1 <= report["group_count"] <= report["n"]:
+        raise ValueError("Invalid classification sample or group counts.")
+    confusion = report.get("confusion")
+    if not isinstance(confusion, dict) or set(confusion) != {"tn", "fp", "fn", "tp"} or any(type(v) is not int or v < 0 for v in confusion.values()) or sum(confusion.values()) != report["n"]:
+        raise ValueError("Invalid classification confusion counts.")
+    if not isinstance(report.get("metrics"), dict) or not report["metrics"] or not all(isinstance(item, dict) and "value" in item for item in report["metrics"].values()):
+        raise ValueError("Invalid classification metrics.")
+    if not isinstance(report.get("curves"), dict) or not all(isinstance(report["curves"].get(name), list) for name in ("roc", "pr", "calibration")):
+        raise ValueError("Invalid classification curves.")
 
 
 def _project_payload(project: ProjectBundle) -> dict[str, Any]:
@@ -192,6 +325,9 @@ def _project_payload(project: ProjectBundle) -> dict[str, Any]:
         raise ValueError("compound_name must be a string.")
     payload["compound_name"] = compound_name
     payload["compound_lookup"] = deepcopy(getattr(project, "compound_lookup", {}))
+    runs = getattr(project, "validation_runs", [])
+    validate_validation_runs(runs, project.project_id, compound_name or project.assessment_input.product.active_substance)
+    payload["validation_runs"] = deepcopy(runs)
     return payload
 
 

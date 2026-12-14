@@ -2,6 +2,13 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.17.0] - 2026-12-14
+
+- Added a source-table binary toxicity validation workbench with confusion matrices, false-negative metrics, 95% intervals, ROC/AP, Brier and calibration diagnostics, plus PNG/CSV/JSON exports.
+- Added development-only grouped cross-validation for logistic regression, random forest, gradient boosting and a prevalence baseline. Preprocessing and tuning remain inside training folds; a declared holdout is excluded from model selection.
+- Preserved endpoint/compound-scoped analysis records and reproducibility hashes in portable projects. Analysis artifacts do not change reviewed evidence, current-candidate predictions or R0–R5 roles.
+- Added strict CSV validation, whole-group bootstrap for repeated rows, undefined/degenerate interval handling and numeric training-range diagnostics. Included fictional examples and FDA/OECD source-status documentation.
+
 ## [0.16.3] - 2026-12-13
 
 - Clarified toxicity value labels for mixed reported and predicted/estimated source records and the PubChem CID lookup boundary for biologics.
