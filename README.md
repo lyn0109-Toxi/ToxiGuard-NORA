@@ -1,7 +1,7 @@
 # ToxiGuard NTR
 
 [![NTR Validation](https://github.com/lyn0109-Toxi/ToxiGuard-NORA/actions/workflows/ci.yml/badge.svg)](https://github.com/lyn0109-Toxi/ToxiGuard-NORA/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB)
+![Python](https://img.shields.io/badge/Python-3.11%E2%80%933.14-3776AB)
 ![Streamlit](https://img.shields.io/badge/Streamlit-1.68%2B-FF4B4B)
 ![Ontology](https://img.shields.io/badge/Ontology-TG--PTO--ET-138A82)
 ![License](https://img.shields.io/badge/License-Proprietary-10243F)
