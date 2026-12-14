@@ -180,10 +180,14 @@ def extract_assertions(document: DocumentRecord) -> list[EvidenceAssertion]:
     not make an Evidence Role decision and does not mark assertions as accepted.
     """
     assertions: list[EvidenceAssertion] = []
-    explicit_version_label = r"(?m)^[ \t]*(?:Model[ \t]*Version|모델[ \t]*버전)[ \t]*[:：]"
+    # The extractors add Excel cell coordinates and preserve Markdown lists.
+    # Accept only those bounded prefixes at a line/cell boundary, rather than
+    # matching the Version suffix of Dataset Version or Protocol Version.
+    version_prefix = r"(?m)(?:^|\|)[ \t]*(?:(?:[-*+]|\d{1,3}[.)])[ \t]+)?(?:[A-Z]{1,3}[1-9][0-9]{0,6}:[ \t]*)?"
+    explicit_version_label = version_prefix + r"(?:Model[ \t]*Version|모델[ \t]*버전)[ \t]*[:：]"
     has_explicit_model_version = any(re.search(explicit_version_label, segment.text, re.IGNORECASE) for segment in document.segments)
     version_pattern = (explicit_version_label + r"[ \t]*([^\n;|]*)" if has_explicit_model_version
-                       else r"(?m)^[ \t]*(?:버전|Version)[ \t]*[:：]?[ \t]*(v?\d+(?:\.\d+){0,3}[A-Za-z0-9._-]*)[ \t]*(?=$|[;|])")
+                       else version_prefix + r"(?:버전|Version)[ \t]*[:：]?[ \t]*(v?\d+(?:\.\d+){0,3}[A-Za-z0-9._-]*)[ \t]*(?=$|[;|])")
 
     for segment in document.segments:
         text = segment.text

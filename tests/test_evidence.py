@@ -62,6 +62,35 @@ class EvidenceExtractionTests(unittest.TestCase):
                 record = extract_document(f"Model Version: {value}\nVersion: v9.0".encode(), "missing.txt", "text/plain")
                 self.assertFalse(any(item.field_path == "ai_model.model_version" for item in extract_assertions(record)))
 
+    def test_xlsx_model_version_coordinates_preserve_candidates_and_provenance(self) -> None:
+        for model_label, expected, column in (("Model Version: QA-1.0", "QA-1.0", 1), ("Version: v1.2", "v1.2", 1), ("Model Version: QA-1.0", "QA-1.0", 2)):
+            with self.subTest(label=model_label, column=column):
+                workbook = Workbook()
+                sheet = workbook.active
+                sheet.cell(1, 1, "Model Name: Coordinate fixture")
+                sheet.cell(1, column, model_label)
+                sheet.cell(2, 1, "Dataset Version: v8.0")
+                sheet.cell(3, 1, "Protocol Version: v6.0")
+                buffer = io.BytesIO()
+                workbook.save(buffer)
+                record = extract_document(buffer.getvalue(), "versions.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+                claims = [item for item in extract_assertions(record) if item.field_path == "ai_model.model_version"]
+                self.assertEqual([item.proposed_value for item in claims], [expected])
+                self.assertEqual(claims[0].review_status, "제안됨")
+                self.assertEqual(claims[0].source_document_id, record.document_id)
+                self.assertIn("Excel", claims[0].source_location)
+                self.assertIn(f"{'A' if column == 1 else 'B'}1:{model_label}", claims[0].source_excerpt)
+
+    def test_markdown_model_version_prefixes_are_bounded(self) -> None:
+        for prefix in ("- ", "* ", "+ ", "1. ", "2) "):
+            with self.subTest(prefix=prefix):
+                record = extract_document(f"{prefix}Model Version: QA-1.0\n{prefix}Dataset Version: v8.0\n{prefix}Protocol Version: v6.0".encode(), "versions.md", "text/markdown")
+                claims = [item for item in extract_assertions(record) if item.field_path == "ai_model.model_version"]
+                self.assertEqual([item.proposed_value for item in claims], ["QA-1.0"])
+                self.assertIn(f"{prefix}Model Version: QA-1.0", claims[0].source_excerpt)
+        record = extract_document(b"A1:Dataset Version: v8.0 | B1:Protocol Version: v6.0\n- Dataset Version: v8.0\nRelease Model Version: v3.0\nArbitrary Version: v2.0", "other.md", "text/markdown")
+        self.assertFalse(any(item.field_path == "ai_model.model_version" for item in extract_assertions(record)))
+
     def test_docx_pdf_and_xlsx(self) -> None:
         doc = Document()
         doc.add_paragraph("Model Name: Human Hepato Model")
