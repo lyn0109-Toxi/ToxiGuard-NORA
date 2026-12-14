@@ -24,7 +24,7 @@ from .endpoint_profiles import PROFILE_BY_KEY
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_ROOT = ROOT / "assets" / "preclinical"
-VISUAL_VERSION = "nora-source-toxicology-visual-2"
+VISUAL_VERSION = "nora-source-toxicology-visual-2.1"
 WIDTH, HEIGHT = 1200, 1560
 BG = "#f3f7fa"
 SURFACE = "#ffffff"
@@ -318,6 +318,9 @@ def _metric_card(draw, box, row, refs, language):
     value = _numeric_text(row, language)
     draw.text((x + 22, y + 76), value, font=_fit(draw, value, right - x - 44, 43, bold=True, minimum=21), fill=INK)
     unit = _text(row.get("unit") or row.get("unit_text"), limit=65) or _l("단위 미확인", "Unit unknown", language)
+    # Some deployed Korean fonts omit the micro sign entirely. ASCII 'u'
+    # keeps the prefix visible without converting the dose or stored unit.
+    unit = unit.replace("µ", "u").replace("μ", "u")
     unit_font = _fit(draw, unit, right - x - 44, 21, minimum=15)
     draw.text((x + 22, y + 127), _wrapped(draw, unit, right - x - 44, unit_font, max_lines=1)[0], font=unit_font, fill=BLUE)
     conditions = " · ".join(value for _, value in _context(row, language))

@@ -2,6 +2,10 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.16.1] - 2026-12-13
+
+- Kept micro-unit prefixes visible in generated PNG/APNG cards using portable ASCII `u` (`ug/kg`, `uM`). Some server Korean fonts omit the micro-sign glyph; stored units, original excerpts and numeric values remain unchanged.
+
 ## [0.16.0] - 2026-12-13
 
 - Distinguished available toxicity references from missing quantitative values, and corrected tacrolimus hydrate annotations that were mistaken for unsupported dose denominators. Related-form values retain an explicit form/dose-basis warning.

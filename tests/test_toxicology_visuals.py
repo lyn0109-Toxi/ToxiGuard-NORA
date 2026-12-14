@@ -49,6 +49,21 @@ def payload(data):
 
 
 class ToxicologyVisualTests(unittest.TestCase):
+    def test_micro_unit_prefix_is_visible_and_original_units_are_preserved(self):
+        labels = []
+        original_text = ImageDraw.ImageDraw.text
+        def capture(draw, xy, text, *args, **kwargs):
+            labels.append(text)
+            return original_text(draw, xy, text, *args, **kwargs)
+        rows = [measurement("LD50", unit="µg/kg", unit_text="ug/kg"),
+                measurement("IC50", unit="µM", unit_text="μM")]
+        with patch.object(ImageDraw.ImageDraw, "text", new=capture):
+            data = render_endpoint_png("Fixture only", "liver", (), rows)
+        self.assertIn("ug/kg", labels)
+        self.assertIn("uM", labels)
+        self.assertNotIn("g/kg", labels)
+        self.assertEqual(payload(data)["measurements"], rows)
+
     def test_display_deduplication_keeps_independent_context_and_originals(self):
         first = finding()
         duplicate = {**first, "finding_id": "duplicate-only", "text": "  " + first["text"] + "\n"}
