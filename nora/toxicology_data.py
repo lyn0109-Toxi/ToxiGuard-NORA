@@ -16,7 +16,7 @@ import re
 from typing import Any
 
 
-EXTRACTION_VERSION = "explicit-toxicology-values-1.0"
+EXTRACTION_VERSION = "explicit-toxicology-values-1.1"
 UNKNOWN = "미확인"
 METRICS = ("NOAEL", "LOAEL", "LD50", "LC50", "IC50", "EC50", "BMDL")
 # The explicit alternatives below intentionally exclude NOEL/LOEL and TDLo.
@@ -91,6 +91,8 @@ class ToxicityMeasurement:
     source_context: str = ""
     heading: str = ""
     context_complete: bool = False
+    test_substance: str = ""
+    substance_scope: str = "unspecified"
     warnings: tuple[str, ...] = ()
     extraction_method: str = EXTRACTION_VERSION
 
@@ -123,7 +125,9 @@ class ToxicityMeasurement:
             result = cls(**values)
         except TypeError as exc:
             raise ValueError("Incomplete toxicity measurement.") from exc
-        for key in ("measurement_id", "metric", "value_text", "unit", "unit_text", "metric_label", "species", "route", "duration", "source_name", "source_url", "pubchem_url", "source_excerpt", "source_context", "heading", "study_type", "extraction_method"):
+        if result.substance_scope not in {"unspecified", "source_form"}:
+            raise ValueError("Invalid substance scope.")
+        for key in ("measurement_id", "metric", "value_text", "unit", "unit_text", "metric_label", "species", "route", "duration", "source_name", "source_url", "pubchem_url", "source_excerpt", "source_context", "heading", "study_type", "extraction_method", "test_substance", "substance_scope"):
             if not isinstance(getattr(result, key), str):
                 raise ValueError(f"Invalid {key}.")
         return result
@@ -199,6 +203,10 @@ def _context(text: str) -> tuple[str, str, str, str, tuple[str, ...]]:
     if re.search(r"\bsingle[ -]dose\b", text, re.I):
         durations.append("single dose")
     durations = list(dict.fromkeys(durations))
+    # A gestational exposure window is kept literally, not converted to a
+    # derived total duration or confused with a lifetime exposure period.
+    windows = re.findall(r"\bGD\s*\d+\s*(?:–|-|to)\s*\d+\b", text, re.I)
+    durations.extend(window.strip() for window in windows if window.strip() not in durations)
     duration = durations[0] if len(durations) == 1 else UNKNOWN
     if len(durations) != 1:
         warnings.append("multiple_durations_in_context" if durations else "duration_not_stated")
@@ -208,12 +216,29 @@ def _context(text: str) -> tuple[str, str, str, str, tuple[str, ...]]:
     return species_text, route, duration, study_type, tuple(warnings)
 
 
+def _source_form_note(match: re.Match[str]) -> str:
+    """Recognize a closed, terminal chemical hydrate annotation, not a unit.
+
+    PubChem/HSDB uses '/Tacrolimus hydrate/' after a complete value. It is a
+    source-form qualifier and must remain visibly separate from the CID form.
+    """
+    note = re.fullmatch(r"\s*/\s*([^/\n]{2,120})\s*/\s*[.;]?\s*", match.string[match.end():])
+    if not note:
+        return ""
+    name = note.group(1).strip()
+    if not re.search(r"\S+\s+(?:mono|di|hemi)?hydrate$", name, re.I):
+        return ""
+    if re.search(r"\b(?:day|week|month|year|hour|dose|kg|bw|per|body\s*weight)\b", name, re.I):
+        return ""
+    return name
+
+
 def _parse_value(match: re.Match[str]) -> tuple[float | None, float | None, float | None, str] | None:
     suffix = match.string[match.end():]
     # A supported unit prefix is not a complete unsupported compound unit.
     # Concentration notation such as ppm/4 hr retains its exposure duration;
     # a dose such as mg/kg/7 days cannot be reduced to mg/kg.
-    if _UNIT_CONTINUATION.search(suffix) or (re.search(r"\bkg\b", match["unit"], re.I) and re.match(r"^\s*/", suffix)):
+    if not _source_form_note(match) and (_UNIT_CONTINUATION.search(suffix) or (re.search(r"\bkg\b", match["unit"], re.I) and re.match(r"^\s*/", suffix))):
         return None
     numbers = re.findall(_NUMBER, match["number"])
     if not 1 <= len(numbers) <= 2:
@@ -419,6 +444,9 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             if evidence == "predicted":
                 study_type = "unknown" if multi_metric_context else "in_silico"
                 warnings = (*warnings, "predicted_value_not_measured")
+            form_note = _source_form_note(match)
+            if form_note:
+                warnings = (*warnings, "source_substance_form_requires_review")
             keys = finding.get("endpoint_keys", ())
             keys = tuple(str(key) for key in keys) if isinstance(keys, (tuple, list)) else ()
             finding_id = finding.get("finding_id", "")
@@ -440,6 +468,7 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
                 source_name=str(finding.get("source_name", "")), source_url=str(finding.get("source_url", "")),
                 pubchem_url=str(finding.get("pubchem_url", "")), source_excerpt=text, source_context=source_context,
                 heading=heading, context_complete=all(value != UNKNOWN for value in (species, route, duration)),
+                test_substance=form_note, substance_scope="source_form" if form_note else "unspecified",
                 warnings=warnings,
             )
             if digest in collected:

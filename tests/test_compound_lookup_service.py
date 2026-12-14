@@ -9,6 +9,7 @@ from nora.assessment_service import assess_project, project_snapshot, record_exp
 from nora.compound_lookup_service import (
     apply_lookup_result, endpoint_lookup_findings, endpoint_lookup_summary,
     lookup_state, save_lookup_summary,
+    supplement_saved_lookup,
 )
 from nora.compound_review import create_compound_project
 from nora.evidence import EvidenceAssertion
@@ -33,6 +34,27 @@ def lookup_fixture(name: str = "acetaminophen", cid: int = 1983) -> dict:
 
 
 class CompoundLookupServiceTests(unittest.TestCase):
+    def test_saved_tacrolimus_gets_official_sources_once_without_retrying_network(self):
+        p = create_compound_project("tacrolimus")
+        source = lookup_fixture("tacrolimus", 445643)
+        apply_lookup_result(p, source)
+        save_lookup_summary(p, "kidney", "My renal review note")
+        failed = {**source, "status": "unavailable", "identity": None, "findings": [], "warnings": ["Provider unavailable"]}
+        apply_lookup_result(p, failed)
+        previous_input = p.assessment_input.to_dict()
+        previous_snapshot = project_snapshot(p)
+        self.assertTrue(supplement_saved_lookup(p))
+        self.assertEqual(p.compound_lookup["last_attempt"], failed)
+        self.assertEqual(p.compound_lookup["result"]["retrieved_at_utc"], source["retrieved_at_utc"])
+        self.assertEqual(endpoint_lookup_summary(p, "kidney"), "My renal review note")
+        self.assertEqual(len(p.compound_lookup["result"]["findings"]), 10)
+        self.assertNotEqual(project_snapshot(p), previous_snapshot)
+        events, documents = len(p.audit_events), len(p.documents)
+        self.assertFalse(supplement_saved_lookup(p))
+        self.assertEqual((len(p.audit_events), len(p.documents)), (events, documents))
+        self.assertEqual(p.assessment_input.to_dict(), previous_input)
+        self.assertFalse(p.assertions)
+
     def setUp(self) -> None:
         self.project = create_compound_project("acetaminophen")
 

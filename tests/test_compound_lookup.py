@@ -53,6 +53,42 @@ class FixtureFetch:
 
 
 class CompoundLookupTests(unittest.TestCase):
+    def test_tacrolimus_source_data_remains_available_with_hydrate_qualified_values(self):
+        # Exact short HSDB passages from PubChem CID 445643, checked 2026-12-13.
+        # A missing NOAEL is not an absence of toxicity references. Chemical
+        # form qualifiers must remain verbatim for the review/display layer.
+        oral = "LD50 Rat oral 134 mg/kg /Tacrolimus hydrate/"
+        intravenous = "LD50 Rat iv 23,600 ug/kg /Tacrolimus hydrate/"
+        payload = {"Record": {
+            "RecordType": "CID", "RecordNumber": 445643, "RecordTitle": "Tacrolimus",
+            "Reference": [{"ReferenceNumber": 49, "SourceName": "Hazardous Substances Data Bank (HSDB)",
+                           "URL": "https://pubchem.ncbi.nlm.nih.gov/source/hsdb/8195"}],
+            "Section": [{"TOCHeading": "Toxicity", "Section": [
+                {"TOCHeading": "Non-Human Toxicity Values", "Information": [{
+                    "ReferenceNumber": 49, "Description": "PEER REVIEWED",
+                    "Value": {"StringWithMarkup": [{"String": intravenous}, {"String": oral}]},
+                }]},
+                {"TOCHeading": "Hepatotoxicity", "Information": [{
+                    "ReferenceNumber": 49,
+                    "Value": {"StringWithMarkup": [{"String": "Clinically apparent liver injury is rare."}]},
+                }]},
+                {"TOCHeading": "Effect Level", "Information": [{
+                    "ReferenceNumber": 49, "Value": {"ExternalTableName": "collection=toxvaldb&kind=^EL$"},
+                }]},
+            ]}],
+        }}
+        result = lookup_compound("tacrolimus", fetch_json=FixtureFetch(cids=[445643], toxicity=payload))
+        self.assertEqual(result.identity.cid, 445643)
+        self.assertEqual(result.status, "partial")
+        by_text = {finding.text: finding for finding in result.findings}
+        for passage in (oral, intravenous):
+            self.assertIn(passage, by_text)
+            self.assertEqual(by_text[passage].endpoint_keys, ("general_toxicity",))
+            self.assertEqual(by_text[passage].study_context, "PEER REVIEWED")
+            self.assertEqual(by_text[passage].source_url, "https://pubchem.ncbi.nlm.nih.gov/source/hsdb/8195")
+        self.assertTrue(any("liver" in finding.endpoint_keys for finding in result.findings))
+        self.assertTrue(any("NOAEL/LOAEL may be" in warning for warning in result.warnings))
+
     def test_unique_identity_provenance_negation_and_json_roundtrip(self):
         fetch = FixtureFetch()
         result = lookup_compound("  acetaminophen  ", fetch_json=fetch)

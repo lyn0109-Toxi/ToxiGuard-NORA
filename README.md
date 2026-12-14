@@ -31,7 +31,7 @@ Start by entering the compound or active-ingredient name on the overview. Each c
 
 **Explore domain** opens that compound's assessment input immediately. The selected domain and compound remain visible while entering evidence and reading results.
 
-Version 0.15 adds source-linked toxicology data PNGs and an opt-in animated PNG explanation. Search a compound, view all twelve domains, inspect study-specific NOAEL/LOAEL/LD50 and other explicitly reported metrics, and download the figures with provenance. Original reports classified as customer evidence or external references can supply additional labelled values; editable notes never become measurements. [Visual toxicology workflow and limits](docs/TOXICOLOGY_VISUAL_DATA_KR.md).
+Version 0.16 opens a single selected toxicology story, with a finite animated PNG explanation, stop control and static reduced-motion fallback. Search a compound, choose among twelve domains, and inspect source-specific values and context; full text and maps remain optional. Tacrolimus includes dated official table references and explicitly separated clinical-label warnings. Missing values do not mean missing toxicity evidence, and related substance forms remain flagged. Editable notes never become measurements. [Visual toxicology workflow and limits](docs/TOXICOLOGY_VISUAL_DATA_KR.md).
 
 The visual workspace includes 12 transparent PNG domain illustrations, grouped browsing, individual/all-PNG downloads, and an evidence-use result track. [Asset catalogue and prompts](assets/preclinical/README.md). Each domain has its own input, reviewed assertions, expert snapshot and R0–R5 result. Cached roles are recalculated from the evidence snapshot and become stale when source information changes.
 

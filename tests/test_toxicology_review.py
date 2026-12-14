@@ -10,10 +10,43 @@ from nora.compound_review import create_compound_project
 from nora.endpoint_profiles import PROFILE_BY_KEY
 from nora.evidence import DocumentRecord, SourceSegment
 from nora.study_planning import build_study_plan, missing_study_context
-from nora.toxicology_review import build_toxicology_review, review_findings
+from nora.toxicology_review import build_toxicology_review, review_findings, review_availability, preferred_review_domain
 
 
 class StudyPlanningContextRegressionTests(unittest.TestCase):
+    def test_reference_availability_is_not_numeric_availability(self):
+        p = create_compound_project("acetaminophen")
+        apply_lookup_result(p, public_result())
+        review = build_toxicology_review(p)
+        review["measurements"] = []
+        self.assertEqual(review_availability(review)["state"], "sources_without_values")
+        self.assertTrue(review_availability(review)["has_sources"])
+        self.assertFalse(review_availability(review)["has_values"])
+        review["findings"] = []
+        review["status"] = "unavailable"
+        self.assertEqual(review_availability(review)["state"], "unavailable")
+
+    def test_tacrolimus_registry_clinical_and_source_forms_stay_separate(self):
+        from nora.curated_toxicology import curated_toxicity_findings
+        p = create_compound_project("tacrolimus")
+        result = public_result().to_dict()
+        result.update(query="tacrolimus", identity={"cid": 445643, "title": "Tacrolimus"},
+                      findings=[item.to_dict() for item in curated_toxicity_findings(445643)])
+        result["findings"].append({"finding_id": "HSDB-hydrate", "endpoint_keys": ["general_toxicity"],
+                                   "heading": "Non-Human Toxicity Values", "text": "LD50 Rat oral 134 mg/kg /Tacrolimus hydrate/", "source_name": "HSDB", "source_url": "https://pubchem.ncbi.nlm.nih.gov/compound/445643"})
+        apply_lookup_result(p, result)
+        review = build_toxicology_review(p)
+        self.assertEqual(preferred_review_domain(review), "kidney")
+        self.assertEqual(len(review["measurements"]), 7)
+        self.assertEqual(sum(row["metric"] == "NOAEL" for row in review["measurements"]), 4)
+        self.assertTrue(all(row.get("evidence_type") != "clinical_label" for row in review["measurements"]))
+        hc = [row for row in review["measurements"] if "Health Canada" in row["source_name"]]
+        self.assertEqual(len(hc), 2)
+        self.assertTrue(all(row["substance_scope"] == "source_form" for row in hc))
+        self.assertTrue(all("dose basis" in row["test_substance"] for row in hc))
+        self.assertFalse(p.assertions)
+        self.assertFalse(p.assessment_input.nam_assay.use_nam)
+
     def test_upload_filename_cannot_label_a_treatment_dose(self):
         project = create_compound_project("filename-test")
         for metric in ("NOAEL", "LOAEL", "LD50", "BMDL10"):

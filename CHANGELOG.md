@@ -2,6 +2,14 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.16.0] - 2026-12-13
+
+- Distinguished available toxicity references from missing quantitative values, and corrected tacrolimus hydrate annotations that were mistaken for unsupported dose denominators. Related-form values retain an explicit form/dose-basis warning.
+- Added a bounded, exact-CID tacrolimus reference registry with three clinical-label paraphrases and six individually sourced ICH/Health Canada nonclinical table values. Existing saved reviews receive dated source supplementation once, preserving failed lookup attempts, manual notes, original retrieval time and source/snapshot history.
+- Changed the compound overview to one selected visual story with finite four-step animation, stop control and reduced-motion fallback. Moved duplicate full maps, illustration grids, original text and project tools into optional sections; compacted search and branding after compound selection.
+- Shortened figure highlights, distinguished clinical warnings from official table transcriptions, retained full originals in exports, removed empty numeric cards and reduced figure height when fewer values are present.
+- Preserved literal gestational exposure windows and study-specific units. Clinical warnings do not become measured nonclinical values or authorize NAM/AI evidence.
+
 ## [0.15.0] - 2026-12-12
 
 - Requires Streamlit 1.68 or later for the source-linked dashboard widget APIs.

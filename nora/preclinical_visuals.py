@@ -201,7 +201,8 @@ def _render_domain_detail(selected: PreclinicalDomain, language: str, key: str,
 
 def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult | None, language: str = "ko", *,
                                key: str = "overview", states: dict[str, dict] | None = None,
-                               on_assess: Callable[[str], None] | None = None, review: dict | None = None) -> None:
+                               on_assess: Callable[[str], None] | None = None, review: dict | None = None,
+                               show_detail: bool = True) -> None:
     _inject_css()
     st.markdown(f"""<div class="pc-intro"><div><div class="pc-eyebrow">Preclinical evidence atlas</div>
       <h2>{_label('그림으로 보는 전임상 검토', 'Explore nonclinical evidence visually', language)}</h2>
@@ -214,7 +215,7 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
     if selected_key not in {item.key for item in domains}:
         selected_key = domains[0].key
         st.session_state["preclinical_focus"] = selected_key
-    if on_assess is None:
+    if on_assess is None and show_detail:
         _render_domain_detail(DOMAIN_BY_KEY[selected_key], language, key, review=review)
     for start in range(0, len(domains), 3):
         columns = st.columns(3)
@@ -233,7 +234,7 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
                 st.button(_label("영역 보기", "Explore domain", language),
                           key=f"pc_domain_{key}_{domain.key}", use_container_width=True,
                           on_click=_choose_domain, args=(domain.key, on_assess))
-    if on_assess is not None:
+    if on_assess is not None and show_detail:
         _render_domain_detail(DOMAIN_BY_KEY.get(st.session_state.get("preclinical_focus", "liver"), DOMAINS[0]), language, key, on_assess, review)
     st.download_button(_label("12개 항목 PNG 세트 받기", "Download all 12 PNGs", language), png_archive(),
                        file_name="ToxiGuard_preclinical_PNGs.zip", mime="application/zip", key=f"pc_all_{key}")

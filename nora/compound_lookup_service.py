@@ -71,7 +71,8 @@ def _validate_result(result: dict[str, Any], compound_name: str = "") -> None:
         for key in ("source_url", "pubchem_url"):
             if item.get(key) and not _url(item[key]):
                 raise ValueError("독성 자료의 출처 URL이 올바르지 않습니다.")
-        for key in ("finding_id", "heading", "source_name", "study_context", "value_name"):
+        for key in ("finding_id", "heading", "source_name", "study_context", "value_name", "evidence_type",
+                    "curation_version", "source_location", "source_form", "identity_scope", "display_text_ko", "display_text_en", "source_sha256"):
             if not isinstance(item.get(key, ""), str):
                 raise ValueError("독성 자료의 출처 형식이 올바르지 않습니다.")
     if result.get("query_url") and not _url(result["query_url"]):
@@ -156,13 +157,14 @@ def _reference_document(result: dict[str, Any]) -> DocumentRecord | None:
         return None
     cid = identity["cid"]
     title = identity.get("title") or result["query"]
-    header = f"PubChem CID {cid} · {title}\nQuery: {result['query']}\n"
+    header = f"Public reference bundle · PubChem CID {cid} · {title}\nQuery: {result['query']}\n"
     segments = []
     for index, finding in enumerate(findings, 1):
         text = "\n".join([
             finding.get("heading", ""), finding["text"],
             *([f"Value label: {finding['value_name']}"] if finding.get("value_name") else []),
             *([f"Same-information context: {finding['study_context']}"] if finding.get("study_context") else []),
+            *([f"{key}: {finding[key]}" for key in ("evidence_type", "source_location", "source_form", "identity_scope", "curation_version", "source_sha256") if finding.get(key)]),
             f"Original source: {finding.get('source_name', '')}",
             f"Source URL: {finding.get('source_url', '')}",
             f"PubChem URL: {finding.get('pubchem_url', '')}",
@@ -172,7 +174,7 @@ def _reference_document(result: dict[str, Any]) -> DocumentRecord | None:
     raw = text.encode("utf-8")
     digest = sha256(raw).hexdigest()
     return DocumentRecord(
-        document_id=f"LOOKUP-{digest[:20]}", name=f"PubChem CID {cid} · 공개 독성 자료 · {digest[:8]}.txt",
+        document_id=f"LOOKUP-{digest[:20]}", name=f"CID {cid} · 공개 독성 자료 · {digest[:8]}.txt",
         media_type="text/plain", extension=".txt", sha256=digest, byte_size=len(raw),
         extracted_text=text, segments=segments,
         warnings=["공개 참고자료입니다. 현재 후보물질의 NAM 측정값이나 시험 적합성을 입증하지 않습니다."],
@@ -239,3 +241,37 @@ def save_lookup_summary(project: ProjectBundle, key: str, text: str) -> None:
     project.compound_lookup = state
     project.archive_last_result()
     project.add_event("공개 독성 자료 검토 내용 수정", f"{key} · 원문 보존 · 수정 기록 {len(state['edit_history'])}")
+
+
+def supplement_saved_lookup(project: ProjectBundle) -> bool:
+    """Apply dated reference registry updates to an already verified saved CID.
+
+    No network request or identity resolution occurs. The old provider attempt,
+    retrieval time and manual notes are retained, and source changes use the
+    normal document/history/snapshot path once per registry revision.
+    """
+    state = lookup_state(project)
+    saved = state.get("result") or {}
+    identity = saved.get("identity") or {}
+    if not project.compound_name or saved.get("status") not in {"ok", "partial"}:
+        return False
+    from .curated_toxicology import curated_toxicity_findings
+    additions = [item.to_dict() for item in curated_toxicity_findings(identity.get("cid"))]
+    if not additions:
+        return False
+    validate_lookup_state(state, compound_name=project.compound_name)
+    originals = [item for item in saved.get("findings", [])
+                 if not (item.get("finding_id", "").startswith("CURATED-")
+                         and item.get("curation_version", "").startswith("tacrolimus-primary-references-"))]
+    expected = originals + additions
+    if _json(expected) == _json(saved.get("findings", [])):
+        return False
+    payload = deepcopy(saved)
+    payload["findings"] = expected
+    payload["provider"] = "PubChem + official reference registry"
+    attempt = deepcopy(state.get("last_attempt"))
+    apply_lookup_result(project, payload)
+    if attempt is not None:
+        project.compound_lookup["last_attempt"] = attempt
+    project.add_event("공식 참고자료 보완", f"CID {identity['cid']} · {len(additions)}개 출처별 기록 · 네트워크 조회 없음")
+    return True
