@@ -73,6 +73,48 @@ def run_flow():
         print("Toxicology dashboard: search, study-specific values, 12 PNG ZIP, APNG, reduced motion, source/note separation PASS")
 
 
+def run_mixed_values_copy_flow():
+    no_exceptions(AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run())
+    from nora.toxicology_review import build_toxicology_review
+    calls = []
+
+    def search(query, **kwargs):
+        calls.append(query)
+        data = fixture(query)
+        excerpts = ["Estimated LD50 = 150–200 mg/kg."] + [f"Rat oral LD50 = {1000 + i} mg/kg." for i in range(5)]
+        data["findings"] = [{**data["findings"][0], "finding_id": f"copy-fixture-{i}",
+                             "endpoint_keys": ["general_toxicity"], "heading": "Toxicity values",
+                             "text": excerpt, "source_name": "Isolated mixed-value copy fixture"}
+                            for i, excerpt in enumerate(excerpts)]
+        return data
+
+    with patch("nora.compound_lookup.lookup_compound", side_effect=search):
+        app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=90)
+        app.session_state["nora_language"] = "English"
+        app.session_state["nav_page"] = "overview"
+        app.run()
+        initial = app.session_state["nora_project"]
+        app.text_input(key=f"{initial.project_id}_compound_name").input("isolated-copy-fixture")
+        button(app, "Find toxicity references").click().run()
+        no_exceptions(app)
+        project = app.session_state["nora_project"]
+        original = build_toxicology_review(project)["measurements"]
+        assert len(original) == 6 and sum(row["evidence_kind"] == "predicted" for row in original) == 1, original
+        estimate = next(row for row in original if row["evidence_kind"] == "predicted")
+        assert estimate["value"] is None and (estimate["value_low"], estimate["value_high"]) == (150, 200)
+        for language, label, copy in (("한국어", "독성 수치 보기", "보고·예측/추정"),
+                                       ("English", "View toxicity values", "reported vs predicted/estimated")):
+            app.session_state["nora_language"] = language
+            app.run()
+            no_exceptions(app)
+            assert any(item.label == label for item in app.button)
+            assert any(copy in item.value for item in app.caption)
+            assert not any(item.label in {"비임상 수치 보기", "View nonclinical values"} for item in app.button)
+            assert build_toxicology_review(project)["measurements"] == original
+        assert calls == ["isolated-copy-fixture"]
+        print("Mixed-value copy: reported/estimated distinction, neutral numeric navigation, bilingual labels and unchanged values/provenance PASS")
+
+
 def run_tacrolimus_flow():
     no_exceptions(AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run())
     from nora.compound_lookup import CompoundCandidate, LookupResult, ToxicityFinding
@@ -146,4 +188,5 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="nora-tox-dashboard-ui-") as directory:
         os.environ["NORA_DATA_DIR"] = directory
         run_flow()
+        run_mixed_values_copy_flow()
         run_tacrolimus_flow()

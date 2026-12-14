@@ -30,14 +30,26 @@ def run():
             second = extract_document(b'Model Name: Second Model', 'same.txt', 'text/plain')
             p.documents = [first, second]
             p.assertions = extract_assertions(second)
-            for claim in p.assertions:
-                claim.review_status = '승인'
             app = AppTest.from_file(str(ROOT / 'streamlit_app.py'), default_timeout=30)
             app.session_state['nora_project'] = p
             app.session_state['nora_language'] = language
             app.session_state['nav_page'] = 'assertions'
             app.run()
             assert not app.exception, app.exception
+            # Proposed-only and rejected-only reviews must not offer a no-op
+            # application that navigates away and invalidates a saved result.
+            for status in ('제안됨', '거절'):
+                for claim in p.assertions:
+                    claim.review_status = status
+                app.run()
+                assert not app.exception, app.exception
+                apply_button = app.button(key=f'apply_assert_{p.project_id}_{lang}')
+                assert apply_button.disabled
+                assert ('save the edits first' if lang == 'en' else '먼저 저장') in apply_button.help
+                assert app.session_state['nav_page'] == 'assertions'
+            for claim in p.assertions:
+                claim.review_status = '승인'
+            app.run()
             assert app.button(key=f'apply_assert_{p.project_id}_{lang}').disabled
             app.radio(key='nav_page').set_value('documents').run()
             assert not app.exception, app.exception
@@ -53,6 +65,11 @@ def run():
             app.radio(key='nav_page').set_value('assertions').run()
             assert not app.exception, app.exception
             assert not app.button(key=f'apply_assert_{p.project_id}_{lang}').disabled
+            # Corrected claims are eligible too; rejected claims are not.
+            for claim in p.assertions:
+                claim.review_status = '수정'
+            app.run()
+            assert not app.button(key=f'apply_assert_{p.project_id}_{lang}').disabled
             app.button(key=f'apply_assert_{p.project_id}_{lang}').click().run()
             assert not app.exception, app.exception
             assert p.assessment_input.ai_model.model_name == 'Second Model'
@@ -65,7 +82,7 @@ def run():
             app.radio(key='nav_page').set_value('assertions').run()
             assert not app.exception, app.exception
             assert app.button(key=f'apply_assert_{p.project_id}_{lang}').disabled
-            print(f'PASS: {language}: same-name source selection, unsaved/saved classification, repeated save, application, return navigation, external blocking')
+            print(f'PASS: {language}: proposed/rejected no-op blocked, approved/corrected eligibility, same-name source selection, unsaved/saved classification, repeated save, application, return navigation, external blocking')
 
 if __name__ == '__main__':
     run()

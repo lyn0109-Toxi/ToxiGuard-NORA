@@ -80,14 +80,14 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
     st.markdown("### " + _l("독성 핵심 보기", "Toxicology at a glance", language))
     st.caption(" · ".join(str(x) for x in [review["compound_name"], f"CID {identity['cid']}" if identity.get("cid") else ""] if x))
     if available["has_sources"]:
-        st.success(_l(f"참고자료 {available['source_count']}건 · 시험별 수치 {available['value_count']}건",
-                      f"{available['source_count']} reference passages · {available['value_count']} study values", language))
+        st.success(_l(f"참고자료 {available['source_count']}건 · 원문 수치 {available['value_count']}건",
+                      f"{available['source_count']} reference passages · {available['value_count']} source values", language))
         if available["retrieval_failed"]:
             st.caption(_l("저장된 자료 표시 중 · 최근 검색은 완료되지 않았습니다.", "Showing saved references · the latest search did not complete.", language))
     else:
         messages = {
             "unavailable": ("검색 연결 실패 · 독성 자료 유무를 판단할 수 없습니다.", "Search unavailable · evidence availability is unknown."),
-            "not_found": ("물질 식별을 완료하지 못했습니다. 영문명·CAS로 다시 검색하세요.", "Compound identity unresolved. Retry the English name or CAS."),
+            "not_found": ("PubChem CID로 물질을 식별하지 못했습니다. 검색어를 확인하거나 문서 근거에서 자료를 추가하세요.", "The PubChem CID lookup could not resolve this substance. Check the query or add documents under Document Evidence."),
             "ambiguous": ("검색 물질을 선택해 주세요.", "Select the matched compound."),
         }
         message = messages.get(review.get("status"), ("이 조회에서 원문을 가져오지 못했습니다.", "No source passages were retrieved in this search."))
@@ -100,18 +100,18 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
             for column, (metric, rows) in zip(st.columns(len(singles)), singles):
                 row = rows[0]
                 column.metric(metric, measurement_display_value(row))
-                kind = _l("예측", "Predicted", language) if row["evidence_kind"] == "predicted" else _l("원문 보고", "Source-reported", language)
+                kind = _l("예측·추정", "Predicted / estimated", language) if row["evidence_kind"] == "predicted" else _l("원문 보고", "Source-reported", language)
                 column.caption(kind + " · " + " / ".join(str(row[k]) for k in ("species", "route", "duration")))
         multiple = [f"{metric} {len(rows)}" for metric, rows in present if len(rows) > 1]
         if multiple:
-            st.caption(_l("시험별 보고값 · ", "Separate study values · ", language) + " / ".join(multiple))
+            st.caption(_l("원문 수치 · 보고·예측/추정 구분은 상세 확인 · ", "Source values · inspect reported vs predicted/estimated status · ", language) + " / ".join(multiple))
         if any(row.get("substance_scope") == "source_form" for row in review["measurements"]):
-            st.caption(_l("별도 형태·용량기준 확인이 필요한 보고값이 포함됩니다.", "Includes source values requiring form/dose-basis review.", language))
+            st.caption(_l("별도 형태·용량기준 확인이 필요한 수치가 포함됩니다.", "Includes source values requiring form/dose-basis review.", language))
     elif available["has_sources"]:
         st.caption(_l("독성 원문은 있습니다. 이 조회에서 NOAEL·LD50 등의 명시 수치는 미확인입니다.",
                       "Toxicity references are available; explicit NOAEL/LD50 values were not identified in this search.", language))
-    st.caption(_l("자료 건수는 독성 강도가 아닙니다. 임상 경고와 비임상 시험값을 구분해 보세요.",
-                  "Counts are not toxicity severity. Clinical warnings and nonclinical study values are distinguished.", language))
+    st.caption(_l("자료 건수는 독성 강도가 아닙니다. 임상 경고·원문 보고·예측/추정 수치를 구분해 보세요.",
+                  "Counts are not toxicity severity. Distinguish clinical warnings, source-reported values and predictions/estimates.", language))
 
     keys = list(PROFILE_BY_KEY)
     preferred = preferred_review_domain(review)
@@ -119,7 +119,7 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
     if numeric:
         numeric_domain = next((row["endpoint_keys"][0] for row in numeric if row.get("endpoint_keys")), None)
         if numeric_domain:
-            st.button(_l("비임상 수치 보기", "View nonclinical values", language), key=f"tox_numeric_{key}",
+            st.button(_l("독성 수치 보기", "View toxicity values", language), key=f"tox_numeric_{key}",
                       on_click=_select_visual_domain, args=(key, numeric_domain),
                       disabled=st.session_state.get(f"tox_focus_{key}", preferred) == numeric_domain)
     labels = {name: (PROFILE_BY_KEY[name].en if language == "en" else PROFILE_BY_KEY[name].ko)
@@ -131,18 +131,19 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
         st.button(_l("이 영역 R0–R5 검토", "Review this domain's R0–R5", language), key=f"tox_assess_{key}_{selected}",
                   on_click=on_assess, args=(selected,))
 
-    with st.expander(_l("시험별 수치·원문 출처", "Study values and original sources", language), expanded=False):
+    with st.expander(_l("독성 수치·원문 출처", "Toxicity values and original sources", language), expanded=False):
         if review["measurements"]:
             labels = {i: f"{row.get('metric_label') or row['metric']} {measurement_display_value(row)} · {row['species']} / {row['duration']}" for i, row in enumerate(review["measurements"])}
-            choice = st.selectbox(_l("확인할 시험값", "Study value to inspect", language), list(labels),
+            choice = st.selectbox(_l("확인할 수치", "Value to inspect", language), list(labels),
                                   format_func=lambda i, labels=labels: labels[i], key=f"tox_study_{key}")
             row = review["measurements"][choice]
-            st.caption(" · ".join(str(row[k]) for k in ("species", "route", "duration", "evidence_kind")))
+            kind = _l("예측·추정", "Predicted / estimated", language) if row["evidence_kind"] == "predicted" else _l("원문 보고", "Source-reported", language)
+            st.caption(" · ".join([*(str(row[k]) for k in ("species", "route", "duration")), kind]))
             if row.get("substance_scope") == "source_form":
                 st.warning(_l("형태·용량기준 확인: ", "Review form/dose basis: ", language) + row.get("test_substance", ""))
             st.text(row["source_excerpt"])
             if row.get("source_context") and row["source_context"] != row["source_excerpt"]:
-                with st.expander(_l("출처의 시험조건", "Source study context", language)):
+                with st.expander(_l("출처의 조건", "Source context", language)):
                     st.text(row["source_context"])
             st.caption(row.get("source_name", ""))
             url = row.get("source_url") or row.get("pubchem_url")
@@ -185,7 +186,7 @@ def render_endpoint_data(review: dict, endpoint_key: str, language: str, widget_
         animation = _figure(payload, endpoint_key, language, True)
         static_url = "data:image/png;base64," + base64.b64encode(png).decode()
         animation_url = "data:image/png;base64," + base64.b64encode(animation).decode()
-        alt = escape(_l("원문 → 시험별 수치 → 평가 계획 → 출처 확인", "Sources → study values → study plan → provenance", language))
+        alt = escape(_l("원문 → 독성 수치 → 평가 계획 → 출처 확인", "Sources → toxicity values → study plan → provenance", language))
         st.markdown(f'<picture><source media="(prefers-reduced-motion: reduce)" srcset="{static_url}">'
                     f'<img src="{animation_url}" alt="{alt}" style="width:100%;height:auto;border-radius:18px"></picture>',
                     unsafe_allow_html=True)

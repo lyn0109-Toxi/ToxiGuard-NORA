@@ -2,6 +2,13 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.16.3] - 2026-12-13
+
+- Clarified toxicity value labels for mixed reported and predicted/estimated source records and the PubChem CID lookup boundary for biologics.
+- Disabled evidence application when no approved or modified claims are available, preserving existing inputs and results.
+- Added extraction of explicit alphanumeric model version identifiers while retaining source-linked proposed review status.
+- Recorded a hands-on multi-compound case study covering searches, all 12 domains, visual exports, evidence review, consulting cases and snapshot-bound expert review. Browser file upload remains an explicitly documented environment limitation.
+
 ## [0.16.2] - 2026-12-13
 
 - Extended portable micro-prefix rendering to source excerpts and other wrapped PNG/APNG text. The display layer retains the prefix while original source strings, URLs and provenance remain unchanged. Regression coverage checks both static and animated rendering.

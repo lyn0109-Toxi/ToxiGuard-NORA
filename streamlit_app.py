@@ -373,6 +373,8 @@ def _clear_assessment_widgets(project_id: str, key: str = "") -> None:
 
 def _apply_approved_evidence() -> None:
     current = project()
+    if not any(item.review_status in {"승인", "수정"} for item in current.assertions):
+        return
     if reviewed_assertion_conflicts(current.assertions) or application_blockers(current.assertions, current.documents):
         return
     current.assessment_input = apply_reviewed_assertions(current.assessment_input, current.assertions, documents=current.documents)
@@ -465,7 +467,7 @@ def _render_compound_lookup(endpoint_key: str | None = None) -> None:
     if st.session_state.get("compound_lookup_ui_error"):
         st.warning(st.session_state.compound_lookup_ui_error)
     messages = {
-        "not_found": L("입력한 이름에 해당하는 물질을 찾지 못했습니다. 영문명·CAS 번호로 다시 검색하거나 직접 입력하세요.", "No matching compound was found. Try an English name or CAS number, or enter your review manually."),
+        "not_found": L("PubChem CID 식별 미완료입니다. 일부 바이오의약품은 조회 범위 밖일 수 있으며, 자료 부재를 뜻하지 않습니다. 영문명·CAS를 확인하거나 ‘문서 근거’에 자료를 추가하세요.", "PubChem CID identification is unresolved. Some biologics may be outside this lookup's coverage; this does not mean evidence is absent. Check the English name or CAS, or add documents under Document Evidence."),
         "unavailable": L("공개 자료 서비스에 연결하지 못했습니다. 저장된 자료는 유지되며, 재검색하거나 직접 수정할 수 있습니다.", "The public data service is unavailable. Saved references are retained; retry or edit your review manually."),
         "partial": L("일부 공개 자료만 가져왔습니다. 누락 항목은 원문과 추가 자료로 확인하세요.", "Only part of the public data was retrieved. Check the sources and additional evidence for missing domains."),
         "ambiguous": L("여러 물질이 검색되었습니다. 이름·분자식·InChIKey를 비교하고 검토할 물질을 선택하세요.", "Multiple compounds matched. Compare the names, formulas and InChIKeys, then select the compound to review."),
@@ -1467,6 +1469,7 @@ def page_assertion_review() -> None:
         return
 
     counts = _status_counts()
+    accepted_count = counts.get("승인", 0) + counts.get("수정", 0)
     reviewed_count = counts.get("승인", 0) + counts.get("수정", 0) + counts.get("거절", 0)
     review_percent = int(round(reviewed_count / max(1, len(p.assertions)) * 100))
     render_section_band(
@@ -1591,8 +1594,9 @@ def page_assertion_review() -> None:
         T("apply_approved"),
         use_container_width=True,
         key=f"apply_assert_{p.project_id}_{lang}",
-        disabled=bool(reviewed_conflicts or source_blockers),
-        help=L("상충하는 reviewed value를 먼저 하나로 해결하십시오.", "Resolve conflicting reviewed values before applying them.") if reviewed_conflicts else None,
+        disabled=not accepted_count or bool(reviewed_conflicts or source_blockers),
+        help=(L("승인 또는 수정한 근거를 ‘편집 내용 저장’으로 먼저 저장하세요.", "Approve or correct a claim and save the edits first.")
+              if not accepted_count else L("상충하는 reviewed value를 먼저 하나로 해결하십시오.", "Resolve conflicting reviewed values before applying them.") if reviewed_conflicts else None),
         on_click=_apply_approved_evidence,
     )
 

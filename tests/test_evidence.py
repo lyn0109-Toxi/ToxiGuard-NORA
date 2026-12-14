@@ -36,6 +36,32 @@ class EvidenceExtractionTests(unittest.TestCase):
         self.assertIn("ai_model.sensitivity_percent", paths)
         self.assertIn("nam_assay.nam_type", paths)
 
+    def test_explicit_model_version_identifiers_remain_source_linked_candidates(self) -> None:
+        for line, expected in (("Model Version: QA-1.0", "QA-1.0"), ("모델 버전: QA-1.0", "QA-1.0"), ("Version: v3.0", "v3.0")):
+            with self.subTest(line=line):
+                record = extract_document(line.encode("utf-8"), "version.txt", "text/plain")
+                claims = [item for item in extract_assertions(record) if item.field_path == "ai_model.model_version"]
+                self.assertEqual(len(claims), 1)
+                self.assertEqual(claims[0].proposed_value, expected)
+                self.assertEqual(claims[0].review_status, "제안됨")
+                self.assertEqual(claims[0].source_document_id, record.document_id)
+                self.assertIn(line, claims[0].source_excerpt)
+
+    def test_model_version_is_distinct_from_dataset_and_protocol_versions(self) -> None:
+        text = "Dataset Version: v8.0\nProtocol Version: v6.0\nVersion: v2.0\nModel Version: QA-1.0"
+        record = extract_document(text.encode(), "versions.txt", "text/plain")
+        claims = extract_assertions(record)
+        self.assertEqual([item.proposed_value for item in claims if item.field_path == "ai_model.model_version"], ["QA-1.0"])
+        self.assertEqual([item.proposed_value for item in claims if item.field_path == "ai_model.dataset_version"], ["v8.0"])
+        other_versions = extract_document(b"Dataset Version: v8.0\nProtocol Version: v6.0", "other.txt", "text/plain")
+        self.assertFalse(any(item.field_path == "ai_model.model_version" for item in extract_assertions(other_versions)))
+
+    def test_missing_explicit_model_version_is_not_replaced_by_other_version(self) -> None:
+        for value in ("", "not available", "unavailable", "N/A", "unknown", "not_reported", "none", "Q" * 101):
+            with self.subTest(value=value):
+                record = extract_document(f"Model Version: {value}\nVersion: v9.0".encode(), "missing.txt", "text/plain")
+                self.assertFalse(any(item.field_path == "ai_model.model_version" for item in extract_assertions(record)))
+
     def test_docx_pdf_and_xlsx(self) -> None:
         doc = Document()
         doc.add_paragraph("Model Name: Human Hepato Model")
