@@ -14,9 +14,10 @@ import json
 import math
 import re
 from typing import Any
+from .evidence_semantics import classify_passage, numeric_role as classify_numeric_role, NON_RESULT_KINDS
 
 
-EXTRACTION_VERSION = "explicit-toxicology-values-1.1"
+EXTRACTION_VERSION = "explicit-toxicology-values-1.2"
 UNKNOWN = "미확인"
 METRICS = ("NOAEL", "LOAEL", "LD50", "LC50", "IC50", "EC50", "BMDL")
 # The explicit alternatives below intentionally exclude NOEL/LOEL and TDLo.
@@ -95,6 +96,7 @@ class ToxicityMeasurement:
     substance_scope: str = "unspecified"
     warnings: tuple[str, ...] = ()
     extraction_method: str = EXTRACTION_VERSION
+    numeric_role: str = "unresolved"
 
     def to_dict(self) -> dict[str, Any]:
         payload = asdict(self)
@@ -127,6 +129,8 @@ class ToxicityMeasurement:
             raise ValueError("Incomplete toxicity measurement.") from exc
         if result.substance_scope not in {"unspecified", "source_form"}:
             raise ValueError("Invalid substance scope.")
+        if result.numeric_role not in {"toxicity", "pharmacology", "unresolved"}:
+            raise ValueError("Invalid numeric role.")
         for key in ("measurement_id", "metric", "value_text", "unit", "unit_text", "metric_label", "species", "route", "duration", "source_name", "source_url", "pubchem_url", "source_excerpt", "source_context", "heading", "study_type", "extraction_method", "test_substance", "substance_scope"):
             if not isinstance(getattr(result, key), str):
                 raise ValueError(f"Invalid {key}.")
@@ -342,6 +346,8 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
         if finding is None or not isinstance(finding.get("text"), str):
             continue
         text = finding["text"]
+        if finding.get("passage_kind") in NON_RESULT_KINDS or finding.get("provenance", {}).get("registry_protocol_only"):
+            continue
         # Illustrative numbers are never study measurements. Checking the
         # original passage also catches 'e.g. NOAEL' across a sentence split.
         if _EXAMPLE.search(text):
@@ -415,6 +421,9 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
                 metric, metric_label = next(iter(unique))
                 candidates.append((metric, metric_label, values[0], text, text))
         for metric, metric_label, match, clause, local_evidence in candidates:
+            if classify_passage(clause)["kind"] in NON_RESULT_KINDS:
+                continue
+            numeric_role = classify_numeric_role(metric, local_evidence)
             applicable_metadata = _applicable_metric_metadata(
                 metric, metric_label, (value_name, *heading.split(">"), *source_context.splitlines()))
             # Metadata bounds cannot be silently discarded while the value
@@ -430,6 +439,10 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
             unit = _unit(match["unit"])
             combined_context = "\n".join(part for part in (clause, metadata_context, label_context) if part)
             species, route, duration, study_type, warnings = _context(combined_context)
+            if numeric_role == "pharmacology":
+                warnings = (*warnings, "pharmacology_value_not_toxicity")
+            elif numeric_role == "unresolved":
+                warnings = (*warnings, "numeric_endpoint_role_requires_review")
             multi_metric_context = len(list(_METRIC.finditer(clause))) > 1
             if multi_metric_context:
                 # One clause can juxtapose unrelated animal and cell studies.
@@ -457,6 +470,7 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
                 "source_url": finding.get("source_url", ""), "pubchem_url": finding.get("pubchem_url", ""),
                 "source_name": finding.get("source_name", ""), "excerpt": re.sub(r"\s+", " ", text).strip(),
                 "source_context": re.sub(r"\s+", " ", source_context).strip(),
+                "numeric_role": numeric_role,
             }
             digest = sha256(json.dumps(identity, ensure_ascii=False, sort_keys=True, allow_nan=False).encode()).hexdigest()[:24]
             item = ToxicityMeasurement(
@@ -469,7 +483,7 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
                 pubchem_url=str(finding.get("pubchem_url", "")), source_excerpt=text, source_context=source_context,
                 heading=heading, context_complete=all(value != UNKNOWN for value in (species, route, duration)),
                 test_substance=form_note, substance_scope="source_form" if form_note else "unspecified",
-                warnings=warnings,
+                warnings=warnings, numeric_role=numeric_role,
             )
             if digest in collected:
                 old = collected[digest]

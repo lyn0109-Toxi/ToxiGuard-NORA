@@ -296,7 +296,7 @@ class StudyPlanningTests(unittest.TestCase):
         plan = {item["endpoint_key"]: item for item in build_study_plan(inp, [{"endpoint_keys": ["liver"]}])}
         self.assertEqual(plan["local_tolerance"]["status"], "review_first")
         self.assertEqual(plan["liver"]["status"], "data_review")
-        self.assertIn("1 linked source passage", plan["liver"]["reason_en"])
+        self.assertIn("1 linked evidence statement", plan["liver"]["reason_en"])
         inp.product.treatment_duration = "unknown"
         self.assertTrue(all(item["status"] == "context_needed" for item in build_study_plan(inp)))
 

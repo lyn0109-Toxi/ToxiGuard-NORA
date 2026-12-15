@@ -79,6 +79,7 @@ class ProjectBundle:
     compound_lookup: dict[str, Any] = field(default_factory=dict)
     validation_runs: list[dict[str, Any]] = field(default_factory=list)
     structure_runs: list[dict[str, Any]] = field(default_factory=list)
+    case_evidence: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def new(cls, name: str = "새 NTR 프로젝트", owner: str = "") -> "ProjectBundle":
@@ -117,6 +118,8 @@ class ProjectBundle:
         from .structure_prediction_service import validate_structure_runs
         structure_runs = getattr(self, "structure_runs", [])
         validate_structure_runs(structure_runs, self.project_id)
+        from .case_evidence_service import validate_case_evidence
+        validate_case_evidence(getattr(self, "case_evidence", {}), compound_name=compound_name or self.assessment_input.product.active_substance)
         return {
             "schema_version": __project_schema_version__,
             "project_id": self.project_id,
@@ -125,6 +128,7 @@ class ProjectBundle:
             "compound_lookup": deepcopy(getattr(self, "compound_lookup", {})),
             "validation_runs": deepcopy(validation_runs),
             "structure_runs": deepcopy(structure_runs),
+            "case_evidence": deepcopy(getattr(self, "case_evidence", {})),
             "created_at_utc": self.created_at_utc,
             "updated_at_utc": self.updated_at_utc,
             "owner": self.owner,
@@ -191,6 +195,7 @@ class ProjectBundle:
             compound_lookup=deepcopy(lookup),
             validation_runs=deepcopy(payload.get("validation_runs", [])),
             structure_runs=deepcopy(payload.get("structure_runs", [])),
+            case_evidence=deepcopy(payload.get("case_evidence", {})),
         )
         _portable_json(project.to_dict())
         return project

@@ -64,6 +64,13 @@ def project_snapshot(project: ProjectBundle) -> str:
     lookup_content = lookup_review_content(project)
     if lookup_content:
         payload["public_toxicity_review"] = lookup_content
+    case = getattr(project, "case_evidence", {})
+    if case:
+        from .case_evidence_service import validate_case_evidence
+        validate_case_evidence(case, compound_name=project.compound_name or project.assessment_input.product.active_substance)
+        # Updating reference facts invalidates a previous review snapshot;
+        # importing them never approves an assertion or raises an evidence role.
+        payload["structured_reference_review"] = case
     encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
     return sha256(encoded.encode("utf-8")).hexdigest()
 

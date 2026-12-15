@@ -1,0 +1,362 @@
+{
+  "schema_version": "ntr-case-evidence-1",
+  "compound_name": "CKD-508",
+  "aliases": [
+    "ACL-508",
+    "CKD508",
+    "ACL508"
+  ],
+  "sources": [
+    {
+      "source_id": "S01",
+      "title": "종근당 공식 파이프라인의 ACL-508(CKD-508)",
+      "url": "https://www.ckdpharm.com/en/research/project.do",
+      "source_type": "company_reference",
+      "location": "Public registry / published abstract / official pipeline",
+      "accessed_at": "2026-12-14",
+      "study_id": ""
+    },
+    {
+      "source_id": "S02",
+      "title": "ClinicalTrials.gov NCT04488900 원본 등록정보",
+      "url": "https://clinicaltrials.gov/study/NCT04488900",
+      "source_type": "clinical_registry",
+      "location": "Public registry / published abstract / official pipeline",
+      "accessed_at": "2026-12-14",
+      "study_id": "NCT04488900"
+    },
+    {
+      "source_id": "S03",
+      "title": "ClinicalTrials.gov NCT06727396 원본 등록정보",
+      "url": "https://clinicaltrials.gov/study/NCT06727396",
+      "source_type": "clinical_registry",
+      "location": "Public registry / published abstract / official pipeline",
+      "accessed_at": "2026-12-14",
+      "study_id": "NCT06727396"
+    },
+    {
+      "source_id": "S04",
+      "title": "ClinicalTrials.gov NCT06979973 원본 등록정보",
+      "url": "https://clinicaltrials.gov/study/NCT06979973",
+      "source_type": "clinical_registry",
+      "location": "Public registry / published abstract / official pipeline",
+      "accessed_at": "2026-12-14",
+      "study_id": "NCT06979973"
+    },
+    {
+      "source_id": "S06",
+      "title": "ACL-508 반복투여 PK/PD 초록 151 (NLA 2026)",
+      "url": "https://www.sciencedirect.com/science/article/pii/S193328742600293X",
+      "source_type": "conference_abstract",
+      "location": "Public registry / published abstract / official pipeline",
+      "accessed_at": "2026-12-14",
+      "study_id": ""
+    },
+    {
+      "source_id": "S07",
+      "title": "ACL-508 midazolam/rosuvastatin DDI 초록 160 (NLA 2026)",
+      "url": "https://www.lipidjournal.com/article/S1933-2874%2826%2900297-7/fulltext",
+      "source_type": "conference_abstract",
+      "location": "Public registry / published abstract / official pipeline",
+      "accessed_at": "2026-12-14",
+      "study_id": ""
+    },
+    {
+      "source_id": "S16",
+      "title": "LBMP16 - Differentiated Pharmacologic Profile of ACL-508 in Cholesteryl Ester Transfer Protein-Expressing Preclinical Models",
+      "url": "https://eppro01.ativ.me/web/page.php?page=IntHtml&project=AHA26&id=3991",
+      "source_type": "conference_abstract",
+      "location": "Results/Data",
+      "accessed_at": "2026-12-14",
+      "study_id": ""
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "REG-1",
+      "source_id": "S02",
+      "kind": "study_registration",
+      "endpoint_keys": [],
+      "statement_ko": "NCT04488900 등록 실제 인원 88명. 결과 표 미게시.",
+      "statement_en": "NCT04488900: actual registered enrollment 88; no posted results.",
+      "numeric_value": 88,
+      "unit": "participants",
+      "qualifier": "registered_enrollment_not_safety_denominator",
+      "method": "",
+      "species": "healthy adults",
+      "duration": "",
+      "location": "Published abstract / enrollmentModule",
+      "limitations": [
+        "Not an adverse-event analysis denominator.",
+        "Abstract-to-registry linkage not verified; do not pool counts."
+      ]
+    },
+    {
+      "observation_id": "REG-2",
+      "source_id": "S03",
+      "kind": "study_registration",
+      "endpoint_keys": [],
+      "statement_ko": "NCT06727396 등록 실제 인원 44명. 결과 표 미게시.",
+      "statement_en": "NCT06727396: actual registered enrollment 44; no posted results.",
+      "numeric_value": 44,
+      "unit": "participants",
+      "qualifier": "registered_enrollment_not_safety_denominator",
+      "method": "",
+      "species": "healthy adults",
+      "duration": "",
+      "location": "Published abstract / enrollmentModule",
+      "limitations": [
+        "Not an adverse-event analysis denominator.",
+        "Abstract-to-registry linkage not verified; do not pool counts."
+      ]
+    },
+    {
+      "observation_id": "REG-3",
+      "source_id": "S04",
+      "kind": "study_registration",
+      "endpoint_keys": [],
+      "statement_ko": "NCT06979973 등록 실제 인원 24명. 결과 표 미게시.",
+      "statement_en": "NCT06979973: actual registered enrollment 24; no posted results.",
+      "numeric_value": 24,
+      "unit": "participants",
+      "qualifier": "registered_enrollment_not_safety_denominator",
+      "method": "",
+      "species": "healthy adults",
+      "duration": "",
+      "location": "Published abstract / enrollmentModule",
+      "limitations": [
+        "Not an adverse-event analysis denominator.",
+        "Abstract-to-registry linkage not verified; do not pool counts."
+      ]
+    },
+    {
+      "observation_id": "AHA-P1",
+      "source_id": "S16",
+      "kind": "pharmacology",
+      "endpoint_keys": [],
+      "statement_ko": "CETP 억제 IC50 0.21 nM. 표적 약리활성 수치이며 독성 역치가 아님.",
+      "statement_en": "CETP inhibition IC50 0.21 nM; target potency, not a toxicity or hERG threshold.",
+      "numeric_value": 0.21,
+      "unit": "nM",
+      "qualifier": "reported_target_potency",
+      "method": "CETP cholesteryl-ester transfer inhibition",
+      "species": "in vitro",
+      "duration": "",
+      "location": "Results/Data",
+      "limitations": [
+        "Not hERG IC50, NOAEL, safe dose or toxicity probability."
+      ]
+    },
+    {
+      "observation_id": "AHA-P2",
+      "source_id": "S16",
+      "kind": "pharmacology",
+      "endpoint_keys": [],
+      "statement_ko": "햄스터 LDL-C 최대 약 70% 감소(p<0.05). 동물 약효 관찰.",
+      "statement_en": "Hamster LDL-C reduction up to approximately70% (p<0.05); animal efficacy.",
+      "numeric_value": 70,
+      "unit": "%",
+      "qualifier": "up_to_approximately",
+      "method": "lipid pharmacology",
+      "species": "hamster",
+      "duration": "",
+      "location": "Results/Data",
+      "limitations": [
+        "Upper approximate reduction, not a mean or a clinical effect.",
+        "N, dose and confidence interval not provided in abstract."
+      ]
+    },
+    {
+      "observation_id": "AHA-P3",
+      "source_id": "S16",
+      "kind": "pharmacology",
+      "endpoint_keys": [],
+      "statement_ko": "토끼 동맥경화지수 약 40% 감소(p<0.05). 동물 약효 관찰.",
+      "statement_en": "Rabbit atherogenic-index reduction approximately40% (p<0.05); animal efficacy.",
+      "numeric_value": 40,
+      "unit": "%",
+      "qualifier": "approximately",
+      "method": "atherogenic-index pharmacology",
+      "species": "rabbit",
+      "duration": "",
+      "location": "Results/Data",
+      "limitations": [
+        "Index formula and detailed numeric data not provided.",
+        "Different endpoint from hamster LDL-C; not a cross-species safety ranking."
+      ]
+    },
+    {
+      "observation_id": "AHA-S1",
+      "source_id": "S16",
+      "kind": "nonclinical_observation",
+      "endpoint_keys": [
+        "cardiac"
+      ],
+      "statement_ko": "hERG 전류에 유의한 억제가 없었다는 저자 보고.",
+      "statement_en": "Authors report no significant hERG current inhibition.",
+      "numeric_value": null,
+      "unit": "",
+      "qualifier": "qualitative_author_report",
+      "method": "hERG current assessment",
+      "species": "in vitro",
+      "duration": "",
+      "location": "Results/Data",
+      "limitations": [
+        "Test concentrations, inhibition percentage and hERG IC50 not provided.",
+        "No numeric safety margin can be calculated."
+      ]
+    },
+    {
+      "observation_id": "AHA-S2",
+      "source_id": "S16",
+      "kind": "nonclinical_observation",
+      "endpoint_keys": [
+        "cardiac"
+      ],
+      "statement_ko": "혈압 관련 평가에서 뚜렷한 영향이 없었다는 저자 보고.",
+      "statement_en": "Authors report no notable blood-pressure-related effects.",
+      "numeric_value": null,
+      "unit": "",
+      "qualifier": "qualitative_author_report",
+      "method": "blood-pressure-related assessments",
+      "species": "",
+      "duration": "",
+      "location": "Results/Data",
+      "limitations": [
+        "Species-specific design, N, doses and blood-pressure effect size not provided."
+      ]
+    },
+    {
+      "observation_id": "AHA-S3",
+      "source_id": "S16",
+      "kind": "nonclinical_observation",
+      "endpoint_keys": [
+        "cardiac"
+      ],
+      "statement_ko": "예상 임상노출 초과의 원숭이 심혈관 원격측정에서 뚜렷한 이상이 없었다는 저자 보고.",
+      "statement_en": "Authors report no notable monkey cardiovascular telemetry findings above projected clinical exposure.",
+      "numeric_value": null,
+      "unit": "",
+      "qualifier": "qualitative_author_report",
+      "method": "cardiovascular telemetry",
+      "species": "monkey",
+      "duration": "",
+      "location": "Results/Data",
+      "limitations": [
+        "Actual exposure, numeric exposure multiple, N and dose not provided.",
+        "Not a quantified safety margin."
+      ]
+    },
+    {
+      "observation_id": "CL-S1",
+      "source_id": "S06",
+      "kind": "clinical_observation",
+      "endpoint_keys": [
+        "cardiac"
+      ],
+      "statement_ko": "28일 반복투여 초록에서 임상적으로 의미 있는 QT/QTc 변화가 없었다고 보고.",
+      "statement_en": "28-day repeated-dose abstract reports no clinically meaningful QT/QTc change.",
+      "numeric_value": null,
+      "unit": "",
+      "qualifier": "qualitative_author_report",
+      "method": "clinical ECG observation",
+      "species": "healthy adults",
+      "duration": "28days",
+      "location": "Published abstract / enrollmentModule",
+      "limitations": [
+        "No individual ECG, numeric exposure-response or confidence interval available.",
+        "NCT correspondence and safety-analysis denominator not verified."
+      ]
+    },
+    {
+      "observation_id": "CL-S2",
+      "source_id": "S06",
+      "kind": "clinical_observation",
+      "endpoint_keys": [
+        "general_toxicity"
+      ],
+      "statement_ko": "같은 초록에서 중대한 이상사례와 이상사례로 인한 중단이 없었다고 보고.",
+      "statement_en": "Same abstract reports no serious adverse events or AE-related discontinuations.",
+      "numeric_value": null,
+      "unit": "",
+      "qualifier": "qualitative_author_report",
+      "method": "",
+      "species": "healthy adults",
+      "duration": "28days",
+      "location": "Published abstract / enrollmentModule",
+      "limitations": [
+        "No denominator or detailed AE table available; do not render as 0% risk.",
+        "Short healthy-volunteer observation does not rule out delayed, rare or chronic toxicity."
+      ]
+    },
+    {
+      "observation_id": "CL-S3",
+      "source_id": "S07",
+      "kind": "clinical_observation",
+      "endpoint_keys": [
+        "exposure"
+      ],
+      "statement_ko": "Midazolam·rosuvastatin 병용에서 임상적으로 의미 있는 노출 변화가 없었다는 초록 보고.",
+      "statement_en": "Abstract reports no clinically meaningful exposure changes with midazolam and rosuvastatin.",
+      "numeric_value": null,
+      "unit": "",
+      "qualifier": "qualitative_author_report",
+      "method": "two-probe clinical drug-interaction study",
+      "species": "healthy adults",
+      "duration": "",
+      "location": "Published abstract / enrollmentModule",
+      "limitations": [
+        "Two probes do not cover all CYP, transporters, metabolites or co-medications.",
+        "Ratios and confidence intervals not publicly provided in the consulted abstract."
+      ]
+    },
+    {
+      "observation_id": "MISSING-liver",
+      "source_id": "S16",
+      "kind": "missing_data",
+      "endpoint_keys": [
+        "liver"
+      ],
+      "statement_ko": "이번 공개 조사에서 간의 정량 독성 원자료를 확보하지 못함.",
+      "statement_en": "Quantitative liver toxicology source data were not acquired in this public review.",
+      "numeric_value": null,
+      "unit": "",
+      "qualifier": "not_acquired_not_absent",
+      "method": "",
+      "species": "",
+      "duration": "",
+      "location": "Results/Data",
+      "limitations": [
+        "Does not imply the sponsor never performed the study."
+      ]
+    },
+    {
+      "observation_id": "MISSING-kidney",
+      "source_id": "S16",
+      "kind": "missing_data",
+      "endpoint_keys": [
+        "kidney"
+      ],
+      "statement_ko": "이번 공개 조사에서 신장의 정량 독성 원자료를 확보하지 못함.",
+      "statement_en": "Quantitative kidney toxicology source data were not acquired in this public review.",
+      "numeric_value": null,
+      "unit": "",
+      "qualifier": "not_acquired_not_absent",
+      "method": "",
+      "species": "",
+      "duration": "",
+      "location": "Results/Data",
+      "limitations": [
+        "Does not imply the sponsor never performed the study."
+      ]
+    }
+  ],
+  "limitations": [
+    "Public-source curation checked2026-12-14; not a full study report or toxicologist approval.",
+    "No verified CKD-508 SMILES/SDF/CID; structure inference not run.",
+    "No quantified NOAEL, safe dose, unbound exposure margin or individual toxicity probability.",
+    "Clinical registry enrollments are not safety denominators; abstract linkage not verified.",
+    "Reference facts do not change assessment inputs, reviewed assertions or R0-R5."
+  ],
+  "curation_version": "ckd508-public-2026-12-14-r2"
+}

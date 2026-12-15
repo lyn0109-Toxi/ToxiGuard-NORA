@@ -76,6 +76,13 @@ with _nora_import_lock:
     from nora.toxicology_dashboard import render_review_summary, render_endpoint_data
     from nora.validation_workbench import render_validation_workbench, render_saved_validation
     from nora.structure_prediction_workbench import render_structure_prediction_workbench, render_saved_structure_predictions
+    from nora.customer_case_workbench import render_customer_case_workbench
+    from nora.public_evidence_workbench import render_public_evidence_workbench
+    from nora.public_case_library import public_case_for_name, public_case_evidence, create_public_case
+    from nora.case_evidence_service import apply_case_evidence
+    from nora.assessment_readiness import build_assessment_readiness
+    from nora.exposure_workbench import render_exposure_comparison_workbench
+    from nora.access_workbench import enforce_workspace_access, render_access_status
     from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
     from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
     from nora.compound_review import create_compound_project, start_compound_review, compound_identity_issue, save_review_if_meaningful
@@ -297,10 +304,14 @@ def render_guideline_library() -> None:
 
 
 @st.cache_resource
-def _get_store_for_generation(source_generation: str, store_schema: str) -> ProjectStore:
+def _get_store_for_generation(source_generation: str, store_schema: str, workspace_db_path: str) -> ProjectStore:
     """Keep old in-flight factories out of the current source generation."""
-    data_dir = Path(os.environ.get("NORA_DATA_DIR", APP_ROOT / ".nora_data"))
-    return ProjectStore(data_dir / "projects.db")
+    path = Path(workspace_db_path)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    store = ProjectStore(path)
+    if path.exists():
+        path.chmod(0o600)
+    return store
 
 
 def get_store(
@@ -310,7 +321,10 @@ def get_store(
 ) -> ProjectStore:
     # Bind both at function creation. An old caller must never read the new
     # package marker and cache an old class under the new generation's key.
-    return _factory(_source_generation, store_schema)
+    workspace = st.session_state.get("_ntr_workspace_db")
+    if not isinstance(workspace, str) or not workspace:
+        raise PermissionError("Workspace access must be checked before selecting storage.")
+    return _factory(_source_generation, store_schema, workspace)
 
 
 def project() -> ProjectBundle:
@@ -320,7 +334,7 @@ def project() -> ProjectBundle:
     assay = getattr(getattr(current, "assessment_input", None), "nam_assay", None)
     metadata = getattr(getattr(current, "assessment_input", None), "review_metadata", None)
     if (not isinstance(current, ProjectBundle) or not hasattr(current, "endpoint_workspaces") or not hasattr(current, "compound_name")
-            or not hasattr(current, "compound_lookup") or not hasattr(current, "structure_runs")
+            or not hasattr(current, "compound_lookup") or not hasattr(current, "structure_runs") or not hasattr(current, "case_evidence")
             or not hasattr(assay, "assessed_endpoint") or not hasattr(metadata, "endpoint_criteria")):
         # Streamlit preserves live session objects when modules are reloaded.
         # Rehydrate through the project serializer to add new defaults while
@@ -425,6 +439,12 @@ def _perform_compound_lookup(p: ProjectBundle, query: str, selected_cid: int | N
             if bound is not p:
                 set_project(bound, st.session_state.get(NAV_PAGE_KEY, "overview"))
             p = bound
+        known_case = public_case_for_name(query) if selected_cid is None else None
+        if known_case:
+            apply_case_evidence(p, public_case_evidence(known_case))
+            st.session_state.assessment_result = None
+            get_store().save(p)
+            return
         with st.spinner(L("공개 독성 자료를 찾는 중입니다…", "Finding public toxicity references…")):
             found = lookup_compound(query, selected_cid=selected_cid)
     except (OSError, ValueError, TimeoutError):
@@ -617,8 +637,8 @@ def _compound_entry_form() -> bool:
         st.error(L("먼저 화합물·성분명을 입력해 검토를 시작하세요.", "Enter a compound or substance name to start the review first."))
     if st.session_state.get("compound_name_error"):
         st.error(st.session_state.compound_name_error)
-    st.caption(L("영문 물질명·동의어·CAS 번호로 PubChem 공개 자료를 검색합니다. 찾은 내용과 직접 수정한 입력은 성분별 12개 항목에 보관됩니다.",
-                 "Search PubChem public references by English name, synonym or CAS number. References and editable review inputs are kept across 12 domains for each compound."))
+    st.caption(L("물질명·동의어·CAS 번호로 PubChem 또는 검토한 공개 사례를 찾습니다. 공개 근거 추가에서 임상등록도 검색할 수 있습니다. 공개 검색에 비공개 개발코드를 입력하지 마십시오.",
+                 "Find PubChem references or versioned public examples by name, synonym or CAS. Registry discovery is available under Add public evidence. Do not enter confidential codes in public searches."))
     saved = get_store().list_compound_projects()
     if saved:
         labels = {row["project_id"]: row["compound_name"] for row in saved}
@@ -796,6 +816,7 @@ def pipeline(page: str) -> None:
 def sidebar() -> str:
     p = project()
     with st.sidebar:
+        render_access_status(_NTR_ACCESS, language=language())
         st.markdown(
             f"""
 <div class="nora-side-brand">
@@ -1166,6 +1187,10 @@ def page_project_overview() -> None:
     p = project()
 
     compound_ready = _compound_entry()
+    if st.button(L("CKD-508 공개 근거 사례", "CKD-508 public evidence case"), key="open_ckd508_public_case"):
+        set_project(create_public_case(), "overview")
+        get_store().save(project())
+        st.rerun()
     if st.button(L("SMILES·SDF로 신약 예측", "Screen a new SMILES / SDF structure"), key="open_structure_prediction"):
         st.session_state["structure_prediction_open"] = True
         queue_navigation("assessment")
@@ -1176,7 +1201,11 @@ def page_project_overview() -> None:
     current = result()
     review = build_toxicology_review(p) if compound_ready else None
     if review is not None:
-        render_review_summary(review, language(), key=p.project_id, on_assess=_open_endpoint_assessment)
+        render_customer_case_workbench(p, language=language(), key="overview_customer_case")
+        render_public_evidence_workbench(p, language=language(), on_open_case=lambda value: set_project(value,"overview"),
+                                         on_saved=lambda value: get_store().save(value), key="overview_public_evidence")
+        with st.expander(L("원문 구간·기존 수치 보기", "Source passages and legacy value view"), expanded=False):
+            render_review_summary(review, language(), key=p.project_id, on_assess=_open_endpoint_assessment)
         with st.expander(L("영역별 R0–R5·전체 일러스트", "Domain R0–R5 and all illustrations"), expanded=False):
             render_preclinical_explorer(p.assessment_input, current, language(), states=endpoint_result_states(p),
                                        on_assess=_open_endpoint_assessment, review=review, show_detail=False)
@@ -1184,6 +1213,8 @@ def page_project_overview() -> None:
         render_preclinical_explorer(p.assessment_input, current, language(), states=endpoint_result_states(p),
                                    on_assess=_open_endpoint_assessment)
     if not compound_ready:
+        render_public_evidence_workbench(p, language=language(), on_open_case=lambda value: set_project(value,"overview"),
+                                         on_saved=lambda value: get_store().save(value), key="overview_public_evidence_empty")
         return
     with st.expander(L("검색 원문·수정", "Search sources and edits"),
                      expanded=review["status"] == "ambiguous" or (not review["findings"] and review["status"] in {"unavailable", "not_found"})):
@@ -2125,6 +2156,34 @@ def _assessment_form() -> AssessmentInput | None:
     )
 
 
+def _render_assessment_readiness(p: ProjectBundle, current=None) -> None:
+    readiness = build_assessment_readiness(p, current)
+    missing = len(readiness["blocking_fields"])
+    with st.expander(L(f"평가 준비상태 · 미확인 개발조건 {missing}개", f"Assessment preparation · {missing} missing development inputs"), expanded=False):
+        st.caption(L("입력 준비상태, 원문 검토, 온톨로지 요건과 독성학적 판단은 서로 다릅니다. 빈칸을 채우는 것만으로 R등급이 올라가지 않습니다.",
+                     "Input preparation, source review, ontology requirements and toxicological judgment are distinct. Filling fields does not raise an R role."))
+        state_labels = {"missing_or_unknown": L("미확인·자료 요청", "Unknown; request records"),
+                        "provided_unverified": L("입력됨·출처 검토 필요", "Provided; source review needed"),
+                        "source_reviewed": L("현재 원문 검토에 연결됨", "Linked to current source review")}
+        rows = [{L("항목", "Field"):f["label_en"] if language()=="en" else f["label_ko"],
+                 L("상태", "State"):state_labels.get(f["status"],f["status"]),
+                 L("필요 자료", "Required evidence"):f["required_evidence_en"] if language()=="en" else f["required_evidence_ko"],
+                 L("입력 위치", "Input location"):f["input_location_en"] if language()=="en" else f["input_location_ko"]}
+                for f in readiness["fields"]]
+        st.dataframe(rows, hide_index=True, width="stretch")
+        for group in readiness["groups"]:
+            label = group["label_en"] if language()=="en" else group["label_ko"]
+            detail = group["detail_en"] if language()=="en" else group["detail_ko"]
+            group_labels = {"incomplete":"미충족", "provided_unverified":"입력됨·검토 필요", "available_for_review":"방법 확인·적합성 검토 필요",
+                            "not_available":"방법 미확인", "reviewed":"검토 연결 확인", "review_needed":"검토 필요", "conforms":"형식 요건 충족",
+                            "not_checked":"미검사", "not_reviewed":"전문가 미검토", "stored_result_requires_rerun":"재평가 필요"}
+            state = group["status"] if language()=="en" else group_labels.get(group["status"],"확인 필요")
+            st.caption(f"{label}: {state} · {detail}")
+        if st.session_state.get(NAV_PAGE_KEY) != "assessment" and st.button(L("보완할 평가 입력 열기", "Open assessment inputs to complete"),key=f"readiness_open_{p.project_id}"):
+            queue_navigation("assessment")
+            st.rerun()
+
+
 def page_assessment_input() -> None:
     render_page_header(
         L("04 · 구조화 평가", "04 · Structured assessment"),
@@ -2145,6 +2204,9 @@ def page_assessment_input() -> None:
         _open_endpoint_assessment(selected_key)
         st.rerun()
     render_current_domain(project().assessment_input, language())
+    _render_assessment_readiness(project(), result())
+    with st.expander(L("시험 반응 농도와 사람 유리 노출 비교", "Compare assay response concentration with unbound human exposure"), expanded=False):
+        render_exposure_comparison_workbench(project(), language=language(), key="assessment_exposure_comparison")
     if project().compound_name:
         render_endpoint_data(build_toxicology_review(project()), active_key, language(), "assessment")
     render_context_references()
@@ -2202,6 +2264,10 @@ def page_results() -> None:
         T("results_caption"),
     )
     render_context_references()
+    if p.compound_name or p.assessment_input.product.active_substance:
+        with st.expander(L("고객 미팅용 비주얼·보고서", "Customer meeting visuals and report"), expanded=False):
+            render_customer_case_workbench(p, language=lang, key="results_customer_case")
+    _render_assessment_readiness(p, result())
 
     render_saved_structure_predictions(p, lang)
     validation_domain = profile_for_endpoint(p.assessment_input.context_of_use.target_endpoint)
@@ -2680,6 +2746,7 @@ def _review_metadata_form(p: ProjectBundle) -> None:
                 st.rerun()
 
 
+_NTR_ACCESS = enforce_workspace_access(Path(os.environ.get("NORA_DATA_DIR", APP_ROOT / ".nora_data")), language=language())
 header()
 page = sidebar()
 if page != "overview":

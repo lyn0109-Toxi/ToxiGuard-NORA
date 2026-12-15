@@ -135,6 +135,22 @@ _ENDPOINT_PATTERNS = {
     "exposure": r"\b(?:pharmacokinet\w*|toxicokinet\w*|ADME|PBPK|QIVIVE|metaboli\w*|bioavail\w*|clearance|Cmax|AUC|absorp\w*|excreti\w*|distribut\w*|half[ -]life|protein[ -]binding)\b",
 }
 _ENDPOINT_REGEX = {key: re.compile(value, re.IGNORECASE) for key, value in _ENDPOINT_PATTERNS.items()}
+_ENDPOINT_KO = {
+    "liver": r"간독성|간\s*손상|간세포|담즙|담관",
+    "kidney": r"신독성|신장|세뇨관|사구체",
+    "cardiac": r"심장|심혈관|혈압|심전도|부정맥|원격측정|\bblood[ -]pressure\b|\btelemetry\b",
+    "neural": r"신경독성|신경세포|신경계|뇌\s*(?:손상|기능)",
+    "respiratory": r"호흡기|호흡\s*기능|기도|폐포|폐\s*손상",
+    "immune": r"면역|사이토카인|림프",
+    "genetic": r"유전독성|유전자\s*변이|염색체|소핵",
+    "reproductive": r"생식|배아|태아|발생독성|임신|수유",
+    "carcinogenic": r"발암|종양|신생물",
+    "local_tolerance": r"국소\s*내|피부|점막|각막|안구|자극성|감작성",
+    "general_toxicity": r"반복\s*(?:투여|노출)|급성\s*독성|만성\s*독성|사망|치사",
+    "exposure": r"약동학|독성동태|대사체|단백\s*결합|유리\s*노출|실제\s*노출|흡수|분포|배설",
+}
+_ENDPOINT_REGEX = {key: re.compile(f"(?:{pattern.pattern})|(?:{_ENDPOINT_KO[key]})", re.I)
+                   for key, pattern in _ENDPOINT_REGEX.items()}
 _QUANTITATIVE_LABEL = re.compile(
     r"\b(?:NOAEL|LOAEL|NOEL|LOEL|BMD(?:L(?:\d+(?:\.\d+)?)?)?|LD\s*50|LC\s*50|EC\s*50|IC\s*50)\b"
     r"|\b(?:no[ -]observed[ -](?:adverse[ -])?effect|lowest[ -]observed[ -](?:adverse[ -])?effect|lethal[ -](?:dose|concentration))\b",
