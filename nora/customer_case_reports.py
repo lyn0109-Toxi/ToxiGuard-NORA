@@ -16,7 +16,7 @@ import math
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from PIL import Image, ImageDraw, PngImagePlugin
+from PIL import Image, ImageDraw, ImageFont, PngImagePlugin
 from reportlab.lib.colors import toColor as HexColor
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
@@ -24,16 +24,21 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 from .endpoint_profiles import PROFILE_BY_KEY
-from .toxicology_visuals import _font
 
 SCHEMA = "ntr-case-summary-1"
-REPORT_VERSION = "ntr-customer-case-1"
+REPORT_VERSION = "ntr-customer-case-1.1"
 MAX_SUMMARY_BYTES = 2_000_000
 W, H = 842, 595
 INK, MUTED, BG, LINE = "#193c4c", "#637585", "#f1f5f8", "#dbe4eb"
 BLUE, TEAL, AMBER = "#356ab2", "#087e83", "#a66a12"
 ASSETS = Path(__file__).resolve().parents[1] / "assets" / "preclinical"
 PAGES = ("organs", "summary", "plan", "review")
+FONT_ROOT = Path(__file__).resolve().parents[1] / "assets" / "fonts" / "nanumgothic"
+_FONT_ASSETS = (
+    ("NTRCaseNanumRegular76f45e", "NanumGothic-Regular.ttf", "76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31"),
+    ("NTRCaseNanumBoldf96298", "NanumGothic-Bold.ttf", "f96298f9fb18e364d2370f4c3ce948ac67a2b61af992d7234bc15c42b033c674"),
+    ("NTRCaseNotoSansb85c38", "NotoSans-Regular.ttf", "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5"),
+)
 
 
 def _l(ko, en, language):
@@ -159,28 +164,70 @@ def _facts(summary, field="observations"):
 
 
 @lru_cache(maxsize=1)
-def _pdf_fonts():
-    paths = [getattr(_font(20, bold), "path", None) for bold in (False, True)]
-    names = []
-    for path, name in zip(paths, ("NTRCustomerRegular", "NTRCustomerBold")):
-        if not path or not Path(path).is_file():
-            from .reports import _register_fonts
-            return _register_fonts("ko")
+def _font_records():
+    """Use licensed, pinned TrueType assets rather than OS font presence.
+
+    DejaVu is present on many Linux runners but lacks Hangul. A readable font
+    filename is therefore not a Unicode-coverage check. Both raster rendering
+    and embedded PDF fonts use these same cmap-checked files. The unmodified
+    Nanum fonts cover all modern Hangul; Noto supplies Greek scientific text.
+    """
+    records=[]
+    for name,filename,digest in _FONT_ASSETS:
+        path=FONT_ROOT/filename
         try:
-            pdfmetrics.getFont(name)
-        except KeyError:
-            pdfmetrics.registerFont(TTFont(name, str(path)))
-        names.append(name)
-    return tuple(names)
+            if sha256(path.read_bytes()).hexdigest()!=digest:
+                raise ValueError("Customer-report font asset integrity check failed: "+filename)
+            try:
+                font=pdfmetrics.getFont(name)
+            except KeyError:
+                font=TTFont(name,str(path));pdfmetrics.registerFont(font)
+        except (OSError,IOError) as exc:
+            raise ValueError("Packaged customer-report font is unavailable: "+filename) from exc
+        coverage=frozenset(cp for cp,glyph in font.face.charToGlyph.items() if glyph)
+        records.append((name,str(path),coverage))
+    if any(not all(cp in record[2] for cp in range(0xAC00,0xD7A4)) for record in records[:2]):
+        raise ValueError("Packaged customer-report font lacks complete modern Hangul coverage")
+    return tuple(records)
+
+
+def _pdf_fonts():
+    return tuple(record[0] for record in _font_records()[:2])
+
+
+def _font_runs(value, bold=False):
+    records=_font_records()
+    primary=records[bool(bold)]
+    fallback=records[2]
+    runs=[]
+    for character in value:
+        codepoint=ord(character)
+        selected=primary if codepoint in primary[2] else fallback if codepoint in fallback[2] else None
+        if selected is None:
+            raise ValueError(f"Customer-report font cannot display U+{codepoint:04X}; revise the display text or export the original case JSON.")
+        name=selected[0]
+        if runs and runs[-1][0]==name:
+            runs[-1]=(name,runs[-1][1]+character)
+        else:runs.append((name,character))
+    return runs
+
+
+def _text_width(value,size,bold=False):
+    return sum(pdfmetrics.stringWidth(text,name,size) for name,text in _font_runs(value,bold))
+
+
+@lru_cache(maxsize=64)
+def _raster_font(name,size):
+    path=next(record[1] for record in _font_records() if record[0]==name)
+    return ImageFont.truetype(path,size=size)
 
 
 def _wrap(value, size, width, bold=False):
     value = _clean(value)
-    name = _pdf_fonts()[bool(bold)]
     lines, line = [], ""
     for character in value:
         attempt = line + character
-        if line and pdfmetrics.stringWidth(attempt, name, size) > width:
+        if line and _text_width(attempt,size,bold) > width:
             lines.append(line.rstrip()); line = character.lstrip()
         else:
             line = attempt
@@ -205,7 +252,7 @@ class _Scene:
             self.shortened = True
             lines = lines[:max_lines]
             last = lines[-1]
-            while last and pdfmetrics.stringWidth(last + "…", _pdf_fonts()[bool(bold)], size) > width:
+            while last and _text_width(last+"…",size,bold) > width:
                 last = last[:-1]
             lines[-1] = last + "…"
         for index, text in enumerate(lines):
@@ -390,7 +437,11 @@ def _png_scene(scene, summary, page, language):
             _, x, y, x2, y2, color = op; draw.line((x*scale,y*scale,x2*scale,y2*scale),fill=color,width=2)
         elif op[0] == "text":
             _, value, x, y, size, color, bold = op
-            draw.text((round(x*scale), round(y*scale)),value,font=_font(round(size*scale),bold),fill=color)
+            cursor=x*scale
+            for name,run in _font_runs(value,bold):
+                font=_raster_font(name,round(size*scale))
+                draw.text((cursor,(y+size)*scale),run,font=font,fill=color,anchor="ls")
+                cursor+=draw.textlength(run,font=font)
         elif op[0] == "image":
             _, path, x, y, w, h = op
             with Image.open(path) as icon:
@@ -425,7 +476,6 @@ def _cached_pdf(payload, language):
     doc.setTitle("NTR customer evidence review")
     doc.setAuthor("ToxiGuard NTR")
     doc.setSubject(REPORT_VERSION + " / case SHA256 " + customer_case_digest(summary))
-    fonts = _pdf_fonts()
     for scene in _make_scenes(summary, language):
         for op in scene.ops:
             if op[0] == "box":
@@ -435,7 +485,11 @@ def _cached_pdf(payload, language):
             elif op[0] == "line":
                 _,x,y,x2,y2,color=op;doc.setStrokeColor(HexColor(color));doc.line(x,H-y,x2,H-y2)
             elif op[0] == "text":
-                _,value,x,y,size,color,bold=op;doc.setFont(fonts[bold],size);doc.setFillColor(HexColor(color));doc.drawString(x,H-y-size,value)
+                _,value,x,y,size,color,bold=op
+                cursor=x;doc.setFillColor(HexColor(color))
+                for name,run in _font_runs(value,bold):
+                    doc.setFont(name,size);doc.drawString(cursor,H-y-size,run)
+                    cursor+=pdfmetrics.stringWidth(run,name,size)
             elif op[0] == "image":
                 _,path,x,y,w,h=op;doc.drawImage(ImageReader(io.BytesIO(_icon_bytes(path))),x,H-y-h,w,h,mask="auto",preserveAspectRatio=True)
             elif op[0] == "url":

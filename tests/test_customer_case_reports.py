@@ -6,6 +6,7 @@ import io
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from PIL import Image
 from pypdf import PdfReader
@@ -17,6 +18,7 @@ from nora.customer_case_reports import (
     numeric_value_text, validate_customer_case_summary,
 )
 from nora.public_case_library import create_public_case
+from nora import customer_case_reports as report_fonts
 
 
 class CustomerCaseReportTests(unittest.TestCase):
@@ -127,6 +129,43 @@ class CustomerCaseReportTests(unittest.TestCase):
         report=PdfReader(io.BytesIO(build_customer_case_pdf(summary,language="en")))
         self.assertIn("NOAEL 25 mg/kg/day",report.pages[0].extract_text())
         self.assertIn("Organs: observation",report.pages[0].extract_text())
+
+    def test_bundled_fonts_cover_hangul_and_scientific_symbols(self):
+        records=report_fonts._font_records()
+        for _,path,coverage in records[:2]:
+            self.assertTrue(Path(path).is_relative_to(report_fonts.FONT_ROOT))
+            self.assertTrue(all(cp in coverage for cp in range(0xAC00,0xD7A4)))
+        coverage=set().union(*(record[2] for record in records))
+        self.assertTrue(all(ord(c) in coverage for c in "µμ≥≤±≈αβΔ∞한글최대약"))
+        self.assertTrue((report_fonts.FONT_ROOT/"OFL.txt").is_file())
+        self.assertTrue((report_fonts.FONT_ROOT/"OFL-NotoSans.txt").is_file())
+
+    def test_pdf_and_png_preserve_unicode_without_system_fonts(self):
+        summary=copy.deepcopy(self.summary)
+        summary["compound"]["name"]="한글 글꼴 µ μ ≥ ≤ ± α β Δ"
+        report_fonts._raster_font.cache_clear()
+        report_fonts._cached_pdf.cache_clear()
+        report_fonts._cached_png.cache_clear()
+        original=report_fonts.ImageFont.truetype
+        loaded=[]
+        def packaged_only(path,*args,**kwargs):
+            # Simulate a Linux environment with no usable OS Korean font.
+            self.assertTrue(Path(path).is_relative_to(report_fonts.FONT_ROOT))
+            loaded.append(Path(path).name)
+            return original(path,*args,**kwargs)
+        with patch.object(report_fonts.ImageFont,"truetype",side_effect=packaged_only):
+            pdf=build_customer_case_pdf(summary)
+            png=build_customer_case_png(summary)
+        text="\n".join(pg.extract_text() for pg in PdfReader(io.BytesIO(pdf)).pages)
+        self.assertNotIn("\x00",text)
+        for char in "한글µμ≥≤±αβΔ":self.assertIn(char,text)
+        self.assertIn("최대 약 70 %",text)
+        self.assertIn("NotoSans-Regular.ttf",loaded)
+        with Image.open(io.BytesIO(png)) as image:
+            self.assertEqual(json.loads(image.info["ntr_case_summary"]),summary)
+        summary["compound"]["name"]="Unsupported display fixture \U0001F9EC"
+        with self.assertRaisesRegex(ValueError,"U\\+1F9EC"):
+            build_customer_case_png(summary)
 
 
 if __name__=="__main__":unittest.main()

@@ -78,5 +78,5 @@ def render_access_status(decision, *, language="ko"):
         if st.button(l("로그아웃", "Sign out"),key="ntr_private_signout"):
             st.session_state.clear();st.logout()
     else:
-        st.caption(l("공개 데모 · 세션별 작업공간. 비공개 고객자료를 입력하지 마십시오. 새로고침·재배포 전 JSON을 내보내세요.",
-                     "Public demo · session workspace. Do not enter confidential customer data. Export JSON before refreshing or redeployment."))
+        st.caption(l("공개 데모 · 세션별 작업공간. 비공개 고객자료를 입력하지 마십시오. 새로고침·재배포 전 프로젝트 JSON을 내보내세요.",
+                     "Public demo · session workspace. Do not enter confidential customer data. Export project JSON before refreshing or redeployment."))

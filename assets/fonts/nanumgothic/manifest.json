@@ -1,0 +1,45 @@
+{
+  "purpose": "Deterministic customer-report Korean+scientific Unicode fonts; no OS font dependency",
+  "files": [
+    {
+      "file": "NanumGothic-Regular.ttf",
+      "bytes": 2054744,
+      "sha256": "76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31",
+      "upstream": "https://raw.githubusercontent.com/google/fonts/1c96438dec81b2b5078557d91315e31fb29b9462/ofl/nanumgothic/NanumGothic-Regular.ttf",
+      "license": "SIL Open Font License 1.1",
+      "modified": false
+    },
+    {
+      "file": "NanumGothic-Bold.ttf",
+      "bytes": 2073868,
+      "sha256": "f96298f9fb18e364d2370f4c3ce948ac67a2b61af992d7234bc15c42b033c674",
+      "upstream": "https://raw.githubusercontent.com/google/fonts/1c96438dec81b2b5078557d91315e31fb29b9462/ofl/nanumgothic/NanumGothic-Bold.ttf",
+      "license": "SIL Open Font License 1.1",
+      "modified": false
+    },
+    {
+      "file": "OFL.txt",
+      "bytes": 4534,
+      "sha256": "eeacf16032901d0ed0456876ec77b8f0fda6b3fecec7d972f8543eb602e6c30f",
+      "upstream": "https://raw.githubusercontent.com/google/fonts/1c96438dec81b2b5078557d91315e31fb29b9462/ofl/nanumgothic/OFL.txt",
+      "license": "SIL Open Font License 1.1",
+      "modified": false
+    },
+    {
+      "file": "NotoSans-Regular.ttf",
+      "bytes": 569208,
+      "sha256": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5",
+      "upstream": "https://raw.githubusercontent.com/notofonts/noto-fonts/main/hinted/ttf/NotoSans/NotoSans-Regular.ttf",
+      "license": "SIL Open Font License 1.1",
+      "modified": false
+    },
+    {
+      "file": "OFL-NotoSans.txt",
+      "bytes": 4377,
+      "sha256": "0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb",
+      "upstream": "https://raw.githubusercontent.com/notofonts/noto-fonts/main/LICENSE",
+      "license": "SIL Open Font License 1.1",
+      "modified": false
+    }
+  ]
+}

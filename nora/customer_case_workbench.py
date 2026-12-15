@@ -45,7 +45,17 @@ def render_customer_case_workbench(project, *, language="ko", key="customer_case
             "plan":_l("추가 근거·시험계획","Evidence and study plan",language),"review":_l("준비상태·출처","Readiness and sources",language)}
     page=st.radio(_l("미팅 화면","Meeting view",language),["organs","summary","plan","review"],
                   format_func=lambda x:labels[x],horizontal=True,key=prefix+"_page")
-    st.image(build_customer_case_png(summary,language=language,page=page),width="stretch")
+    try:
+        primary_png=build_customer_case_png(summary,language=language,page=page)
+    except (ValueError,OSError) as exc:
+        st.error(_l("보고서 글꼴 또는 표시 문자를 확인해 주세요. 원문 자료는 보존됩니다: ",
+                    "Review report font assets or unsupported display characters. Original evidence is preserved: ",language)+str(exc))
+        st.download_button(_l("공통 사례 JSON","Shared case JSON",language),build_customer_case_json(summary),
+                           file_name=f"ntr_case_{digest[:12]}.json",mime="application/json",key=prefix+"_json_fallback")
+        st.download_button(_l("관찰·수치 CSV","Observations and values CSV",language),build_customer_case_csv(summary,language=language),
+                           file_name=f"ntr_case_{digest[:12]}_{language}.csv",mime="text/csv",key=prefix+"_csv_fallback")
+        return
+    st.image(primary_png,width="stretch")
 
     with st.expander(_l("자료 집계·독립성","Evidence counts and independence",language),expanded=False):
         columns=st.columns(4)
@@ -136,7 +146,13 @@ def render_customer_case_workbench(project, *, language="ko", key="customer_case
         if st.button(_l("고객용 4쪽 PDF 준비","Prepare four-page customer PDF",language),key=prefix+"_prepare"):
             st.session_state[prefix+"_pdf_ready"]=(digest,language)
         if st.session_state.get(prefix+"_pdf_ready")== (digest,language):
-            st.download_button(_l("고객용 4쪽 PDF","Four-page customer PDF",language),build_customer_case_pdf(summary,language=language),
-                               file_name=f"ntr_case_{digest[:12]}_{language}.pdf",mime="application/pdf",key=prefix+"_pdf")
+            try:
+                pdf=build_customer_case_pdf(summary,language=language)
+            except (ValueError,OSError) as exc:
+                st.error(_l("PDF를 생성하지 못했습니다. 원문 JSON은 내보낼 수 있습니다: ",
+                            "PDF generation failed; the original case JSON remains exportable: ",language)+str(exc))
+            else:
+                st.download_button(_l("고객용 4쪽 PDF","Four-page customer PDF",language),pdf,
+                                   file_name=f"ntr_case_{digest[:12]}_{language}.pdf",mime="application/pdf",key=prefix+"_pdf")
         st.caption(_l("PNG에는 동일 사례 JSON이 메타데이터로 포함됩니다. 긴 원문은 요약되며, 전체 값·조건·출처는 JSON으로 보존합니다.",
                       "PNG metadata retains the same case JSON. Long passages are shortened visually; full values, conditions and sources remain in JSON.",language))

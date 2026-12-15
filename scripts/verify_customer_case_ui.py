@@ -15,12 +15,15 @@ if "fixture_project" not in st.session_state:
     st.session_state.fixture_project=create_public_case("ckd508")
 language=st.selectbox("Software fixture language",("ko","en"))
 override=st.checkbox("Synthetic value update - software test only")
+unsupported=st.checkbox("Unsupported glyph - software test only")
 project=st.session_state.fixture_project
 summary=build_case_summary(project)
 if override:
     summary["compound"]["name"]="Independent synthetic display fixture"
     summary["pharmacology_values"][0].update(value=1.234,value_text="1.234",text_ko="합성 표시 검사 1.234 nM",text_en="Synthetic display test 1.234 nM")
     summary["unresolved_values"]=[{"measurement_id":"SYNTHETIC_UNRESOLVED","metric":"IC50","value":8.765,"value_text":"8.765","unit":"nM","numeric_role":"unresolved","source_ids":["S16"]}]
+if unsupported:
+    summary["compound"]["name"]="Unsupported glyph fixture \\U0001F9EC"
 render_customer_case_workbench(project,language=language,case_summary=summary)
 '''
 
@@ -45,9 +48,15 @@ def run():
     assert any(x.label=="Structured references" and x.value=="7" for x in app.metric)
     button("Prepare four-page customer PDF").click().run()
     assert any(x.label=="Four-page customer PDF" for x in app.get("download_button"))
+    next(x for x in app.checkbox if x.label.startswith("Unsupported glyph")).check().run()
+    assert not app.exception,[x.message for x in app.exception]
+    assert any("U+1F9EC" in x.value for x in app.error)
+    assert any(x.label=="Shared case JSON" for x in app.get("download_button"))
+    assert any(x.label=="Observations and values CSV" for x in app.get("download_button"))
+    assert not any(x.label=="Four-page customer PDF" for x in app.get("download_button"))
     project=app.session_state.fixture_project
     assert not project.assertions and not project.structure_runs
     assert not project.assessment_input.nam_assay.use_nam
-    print("Customer case UI: counts,4page export,source update invalidation,KO/EN,no assertion or role mutation PASS")
+    print("Customer case UI: counts,4page export,source update invalidation,KO/EN,unsupported glyph safe JSON fallback,no assertion or role mutation PASS")
 
 if __name__=="__main__":run()
