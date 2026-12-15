@@ -18,7 +18,7 @@ def references_for_context(
     references: list[dict[str, Any]], *, modality: str = "", endpoint: str = ""
 ) -> list[dict[str, Any]]:
     """Select reading topics; this does not determine regulatory applicability."""
-    core_ids = {"ICH-M3-R2", "ICH-S3A", "ICH-S3B", "ICH-S4"}
+    core_ids = {"ICH-M3-R2", "ICH-S3A", "ICH-S3B", "ICH-S4", "FDA-NAMS-GENERAL-2026-DRAFT"}
     tags: set[str] = set()
     modality_text = modality.casefold()
     endpoint_text = endpoint.casefold()

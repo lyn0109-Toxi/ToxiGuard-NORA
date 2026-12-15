@@ -127,6 +127,7 @@ names = {'_get_store_for_generation', 'get_store'}
 nodes = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
 assert len(nodes) == 2
 code = compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec')
+st.session_state['_ntr_workspace_db'] = str(Path(os.environ['NORA_DATA_DIR']) / 'generation.sqlite')
 
 class OldStore:
     def __init__(self, path):
@@ -156,6 +157,46 @@ old_namespace['_NORA_SOURCE_GENERATION'] = 'new-source'
 old_namespace['_get_store_for_generation'] = new_namespace['_get_store_for_generation']
 assert old_getter().generation == 'old'
 assert new_getter() is fresh
+""")
+
+    def test_different_workspace_paths_never_share_a_cached_store(self) -> None:
+        self.run_isolated("""
+import ast
+import os
+from pathlib import Path
+import streamlit as st
+from typing import Any
+
+path = Path('streamlit_app.py').resolve()
+tree = ast.parse(path.read_text())
+nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in {'_get_store_for_generation', 'get_store'}]
+code = compile(ast.Module(body=nodes, type_ignores=[]), str(path), 'exec')
+created = []
+class Store:
+    def __init__(self, path):
+        self.path = path
+        created.append(path)
+namespace = {'st': st, 'Path': Path, 'os': os, 'APP_ROOT': Path.cwd(), 'Any': Any,
+             'ProjectStore': Store, '__name__': '__main__', '_NORA_SOURCE_GENERATION': 'same-source'}
+exec(code, namespace)
+get_store = namespace['get_store']
+st.session_state.pop('_ntr_workspace_db', None)
+try:
+    get_store()
+except PermissionError:
+    pass
+else:
+    raise AssertionError('Storage opened before access selection')
+assert not created
+base = Path(os.environ['NORA_DATA_DIR'])
+st.session_state['_ntr_workspace_db'] = str(base/'identity-a'/'projects.db')
+a = get_store()
+st.session_state['_ntr_workspace_db'] = str(base/'identity-b'/'projects.db')
+b = get_store()
+assert a is not b and a.path != b.path
+st.session_state['_ntr_workspace_db'] = str(base/'identity-a'/'projects.db')
+assert get_store() is a
+assert len(created) == 2
 """)
 
 

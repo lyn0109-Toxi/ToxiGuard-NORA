@@ -802,8 +802,8 @@
         "landing_page_url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/s7b-nonclinical-evaluation-potential-delayed-ventricular-repolarization-qt-interval-prolongation"
       },
       "verification_details": {
-        "ko": "ICH Step 4 2005-05-12; FDA Final October 2005. E14/S7B Q&A의 FDA Final August 2022 및 PDF의 ICH Step 4 February 2022 설명도 확인했습니다. ICH 공식 PDF 표지·이력, FDA 채택 페이지·PDF 및 적용 범위 일부를 직접 확인했습니다. ICH 현행 색인의 전체 개정·Q&A 목록은 아직 미검증이며 전 조항의 정독 완료를 뜻하지 않습니다.",
-        "en": "ICH Step 4 2005-05-12; FDA Final October 2005. FDA Final August 2022 E14/S7B Q&A and its statement of ICH Step 4 February 2022 were also checked. Checked ICH official PDF cover/history, FDA adoption page/PDF and selected scope text. The complete current ICH revision/Q&A index remains unverified; this does not mean a complete clause-by-clause review."
+        "ko": "ICH Step 4 2005-05-12; FDA Final October 2005. E14/S7B Q&A의 FDA Final August 2022 및 PDF의 ICH Step 4 February 2022 설명도 확인했습니다. ICH 공식 PDF 표지·이력, FDA 채택 페이지·PDF 및 적용 범위 일부를 직접 확인했습니다. ICH 현행 색인의 전체 개정·Q&A 목록은 아직 미검증이며 전 조항의 정독 완료를 뜻하지 않습니다. 추가 확인2026-12-14: E14/S7B Q&A(R1)는 FDA Final October2026로 별도 출처[32]에 등록했습니다. 기존 2022판 확인 기록은 역사 정보입니다.",
+        "en": "ICH Step 4 2005-05-12; FDA Final October 2005. FDA Final August 2022 E14/S7B Q&A and its statement of ICH Step 4 February 2022 were also checked. Checked ICH official PDF cover/history, FDA adoption page/PDF and selected scope text. The complete current ICH revision/Q&A index remains unverified; this does not mean a complete clause-by-clause review. Update2026-12-14: FDA Final October2026 E14/S7B Q&A(R1) is listed separately as reference32. The 2022 check is historical."
       }
     },
     {
@@ -1668,6 +1668,86 @@
       "verification_details": {
         "ko": "2026-10-09 FDA 공식 문서 페이지에서 제목·발행표시(February 2006)·상태(Final)와 PDF 링크를 확인했습니다. 이는 공식 메타데이터 확인이며 원문 전체 검토 또는 모든 후속 개정·관련 문서 확인을 뜻하지 않습니다.",
         "en": "On 2026-10-09, checked the FDA official landing page title, issue label (February 2006), status (Final) and PDF link. This confirms official metadata, not a complete primary-text review or an exhaustive check of subsequent revisions and related documents."
+      }
+    },
+    {
+      "id": "FDA-E14-S7B-QA-R1-2026",
+      "number": 32,
+      "issuer": "FDA / ICH",
+      "short_label": "E14 / S7B Q&A (R1)",
+      "title": "E14 and S7B Clinical and Nonclinical Evaluation of QT/QTc Interval Prolongation and Proarrhythmic Potential - Questions and Answers (R1)",
+      "summary": {
+        "ko": "심장 QT/QTc·부정맥 위험의 통합 근거와 해당 사용목적에 적합한 대체시험을 검토합니다. 특정 물질의 안전성이나 전체 시험 면제를 보장하지 않습니다.",
+        "en": "Review integrated QT/QTc and proarrhythmia evidence and fit-for-context alternative assays. This does not establish product safety or a general testing waiver."
+      },
+      "relevance": {
+        "ko": "기존 hERG·심혈관·임상 노출 자료가 실제 질문과 노출 범위를 충분히 다루는가?",
+        "en": "Do existing hERG, cardiovascular and clinical exposure data cover the question and exposure range?"
+      },
+      "url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/e14-and-s7b-clinical-and-nonclinical-evaluation-qtqtc-interval-prolongation-and-proarrhythmic",
+      "source_kind": "guidance",
+      "verification_status": "official_metadata_checked",
+      "status_note": {
+        "ko": "FDA Final · October2026, R1. 공식 페이지 상태 확인(2026-12-14). 원문 전체 검토·모든 관련 문서 검토 완료를 뜻하지 않습니다.",
+        "en": "FDA Final, October2026, R1. Official page checked2026-12-14; not a complete clause-by-clause or related-document review."
+      },
+      "tags": [
+        "cardiac",
+        "safety_pharmacology",
+        "cardiovascular",
+        "qt",
+        "exposure"
+      ],
+      "provenance": {
+        "checked_at": "2026-12-14",
+        "landing_page_url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/e14-and-s7b-clinical-and-nonclinical-evaluation-qtqtc-interval-prolongation-and-proarrhythmic",
+        "pdf_url": "https://www.fda.gov/media/161198/download",
+        "publication_label": "October2026",
+        "publication_status_label": "Final",
+        "review_level": "official_landing_page_metadata"
+      },
+      "verification_details": {
+        "ko": "2026-12-14 공식 페이지에서 R1·October2026·Final과 개정 대상 질문 안내를 확인했습니다. 2022판을 현행 최신본으로 표시하지 않습니다. 이 자료의 선택은 내부 R0-R5 정책을 변경하지 않습니다.",
+        "en": "Checked R1, October2026, Final and the listed revision scope on the official page. Do not label the 2022 edition as current. Reading-reference selection does not change R0-R5 policy."
+      }
+    },
+    {
+      "id": "FDA-NAMS-GENERAL-2026-DRAFT",
+      "number": 33,
+      "issuer": "FDA",
+      "short_label": "FDA NAMs 2026 · Draft",
+      "title": "General Considerations for the Use of New Approach Methodologies in Drug Development",
+      "summary": {
+        "ko": "COU·사람 생물학 관련성·기술 특성·목적 적합성의 검증 고려사항입니다. 2026년3월 초안이며 자동 대체·규제 수용 기준이 아닙니다.",
+        "en": "Validation considerations for COU, human relevance, technical characterization and fitness for purpose. March2026 draft, not an automatic replacement or acceptance rule."
+      },
+      "relevance": {
+        "ko": "정의된 독성질문에 어떤 근거가 필요하고 현재 NAM이 어디까지 답할 수 있는가?",
+        "en": "What evidence is needed for the defined question, and what can this NAM address?"
+      },
+      "url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/general-considerations-use-new-approach-methodologies-drug-development",
+      "source_kind": "draft_guidance",
+      "verification_status": "official_metadata_checked",
+      "status_note": {
+        "ko": "Draft / Not for implementation · March2026. 공식 상태 확인2026-12-14.",
+        "en": "Draft / Not for implementation, March2026; official status checked2026-12-14."
+      },
+      "tags": [
+        "nams",
+        "human_relevance",
+        "fit_for_purpose",
+        "context_of_use"
+      ],
+      "provenance": {
+        "checked_at": "2026-12-14",
+        "pdf_url": "https://www.fda.gov/media/191589/download",
+        "publication_label": "March2026",
+        "publication_status_label": "Draft / Not for implementation",
+        "review_level": "official_landing_page_metadata_and_selected_validation_framework"
+      },
+      "verification_details": {
+        "ko": "특정 개발 목적에 맞는 근거 검토를 지원합니다. 검증·적격성·제품 안전성·규제기관 수용은 서로 다른 판단입니다. 전체 문서 정독이나 특정 시험 대체 승인으로 해석하지 않습니다.",
+        "en": "Supports purpose-specific evidence review. Validation, qualification, product safety and regulatory acceptance are distinct; not a complete-text review or a specific replacement approval."
       }
     }
   ]

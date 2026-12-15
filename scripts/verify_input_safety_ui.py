@@ -18,11 +18,15 @@ from nora.i18n import text
 from nora.projects import ProjectStore
 
 
-def start(project, language="English"):
+def start(project, language="English", *, demo_session_id=None):
     app = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60)
     app.session_state["nora_project"] = project
     app.session_state["nora_language"] = language
     app.session_state["nav_page"] = "assessment"
+    if demo_session_id is not None:
+        # This is an AppTest fixture, not an application bypass. Seed exactly
+        # the anonymous session whose isolated store the test populated.
+        app.session_state["_ntr_demo_session_id"] = demo_session_id
     app.run()
     assert not app.exception, [item.message for item in app.exception]
     return app
@@ -96,13 +100,14 @@ def verify_noop_demo_save():
 
 
 def verify_sidebar_transitions():
-    store = ProjectStore(Path(os.environ["NORA_DATA_DIR"]) / "projects.db")
+    session_id = "a" * 32
+    store = ProjectStore(Path(os.environ["NORA_DATA_DIR"]) / "demo_sessions" / session_id / "projects.db")
     project_a = create_compound_project("Synthetic sidebar A")
     project_b = create_compound_project("Synthetic sidebar B")
     project_a.project_name = project_b.project_name = "Identical review name"
     store.save(project_a)
     store.save(project_b)
-    app = start(project_a)
+    app = start(project_a, demo_session_id=session_id)
     selector = app.selectbox(key="saved_project_selector_en")
     assert any(project_a.project_id[-6:] in option for option in selector.options)
     assert any(project_b.project_id[-6:] in option for option in selector.options)
@@ -138,10 +143,11 @@ def verify_sidebar_transitions():
 
 
 def verify_replacements_and_deletion():
-    store = ProjectStore(Path(os.environ["NORA_DATA_DIR"]) / "projects.db")
+    session_id = "b" * 32
+    store = ProjectStore(Path(os.environ["NORA_DATA_DIR"]) / "demo_sessions" / session_id / "projects.db")
     project = create_compound_project("Synthetic replacement preservation")
     store.save(project)
-    app = start(project)
+    app = start(project, demo_session_id=session_id)
     question_key = f"{project.project_id}_liver_cou_question"
     for button_prefix, expected in (
         ("load_case", "Edited question before launching a Golden Case"),
@@ -188,6 +194,7 @@ def main():
     global create_compound_project, text, ProjectStore
     with tempfile.TemporaryDirectory(prefix="ntr-input-safety-ui-") as data_dir:
         os.environ["NORA_DATA_DIR"] = data_dir
+        os.environ["NTR_ACCESS_MODE"] = "public_demo"
         # A hot reload can replace old imported fixture classes. Warm the app
         # first, then use the same source generation for all test fixtures.
         probe = AppTest.from_file(str(ROOT / "streamlit_app.py"), default_timeout=60).run()

@@ -13,6 +13,7 @@ from .compound_lookup_service import lookup_state, validate_lookup_state
 from .compound_review import compound_identity_issue
 from .study_planning import build_study_plan, study_context
 from .toxicology_data import extract_toxicity_measurements
+from .evidence_semantics import NON_RESULT_KINDS, OBSERVATION_KINDS, source_provenance, semantic_units
 
 
 def review_findings(project: Any) -> list[dict]:
@@ -31,6 +32,8 @@ def review_findings(project: Any) -> list[dict]:
             "customer_evidence", "external_reference"
         }:
             continue
+        provenance = source_provenance(document.extracted_text, document_id=document.document_id,
+                                       source_name=document.name, source_sha256=document.sha256)
         segments = [(s.segment_id, s.location, s.text) for s in document.segments]
         if not segments:
             segments = [("whole", "document", document.extracted_text)]
@@ -41,13 +44,30 @@ def review_findings(project: Any) -> list[dict]:
             findings.append({"finding_id": f"DOC-{identifier}",
                              "endpoint_keys": list(endpoint_tags(location, text)),
                              "heading": f"{document.name} · {location}", "text": text,
-                             "source_name": document.name, "source_url": "", "pubchem_url": "",
+                             "source_name": document.name, "source_url": provenance["source_url"], "pubchem_url": "",
                              "source_kind": document.source_kind, "document_id": document.document_id,
                              "source_location": location, "source_segment_id": segment_id,
-                             "study_context": "", "value_name": ""})
+                             "study_context": "", "value_name": "", "provenance": provenance})
     # The graphic shows exact source excerpts. Discovery tags do not establish
     # positive/negative toxicity, causality or scientific validity.
     for finding in findings:
+        provenance = finding.get("provenance") or source_provenance(
+            finding.get("text", ""), document_id=finding.get("document_id", ""),
+            source_url=finding.get("source_url", ""), source_name=finding.get("source_name", ""),
+            source_sha256=finding.get("source_sha256", ""))
+        finding["provenance"] = provenance
+        finding["source_url"] = provenance["source_url"]
+        finding["source_urls"] = provenance["source_urls"]
+        finding["source_sha256"] = provenance["source_sha256"]
+        finding["semantic_units"] = semantic_units(finding.get("text", ""), heading=finding.get("heading", ""),
+                                                    evidence_type=finding.get("evidence_type", ""),
+                                                    protocol_only=provenance["registry_protocol_only"])
+        kinds = {u["kind"] for u in finding["semantic_units"]}
+        finding["passage_kind"] = next(iter(kinds)) if len(kinds) == 1 else "mixed" if kinds else "unclassified"
+        finding["observation_units"] = [u for u in finding["semantic_units"] if u["kind"] in OBSERVATION_KINDS]
+        finding["discovery_endpoint_keys"] = list(finding.get("endpoint_keys", []))
+        if kinds and kinds <= NON_RESULT_KINDS:
+            finding["endpoint_keys"] = []
         finding["direction"] = "uncertain"
         finding["label_ko"] = "원문 확인 필요"
         finding["label_en"] = "Source review required"
@@ -65,9 +85,12 @@ def build_toxicology_review(project: Any) -> dict:
         {**item, "heading": "", "value_name": ""} if item.get("document_id") else item
         for item in findings if item.get("evidence_type") != "clinical_label"
     ]
-    measurements = [item.to_dict() for item in extract_toxicity_measurements(numeric_sources)]
+    extracted = [item.to_dict() for item in extract_toxicity_measurements(numeric_sources)]
+    measurements = [item for item in extracted if item.get("numeric_role") == "toxicity"]
+    pharmacology_values = [item for item in extracted if item.get("numeric_role") == "pharmacology"]
+    unresolved_values = [item for item in extracted if item.get("numeric_role") == "unresolved"]
     by_id = {item.get("finding_id"): item for item in findings}
-    for measurement in measurements:
+    for measurement in [*measurements, *pharmacology_values, *unresolved_values]:
         measurement["source_records"] = [
             {key: by_id[identifier].get(key, "") for key in
              ("finding_id", "source_kind", "document_id", "source_segment_id", "source_location", "heading", "source_name", "source_url", "pubchem_url", "evidence_type", "identity_scope", "source_form", "curation_version", "source_sha256")}
@@ -83,6 +106,7 @@ def build_toxicology_review(project: Any) -> dict:
     return {"compound_name": project.compound_name or project.assessment_input.product.active_substance,
             "identity": deepcopy(result.get("identity") or {}),
             "findings": findings, "measurements": measurements,
+            "pharmacology_values": pharmacology_values, "unresolved_values": unresolved_values,
             "study_plan": build_study_plan(project.assessment_input, findings),
             "context": study_context(project.assessment_input),
             "retrieved_at_utc": result.get("retrieved_at_utc", ""),
@@ -95,7 +119,15 @@ def review_availability(review: dict) -> dict:
     sources = review.get("findings", [])
     values = review.get("measurements", [])
     status = review.get("status", "not_searched")
-    return {"source_count": len(sources), "value_count": len(values),
+    document_keys = {item.get("document_id") or (item.get("source_name", ""), item.get("source_url", "")) for item in sources}
+    studies = {item.get("provenance", {}).get("study_id") for item in sources} - {None, ""}
+    unresolved_docs = {item.get("document_id") or (item.get("source_name", ""), item.get("source_url", ""))
+                       for item in sources if not item.get("provenance", {}).get("study_id")}
+    observations = sum(len(item.get("observation_units", [])) for item in sources)
+    return {"source_count": len(sources), "segment_count": len(sources), "source_count_unit": "source_passages_not_studies",
+            "document_count": len(document_keys), "identified_study_count": len(studies),
+            "unresolved_study_source_count": len(unresolved_docs), "independent_study_count": None,
+            "observation_count": observations, "value_count": len(values),
             "has_sources": bool(sources), "has_values": bool(values),
             "curated_count": sum(bool(item.get("curation_version")) for item in sources),
             "retrieval_failed": status in {"unavailable", "not_found", "ambiguous"},

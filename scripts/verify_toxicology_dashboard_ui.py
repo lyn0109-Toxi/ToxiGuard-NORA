@@ -149,7 +149,8 @@ def run_tacrolimus_flow():
         assert sum(row["metric"] == "NOAEL" for row in review["measurements"]) == 4
         assert sum(row["substance_scope"] == "source_form" for row in review["measurements"]) == 4
         assert app.radio(key=f"tox_focus_{project.project_id}").value == "kidney"
-        assert any("참고자료 12건" in item.value for item in app.success)
+        assert any("원문 구간 12개" in item.value for item in app.info)
+        assert not any("참고자료 12건" in item.value for item in app.success)
         assert sum("<picture>" in item.value for item in app.markdown) == 1
         assert any(e.label == "영역별 R0–R5·전체 일러스트" and not e.proto.expanded for e in app.expander)
         assert any(e.label == "프로젝트 도구·가이드라인" and not e.proto.expanded for e in app.expander)

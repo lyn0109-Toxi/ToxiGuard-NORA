@@ -2,6 +2,17 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.19.0] - 2026-12-14
+
+- Separated source documents, passages and identified study IDs; distinguished eligibility criteria, protocols, missing data, pharmacology and observed source findings. Generic IC50 values remain unresolved unless their toxicological meaning is supported.
+- Added bounded, compound-bound reference facts and a source-linked CKD-508/ACL-508 public case. Clinical registry discovery imports registration metadata only, without treating enrollment as a safety denominator.
+- Connected shared case data to organ panels and generic four-page customer PDF, PNG, JSON and CSV outputs. Changed source facts invalidate prepared reports and previous expert-review snapshots without approving assertions or promoting R roles.
+- Bundled licensed, integrity-checked Korean fonts and scientific-symbol fallback for portable PNG/PDF rendering and Unicode extraction on Linux; unsupported display characters produce a clear error while original data exports remain available.
+- Added assessment preparation details and existing-study-first NAM planning. Public hERG, blood-pressure and telemetry observations request original reports and exposure coverage before proposing duplicate studies.
+- Added a separate, source-context-bound concentration comparison workbench for assay response concentrations and unbound human Cmax. Missing/incompatible data, pharmacology values and dose-based NOAEL are blocked; a ratio is not a safety threshold or R-role decision.
+- Isolated anonymous demo session stores and added a fail-closed, optional OIDC deployment boundary with issuer/subject/time checks and workspace-specific cache keys. Organization RBAC, storage encryption and operating retention policies remain separate deployment controls.
+- Preserved IDs1-31 in the reading-reference catalog; added the FDA October2026 E14/S7B Q&A(R1) final guidance and March2026 NAM draft with explicit status and review scope. These references do not change internal R0-R5 policy.
+
 ## [0.18.0] - 2026-12-14
 
 - Added local SMILES/SDF candidate screening with explicit multi-record selection, normalized structure identity and molecular PNGs. Candidate structures are not sent to external prediction services.

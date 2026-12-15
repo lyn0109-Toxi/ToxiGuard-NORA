@@ -80,8 +80,8 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
     st.markdown("### " + _l("독성 핵심 보기", "Toxicology at a glance", language))
     st.caption(" · ".join(str(x) for x in [review["compound_name"], f"CID {identity['cid']}" if identity.get("cid") else ""] if x))
     if available["has_sources"]:
-        st.success(_l(f"참고자료 {available['source_count']}건 · 원문 수치 {available['value_count']}건",
-                      f"{available['source_count']} reference passages · {available['value_count']} source values", language))
+        st.info(_l(f"원문 구간 {available.get('segment_count', available['source_count'])}개 · 문서 {available.get('document_count', 0)}개 · 독성 수치 {available['value_count']}개",
+                   f"{available.get('segment_count', available['source_count'])} source passages · {available.get('document_count', 0)} documents · {available['value_count']} toxicity values", language))
         if available["retrieval_failed"]:
             st.caption(_l("저장된 자료 표시 중 · 최근 검색은 완료되지 않았습니다.", "Showing saved references · the latest search did not complete.", language))
     else:
@@ -108,10 +108,10 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
         if any(row.get("substance_scope") == "source_form" for row in review["measurements"]):
             st.caption(_l("별도 형태·용량기준 확인이 필요한 수치가 포함됩니다.", "Includes source values requiring form/dose-basis review.", language))
     elif available["has_sources"]:
-        st.caption(_l("독성 원문은 있습니다. 이 조회에서 NOAEL·LD50 등의 명시 수치는 미확인입니다.",
-                      "Toxicity references are available; explicit NOAEL/LD50 values were not identified in this search.", language))
-    st.caption(_l("자료 건수는 독성 강도가 아닙니다. 임상 경고·원문 보고·예측/추정 수치를 구분해 보세요.",
-                  "Counts are not toxicity severity. Distinguish clinical warnings, source-reported values and predictions/estimates.", language))
+        st.caption(_l("원문 구간은 확보했으나 NOAEL·LD50 등의 명시 독성 수치는 확인하지 못했습니다. 선정·제외 기준이나 시험계획일 수도 있습니다.",
+                      "Source passages were acquired, but explicit NOAEL/LD50 values were not identified. Passages may describe eligibility or study plans.", language))
+    st.caption(_l("문서·구간·연구는 서로 다른 집계이며 건수는 독성 강도가 아닙니다. 관찰 결과·계획·선정 기준·약효를 구분하세요.",
+                  "Documents, passages and studies are different counts, not toxicity severity. Separate observations, plans, eligibility and pharmacology.", language))
 
     keys = list(PROFILE_BY_KEY)
     preferred = preferred_review_domain(review)
@@ -124,9 +124,11 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
                       disabled=st.session_state.get(f"tox_focus_{key}", preferred) == numeric_domain)
     labels = {name: (PROFILE_BY_KEY[name].en if language == "en" else PROFILE_BY_KEY[name].ko)
               + f" · {sum(name in item.get('endpoint_keys', []) for item in review['findings'])}" for name in keys}
-    selected = st.radio(_l("핵심 영역", "Evidence domain", language), keys, index=keys.index(preferred),
+    selected = st.radio(_l("자료를 보는 영역", "Source preview domain", language), keys, index=keys.index(preferred),
                         format_func=lambda name, labels=labels: labels[name], horizontal=True, key=f"tox_focus_{key}")
     render_endpoint_data(review, selected, language, f"overview_{key}", animate_default=available["has_sources"])
+    st.caption(_l("이 선택은 원문 미리보기입니다. 실제 평가 영역은 아래 R0-R5 검토 버튼으로 전환합니다.",
+                  "This selection previews source passages. Use the R0-R5 review button below to change the active assessment domain.", language))
     if on_assess is not None:
         st.button(_l("이 영역 R0–R5 검토", "Review this domain's R0–R5", language), key=f"tox_assess_{key}_{selected}",
                   on_click=on_assess, args=(selected,))
@@ -200,7 +202,7 @@ def render_endpoint_data(review: dict, endpoint_key: str, language: str, widget_
         if animation is not None:
             st.download_button(_l("설명 애니메이션 PNG", "Explanatory animated PNG", language), animation,
                                file_name=f"{endpoint_key}_explanation.apng", mime="image/apng", key=f"tox_apng_{widget_key}_{endpoint_key}")
-        st.caption(_l(f"원문 {len(sources)}건 · 중복 표시 정리 후 {len(unique)}건", f"{len(sources)} source records · {len(unique)} distinct displays", language))
+        st.caption(_l(f"원문 구간 {len(sources)}개 · 중복 표시 정리 후 {len(unique)}개 · 독립 연구 수 아님", f"{len(sources)} source passages · {len(unique)} distinct displays · not independent studies", language))
         if unique:
             labels = {i: (item.get('source_name', '') + ' · ' + (item.get('source_location') or item.get('heading', '').rsplit('>', 1)[-1])) for i, item in enumerate(unique)}
             index = st.selectbox(_l("확인할 발췌", "Excerpt to inspect", language), list(labels),

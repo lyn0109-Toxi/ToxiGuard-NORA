@@ -23,6 +23,14 @@ ToxiGuard NTR is an ontology-driven evidence-assurance workspace for evaluating 
 
 NTR does not certify product safety, grant animal-test waivers, predict regulatory approval, or replace expert toxicology judgment.
 
+## v0.19 evidence-case workflow
+
+The customer workspace connects source-linked observations, unresolved questions, conditional study plans and organ-first four-page reports through one case snapshot. PNG, PDF, JSON and CSV exports share values, qualifiers and provenance; a changed case invalidates the prepared PDF. Eligibility criteria, study plans, pharmacology and reported safety observations are separated conservatively rather than treating every organ keyword or IC50 as toxicity evidence.
+
+Open the versioned CKD-508 public case, use the existing PubChem lookup or explicitly search ClinicalTrials.gov registrations, and add or edit structured references. Registry metadata is not an imported safety-results table or proof of test-article identity. Input-readiness checks and the separate unbound-concentration comparison explain missing conditions without changing R0–R5 or inventing NOAEL, safe doses or universal safety margins.
+
+The public demo remains a demo with session-separated workspaces. An optional private OIDC mode fails closed without the required authentication configuration; a real identity provider, controlled deployment and operational data policies must be set up separately. See the [evidence-case workflow, scientific limits and deployment modes](docs/EVIDENCE_CASE_WORKFLOW_KR.md) and [requirements with v0.19 implementation status](docs/NTR_REQUIREMENTS_AND_IMPROVEMENTS_KR.md#9-v019-실제-앱-반영-상태).
+
 ## NTR 0.13 integration
 
 The validation update adds strict numeric input checks, stable snapshots for unchanged form saves, safer project transitions, and consistent liver-readout/AI-output gates. [Validation findings and scope](docs/validation/VALIDATION_AND_IMPROVEMENTS_KR.md) · [Synthetic case-study results](docs/validation/CASE_STUDY_RESULTS_KR.md).
@@ -78,7 +86,7 @@ Supported evidence types include AI/QSAR outputs, 2D human hepatocytes, cocultur
 
 Assessment and results screens show compact numbered references selected from the saved product and endpoint. Click a number to view the guideline title, review topic, official source link and verification status. Document and evidence-review screens link to the reporting reference; the Project Overview and Rules & Ontology screens contain the complete searchable catalog.
 
-The catalog includes 31 ICH/FDA reading references with official source pages, PDF links and document-status details checked on 2026-10-09. This checks source metadata and selected sections; complete scientific-text, current ICH revision-index and related-document reviews remain incomplete. Reference selection does not determine regulatory applicability or change assessment rules. Numbers are stable catalog identifiers; append new entries without renumbering existing ones. Maintain the bilingual details and verification metadata in `data/toxicity_guideline_references.json`.
+The catalog includes 33 ICH/FDA reading references: 31 historical entries with verification metadata from 2026-10-09, plus two entries appended in v0.19 with official metadata checked on 2026-12-14. The additions record E14/S7B Q&A(R1), October2026 Final, and the general NAMs guidance, March2026 Draft / Not for implementation. Verification covers source metadata and selected sections, not a complete scientific-text, revision-index or related-document review. Historical entries retain their original dates and are not all revalidated by adding the new entries. Reference selection does not determine regulatory applicability or change assessment rules. Numbers are stable catalog identifiers; append new entries without renumbering existing ones. Maintain the bilingual details and verification metadata in `data/toxicity_guideline_references.json`.
 
 ## Evidence Role
 
