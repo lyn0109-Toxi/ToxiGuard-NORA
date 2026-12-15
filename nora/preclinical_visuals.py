@@ -85,7 +85,7 @@ def domain_state(domain: PreclinicalDomain, inp: AssessmentInput, result: Assess
 def evidence_steps(result: AssessmentResult | None) -> list[dict[str, str]]:
     if result is None:
         return [{"ko": ko, "en": en, "value": "—", "tone": "unknown"} for ko, en in
-                [("채택 근거", "Accepted evidence"), ("구조 검증", "Structure"), ("원자료 집단", "Source groups"), ("전문가 검토", "Expert review")]]
+                [("채택 근거", "Accepted evidence"), ("근거 그래프 형식", "Evidence graph format"), ("원자료 집단", "Source groups"), ("전문가 검토", "Expert review")]]
     audit = result.audit
     count = audit.get("accepted_assertion_ids")
     accepted = str(len(count)) if isinstance(count, list) else "—"
@@ -93,7 +93,7 @@ def evidence_steps(result: AssessmentResult | None) -> list[dict[str, str]]:
     expert = audit.get("expert_review_valid")
     return [
         {"ko": "채택 근거", "en": "Accepted evidence", "value": accepted, "tone": "known" if isinstance(count, list) and count else "unknown"},
-        {"ko": "구조 검증", "en": "Structure", "value": "PASS" if conforms is True else "GAP" if conforms is False else "—", "tone": "known" if conforms is True else "gap"},
+        {"ko": "근거 그래프 형식", "en": "Evidence graph format", "value": "PASS" if conforms is True else "GAP" if conforms is False else "—", "tone": "known" if conforms is True else "gap"},
         {"ko": "원자료 집단", "en": "Source groups", "value": str(result.evidence_stream_count) if audit.get("legacy_attestation_mode") is False else "—", "tone": "known" if audit.get("legacy_attestation_mode") is False and result.evidence_stream_count >= 2 else "unknown"},
         {"ko": "전문가 검토", "en": "Expert review", "value": "BOUND" if expert is True else "GAP" if expert is False else "—", "tone": "known" if expert is True else "gap"},
     ]
@@ -284,6 +284,7 @@ def render_visual_result(inp: AssessmentInput, result: AssessmentResult, languag
         status_words = {"PASS": "확인", "GAP": "보완", "BOUND": "일치"}
         steps = "".join(f'<div class="pc-step {item["tone"]}"><small>{escape(item[language])}</small><strong>{escape(status_words.get(item["value"], item["value"]) if language == "ko" else item["value"])}</strong></div>' for item in evidence_steps(result))
         st.markdown(f'<div class="pc-source-row">{steps}</div>', unsafe_allow_html=True)
+        st.caption(_label("근거 그래프 형식은 SHACL 구조 검사입니다. 통과는 화학 구조의 정확성, 과학적 타당성 또는 규제기관 수용을 뜻하지 않습니다.", "Evidence graph format refers to the SHACL structural check. A pass does not establish chemical structure accuracy, scientific validity or regulatory acceptance.", language))
         st.caption(_label("그림은 대상 장기, 아래 상태는 실제 프로젝트의 근거·검토 기록입니다.", "The illustration identifies the domain; the states below come from the project's evidence and review records.", language))
         if profile and profile.is_exposure_only:
             st.caption(_label("PK/TK 역할은 특정 노출시험 범위에 한정됩니다. 독성 방향이나 안전성을 판정하지 않습니다.", "PK/TK roles are limited to the specific exposure study. They do not determine toxicity direction or safety.", language))
