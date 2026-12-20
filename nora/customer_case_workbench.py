@@ -50,12 +50,13 @@ def render_customer_case_workbench(project, *, language="ko", key="customer_case
     except (ValueError,OSError) as exc:
         st.error(_l("보고서 글꼴 또는 표시 문자를 확인해 주세요. 원문 자료는 보존됩니다: ",
                     "Review report font assets or unsupported display characters. Original evidence is preserved: ",language)+str(exc))
+        primary_png=None
         st.download_button(_l("공통 사례 JSON","Shared case JSON",language),build_customer_case_json(summary),
                            file_name=f"ntr_case_{digest[:12]}.json",mime="application/json",key=prefix+"_json_fallback")
         st.download_button(_l("관찰·수치 CSV","Observations and values CSV",language),build_customer_case_csv(summary,language=language),
                            file_name=f"ntr_case_{digest[:12]}_{language}.csv",mime="text/csv",key=prefix+"_csv_fallback")
-        return
-    st.image(primary_png,width="stretch")
+    if primary_png is not None:
+        st.image(primary_png,width="stretch")
 
     with st.expander(_l("자료 집계·독립성","Evidence counts and independence",language),expanded=False):
         columns=st.columns(4)
@@ -137,8 +138,9 @@ def render_customer_case_workbench(project, *, language="ko", key="customer_case
         st.code("SHA256 "+digest,language=None)
 
     with st.expander(_l("고객용 PNG·PDF·JSON·CSV 내보내기","Customer PNG, PDF, JSON and CSV exports",language),expanded=False):
-        st.download_button(_l("현재 화면 PNG","Current view PNG",language),build_customer_case_png(summary,language=language,page=page),
-                           file_name=f"ntr_case_{digest[:12]}_{page}_{language}.png",mime="image/png",key=prefix+"_png")
+        if primary_png is not None:
+            st.download_button(_l("현재 화면 PNG","Current view PNG",language),primary_png,
+                               file_name=f"ntr_case_{digest[:12]}_{page}_{language}.png",mime="image/png",key=prefix+"_png")
         st.download_button(_l("공통 사례 JSON","Shared case JSON",language),build_customer_case_json(summary),
                            file_name=f"ntr_case_{digest[:12]}.json",mime="application/json",key=prefix+"_json")
         st.download_button(_l("관찰·수치 CSV","Observations and values CSV",language),build_customer_case_csv(summary,language=language),
@@ -156,3 +158,4 @@ def render_customer_case_workbench(project, *, language="ko", key="customer_case
                                    file_name=f"ntr_case_{digest[:12]}_{language}.pdf",mime="application/pdf",key=prefix+"_pdf")
         st.caption(_l("PNG에는 동일 사례 JSON이 메타데이터로 포함됩니다. 긴 원문은 요약되며, 전체 값·조건·출처는 JSON으로 보존합니다.",
                       "PNG metadata retains the same case JSON. Long passages are shortened visually; full values, conditions and sources remain in JSON.",language))
+
