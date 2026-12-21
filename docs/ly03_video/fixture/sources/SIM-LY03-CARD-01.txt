@@ -1,0 +1,7 @@
+SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.
+[영상용 가상자료] LY-03 · 가상 시연 / 가상 심장 이온채널 관찰
+[영상용 가상자료] hERG 억제는 명목농도 10 uM에서 50% 미만으로 관찰되었다.
+[영상용 가상자료] Fictional hERG test duration: 10 minutes; maximum tested nominal concentration: 10 uM.
+[영상용 가상자료] hERG IC50 was not reached within the tested concentration range. Do not substitute 10 uM as an exact IC50.
+[영상용 가상자료] Measured unbound assay concentration was not provided; nominal 10 uM is not measured unbound 10 uM.
+[영상용 가상자료] 가상 시험 범위의 제한적 관찰이며 심장 안전 확인 또는 전체 심장독성 음성을 뜻하지 않는다.

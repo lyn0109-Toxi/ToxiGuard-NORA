@@ -1,0 +1,62 @@
+{
+  "review_date_utc": "2026-12-21",
+  "review_scope": "read_only_assessment_with_local_reports",
+  "app_version_read_from_workspace": "0.19.0",
+  "source_method": "GitHub connector fetch_file; exact commit-pinned SKILL.md originals read",
+  "repositories": [
+    {
+      "name": "affaan-m/ECC",
+      "ref": "58749dcbb288910eafe63fe521fe4180beb05596"
+    },
+    {
+      "name": "mattpocock/skills",
+      "ref": "6634aff3416b6cd9cc6ac825ab68349096ff35eb"
+    }
+  ],
+  "primary_skills": [
+    {
+      "repository": "affaan-m/ECC",
+      "path": "skills/eval-harness/SKILL.md",
+      "git_blob_sha": "133193446a3116e96648081aabcf4f2ea863b0e0",
+      "url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/eval-harness/SKILL.md"
+    },
+    {
+      "repository": "affaan-m/ECC",
+      "path": "skills/verification-loop/SKILL.md",
+      "git_blob_sha": "c76c51b8c7f103b5b6a5531c038c1b2248662970",
+      "url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/verification-loop/SKILL.md"
+    },
+    {
+      "repository": "mattpocock/skills",
+      "path": "skills/engineering/domain-modeling/SKILL.md",
+      "git_blob_sha": "310b16e0b7147a1f566921273829574c11e02b39",
+      "url": "https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/domain-modeling/SKILL.md"
+    },
+    {
+      "repository": "mattpocock/skills",
+      "path": "skills/engineering/codebase-design/SKILL.md",
+      "git_blob_sha": "3f63c8146dd2604b419c929e9876b90c30d410e9",
+      "url": "https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/codebase-design/SKILL.md"
+    },
+    {
+      "repository": "mattpocock/skills",
+      "path": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "git_blob_sha": "a639f12dd5978f3323f81161df96e80c209dc0fd",
+      "url": "https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/improve-codebase-architecture/SKILL.md"
+    }
+  ],
+  "workflow_adaptation": {
+    "applied": "domain vocabulary review, architecture opportunity analysis, capability/regression acceptance criteria, existing verification inspection",
+    "not_executed": [
+      "global skill installation",
+      "upstream setup scripts",
+      "Claude/Codex hooks",
+      "remote issue publication",
+      "runtime code changes",
+      "new model training",
+      "deployment",
+      "new biological validation"
+    ],
+    "note": "This is an NTR-specific assessment using selected skill principles; it is not a claim that every upstream workflow was executed."
+  }
+}

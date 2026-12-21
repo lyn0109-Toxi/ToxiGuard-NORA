@@ -23,6 +23,10 @@ ToxiGuard NTR is an ontology-driven evidence-assurance workspace for evaluating 
 
 NTR does not certify product safety, grant animal-test waivers, predict regulatory approval, or replace expert toxicology judgment.
 
+## v0.20 simulation and verification
+
+Open **LY-03 simulation meeting** on the overview for seven clearly fictional scenes with play/pause controls, reduced motion and PNG/PDF/JSON/CSV exports from one immutable snapshot. **Evidence meaning evaluation** compares the current source router and numeric extraction with a bounded reference corpus or separately adjudicated labels. The packaged examples are synthetic software regressions, not expert or biological validation. Structure screening now leads with model diagnostics and a separate protocol-bound external-evaluation preparation flow. [Usage and verification scope](docs/PRIORITY_IMPROVEMENTS_KR.md).
+
 ## v0.19 evidence-case workflow
 
 The customer workspace connects source-linked observations, unresolved questions, conditional study plans and organ-first four-page reports through one case snapshot. PNG, PDF, JSON and CSV exports share values, qualifiers and provenance; a changed case invalidates the prepared PDF. Eligibility criteria, study plans, pharmacology and reported safety observations are separated conservatively rather than treating every organ keyword or IC50 as toxicity evidence.

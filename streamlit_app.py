@@ -77,6 +77,8 @@ with _nora_import_lock:
     from nora.validation_workbench import render_validation_workbench, render_saved_validation
     from nora.structure_prediction_workbench import render_structure_prediction_workbench, render_saved_structure_predictions
     from nora.customer_case_workbench import render_customer_case_workbench
+    from nora.simulation_workbench import render_simulation_workbench
+    from nora.semantic_evaluation_workbench import render_semantic_evaluation_workbench
     from nora.public_evidence_workbench import render_public_evidence_workbench
     from nora.public_case_library import public_case_for_name, public_case_evidence, create_public_case
     from nora.case_evidence_service import apply_case_evidence
@@ -85,6 +87,10 @@ with _nora_import_lock:
     from nora.access_workbench import enforce_workspace_access, render_access_status
     from nora.endpoint_profiles import ENDPOINT_OPTIONS, PROFILE_BY_KEY, profile_for_endpoint
     from nora.endpoint_workspace import switch_endpoint, remember_endpoint_result, endpoint_result_states
+    from nora.workspace_transitions import (
+        activate_project, clear_assessment_widgets, close_auxiliary_view,
+        invalidate_project_outputs, select_endpoint,
+    )
     from nora.compound_review import create_compound_project, start_compound_review, compound_identity_issue, save_review_if_meaningful
     from nora.compound_lookup import lookup_compound
     from nora.compound_lookup_service import (
@@ -354,14 +360,7 @@ def set_project(value: ProjectBundle, page: str = "overview", *, preserve_curren
     current = st.session_state.get("nora_project")
     if preserve_current and current is not None and getattr(current, "project_id", None) != value.project_id:
         save_review_if_meaningful(project(), get_store())
-    _clear_assessment_widgets(value.project_id)
-    st.session_state.endpoint_navigation_revision = st.session_state.get("endpoint_navigation_revision", 0) + 1
-    st.session_state.nora_project = value
-    st.session_state.assessment_result = None
-    st.session_state.compound_name_required = False
-    st.session_state.compound_name_error = ""
-    st.session_state.pop("compound_lookup_ui_error", None)
-    queue_navigation(page)
+    activate_project(st.session_state, value, page=normalize_nav_page(page))
 
 
 def result():
@@ -376,15 +375,11 @@ def result():
 
 
 def invalidate_result() -> None:
-    st.session_state.assessment_result = None
-    project().archive_last_result()
+    invalidate_project_outputs(st.session_state, project())
 
 
 def _clear_assessment_widgets(project_id: str, key: str = "") -> None:
-    prefix = f"{project_id}_{key}_" if key else f"{project_id}_"
-    for name in list(st.session_state):
-        if name.startswith(prefix):
-            del st.session_state[name]
+    clear_assessment_widgets(st.session_state, project_id, key)
 
 
 def _apply_approved_evidence() -> None:
@@ -416,18 +411,11 @@ def _open_endpoint_assessment(key: str) -> None:
             queue_navigation("overview")
             return
     try:
-        switch_endpoint(current, key)
+        select_endpoint(st.session_state, current, key)
     except ValueError as exc:
         st.session_state.compound_name_error = str(exc)
         queue_navigation("overview")
         return
-    st.session_state.compound_name_required = False
-    st.session_state.compound_name_error = ""
-    _clear_assessment_widgets(project().project_id, key)
-    st.session_state.endpoint_navigation_revision = st.session_state.get("endpoint_navigation_revision", 0) + 1
-    st.session_state.assessment_result = None
-    st.session_state.preclinical_focus = key
-    queue_navigation("assessment")
 
 
 def _perform_compound_lookup(p: ProjectBundle, query: str, selected_cid: int | None = None) -> None:
@@ -711,9 +699,14 @@ def _status_counts() -> dict[str, int]:
 
 
 def header() -> None:
+    auxiliary = (st.session_state.get("ntr_workspace_view") in {"simulation", "semantic_evaluation"}
+                 and st.session_state.get(NAV_PAGE_KEY, "overview") == "overview")
     left, right = st.columns([7, 3], gap="medium")
     with left:
-        render_brand_header(
+        if auxiliary:
+            st.markdown(f"**{safe_html(__app_name__)}** · v{safe_html(__version__)}")
+        else:
+            render_brand_header(
             subtitle=L("전임상 근거 검토", "Nonclinical evidence review"),
             version=__version__,
             ontology_version=__ontology_version__,
@@ -721,7 +714,7 @@ def header() -> None:
             eyebrow=__app_full_name__,
             project_name=project().project_name,
             compact=True,
-        )
+            )
     with right:
         st.markdown(
             f'<div class="nora-language-anchor"><span>{safe_html(T("language"))}</span></div>',
@@ -735,6 +728,8 @@ def header() -> None:
             key="nora_language",
             label_visibility="collapsed",
         )
+    if auxiliary:
+        return
     p = project()
     name = p.compound_name or p.assessment_input.product.active_substance
     st.markdown(
@@ -1185,6 +1180,27 @@ def page_consulting_studio() -> None:
 
 def page_project_overview() -> None:
     p = project()
+
+    view = st.session_state.get("ntr_workspace_view", "project")
+    if view in {"simulation", "semantic_evaluation"}:
+        if st.button(L("실제 프로젝트로 돌아가기", "Return to project"), key="close_auxiliary_view"):
+            close_auxiliary_view(st.session_state)
+            st.rerun()
+        if view == "simulation":
+            render_simulation_workbench(language=language(), key="ly03_simulation")
+        else:
+            render_semantic_evaluation_workbench(language=language(), key="semantic_eval")
+        return
+
+    demo_column, evaluation_column = st.columns(2)
+    if demo_column.button(L("LY-03 가상 미팅", "LY-03 simulation meeting"), key="open_ly03_simulation", use_container_width=True):
+        close_auxiliary_view(st.session_state)
+        st.session_state["ntr_workspace_view"] = "simulation"
+        st.rerun()
+    if evaluation_column.button(L("근거 의미 검증", "Evidence meaning evaluation"), key="open_semantic_evaluation", use_container_width=True):
+        close_auxiliary_view(st.session_state)
+        st.session_state["ntr_workspace_view"] = "semantic_evaluation"
+        st.rerun()
 
     compound_ready = _compound_entry()
     if st.button(L("CKD-508 공개 근거 사례", "CKD-508 public evidence case"), key="open_ckd508_public_case"):
@@ -2749,6 +2765,8 @@ def _review_metadata_form(p: ProjectBundle) -> None:
 _NTR_ACCESS = enforce_workspace_access(Path(os.environ.get("NORA_DATA_DIR", APP_ROOT / ".nora_data")), language=language())
 header()
 page = sidebar()
+if page != "overview" and st.session_state.get("ntr_workspace_view", "project") != "project":
+    close_auxiliary_view(st.session_state)
 if page != "overview":
     status_strip()
     pipeline(page)

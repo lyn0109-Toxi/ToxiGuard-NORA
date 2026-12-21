@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any
 
 from . import __project_schema_version__
+
+SUPPORTED_PROJECT_SCHEMAS = frozenset({"nora-project-1", "nora-project-1.0", "nora-project-1.1", "nora-project-1.2", __project_schema_version__})
 from .evidence import DocumentRecord, EvidenceAssertion
 from .models import AssessmentInput
 from .endpoint_profiles import PROFILE_BY_KEY, profile_for_endpoint
@@ -146,6 +148,9 @@ class ProjectBundle:
     def from_dict(cls, payload: dict[str, Any]) -> "ProjectBundle":
         if not isinstance(payload, dict):
             raise ValueError("Project data must be an object.")
+        if "schema_version" in payload and (not isinstance(payload["schema_version"], str)
+                                            or payload["schema_version"] not in SUPPORTED_PROJECT_SCHEMAS):
+            raise ValueError("지원하지 않는 프로젝트 형식입니다. 시연·평가·보고서 JSON은 프로젝트가 아닙니다. / Unsupported project schema; simulation, evaluation and report JSON are separate formats.")
         for name in ("documents", "assertions", "audit_events", "assessment_history"):
             values = payload.get(name, [])
             if not isinstance(values, list) or not all(isinstance(item, dict) for item in values):

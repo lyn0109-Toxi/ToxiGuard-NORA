@@ -1,0 +1,38 @@
+{
+  "fictional": true,
+  "screenshots": false,
+  "boards": [
+    {
+      "file": "01_case.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "f753dc2010f3f89327894473fa698b76dec9788ae37860760dbff7de7abde107"
+    },
+    {
+      "file": "02_evidence_types.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "447bc5c6e4d289f8e09c91e6512239b19c627ea40a525996bbab560e0f0f08d1"
+    },
+    {
+      "file": "03_organ_observations.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "e2721267d35501d89be781f8fdd00de08a1b0613fe50544598cabab1d8986d15"
+    },
+    {
+      "file": "04_next_decision.png",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "6d9d3830f07a81f4f521d449bb7b30fda92d6750b653b8cc22c1cfb4674080e1"
+    }
+  ]
+}

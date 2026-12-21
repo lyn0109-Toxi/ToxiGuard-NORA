@@ -1,0 +1,11 @@
+{
+  "renderer": "Current nora.customer_case_reports from NTRv0.19",
+  "not_browser_screenshot": true,
+  "pages": 4,
+  "fiction_label_present": true,
+  "unicode_null_count": 0,
+  "toxicity_numeric_values": 0,
+  "pharmacology_values": [
+    12
+  ]
+}

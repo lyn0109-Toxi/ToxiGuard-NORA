@@ -1,0 +1,6 @@
+SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.
+[영상용 가상자료] LY-03 · 가상 시연 / 가상 기존 반복투여 보고서
+[영상용 가상자료] Fictional rat oral gavage, 28 days: NOAEL = 10 mg/kg/day.
+[영상용 가상자료] Fictional rat oral gavage, 28 days: LOAEL = 30 mg/kg/day.
+[영상용 가상자료] 위 값은 새 동물시험 제안이 아니라 고객이 이미 보유했다는 영상용 가상 기존 보고서 설정이다.
+[영상용 가상자료] NOAEL은 이 종·경로·기간·평가항목의 가상 해석값이며 사람 안전용량으로 변환하지 않는다.

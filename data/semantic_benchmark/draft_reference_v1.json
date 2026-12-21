@@ -1,0 +1,817 @@
+{
+  "schema_version": "ntr-semantic-corpus-1",
+  "corpus_id": "NTR-DRAFT-SEMANTICS",
+  "version": "draft-software-fixtures-1",
+  "label_status": "draft_reference",
+  "purpose": "Synthetic developer-authored software regression references. No toxicologist adjudication, real toxicity observations, external validation, unused evaluation set or regulatory qualification. Contains deliberate challenge cases; results may fail.",
+  "split_policy": {
+    "group_basis": "One fictional parser passage per group; not independent biological studies",
+    "evaluation_exposure": "not_declared",
+    "evaluation_frozen_at": "",
+    "router_version_at_freeze": ""
+  },
+  "reviewers": [],
+  "cases": [
+    {
+      "case_id": "DRAFT-01",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-01",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "Rat oral 28 days NOAEL 10 mg/kg/day.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-01",
+        "document_id": "SIMDOC-01",
+        "location": "Fictional parser fixture 1; not a real study",
+        "url": "",
+        "excerpt_sha256": "5421d68a3052592094b1e9b02a71130cc6efb9a4d726610b633fed8e544b4599"
+      },
+      "reference": {
+        "kind": "reported_toxicology",
+        "interpretation": "source_observation",
+        "numbers": [
+          {
+            "metric": "NOAEL",
+            "value": 10,
+            "value_low": 10,
+            "value_high": 10,
+            "unit": "mg/kg/day",
+            "comparator": "=",
+            "numeric_role": "toxicity",
+            "evidence_kind": "reported",
+            "source_id": "SIMSEM-01",
+            "species": "rat",
+            "route": "oral",
+            "duration": "28 days"
+          }
+        ]
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-02",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-02",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "Target enzyme inhibition IC50 12 nM.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-02",
+        "document_id": "SIMDOC-02",
+        "location": "Fictional parser fixture 2; not a real study",
+        "url": "",
+        "excerpt_sha256": "fb51945ae13b766eec2657fa5a1baf5a134f30bd74a3ea73070ddb54b4c297b9"
+      },
+      "reference": {
+        "kind": "pharmacology",
+        "interpretation": null,
+        "numbers": [
+          {
+            "metric": "IC50",
+            "value": 12,
+            "value_low": 12,
+            "value_high": 12,
+            "unit": "nM",
+            "comparator": "=",
+            "numeric_role": "pharmacology",
+            "evidence_kind": "reported",
+            "source_id": "SIMSEM-02",
+            "species": "미확인",
+            "route": "미확인",
+            "duration": "미확인"
+          }
+        ]
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-03",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-03",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "Observed hERG IC50 > 10 uM in vitro.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-03",
+        "document_id": "SIMDOC-03",
+        "location": "Fictional parser fixture 3; not a real study",
+        "url": "",
+        "excerpt_sha256": "1278b14ebe583b687b6b8f2d64a851fab6123acbe5987efb38aa74f35174989f"
+      },
+      "reference": {
+        "kind": "reported_safety_observation",
+        "interpretation": "source_observation",
+        "numbers": [
+          {
+            "metric": "IC50",
+            "value": 10,
+            "value_low": 10,
+            "value_high": 10,
+            "unit": "µM",
+            "comparator": ">",
+            "numeric_role": "toxicity",
+            "evidence_kind": "reported",
+            "source_id": "SIMSEM-03",
+            "species": "미확인",
+            "route": "미확인",
+            "duration": "미확인"
+          }
+        ]
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-04",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-04",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "IC50 5 uM.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-04",
+        "document_id": "SIMDOC-04",
+        "location": "Fictional parser fixture 4; not a real study",
+        "url": "",
+        "excerpt_sha256": "445e9879332e98d9ffc2ca29006cd51cd0d338929cc3b2bbac1e9129379391c5"
+      },
+      "reference": {
+        "kind": "unclassified",
+        "interpretation": null,
+        "numbers": [
+          {
+            "metric": "IC50",
+            "value": 5,
+            "value_low": 5,
+            "value_high": 5,
+            "unit": "µM",
+            "comparator": "=",
+            "numeric_role": "unresolved",
+            "evidence_kind": "reported",
+            "source_id": "SIMSEM-04",
+            "species": "미확인",
+            "route": "미확인",
+            "duration": "미확인"
+          }
+        ]
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-05",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-05",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "We will evaluate hERG IC50 2 uM.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-05",
+        "document_id": "SIMDOC-05",
+        "location": "Fictional parser fixture 5; not a real study",
+        "url": "",
+        "excerpt_sha256": "290586395cf9b44ee227f429d402cf1f88fa7ca9dc0db12abca5498274d35f22"
+      },
+      "reference": {
+        "kind": "protocol",
+        "interpretation": null,
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-06",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-06",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "Eligibility criteria: exclude QTc > 450 ms.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-06",
+        "document_id": "SIMDOC-06",
+        "location": "Fictional parser fixture 6; not a real study",
+        "url": "",
+        "excerpt_sha256": "0385433c6f86bf0afd06502681decf1612cb6a1942a2646bbd37783865fc54f3"
+      },
+      "reference": {
+        "kind": "eligibility_criteria",
+        "interpretation": null,
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-07",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-07",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "NOAEL was not reported.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-07",
+        "document_id": "SIMDOC-07",
+        "location": "Fictional parser fixture 7; not a real study",
+        "url": "",
+        "excerpt_sha256": "d2643f166c6ff1535aa0182594d93e002d092ae2bc31c4ed8f7fa54aa86cbef6"
+      },
+      "reference": {
+        "kind": "missing_information",
+        "interpretation": null,
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-08",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-08",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "OECD TG 471 guidance for industry.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-08",
+        "document_id": "SIMDOC-08",
+        "location": "Fictional parser fixture 8; not a real study",
+        "url": "",
+        "excerpt_sha256": "7800c675424f86f1fddb12622f1eab3f3d276fb45c375a0ac0ef07d78885e1c6"
+      },
+      "reference": {
+        "kind": "regulatory_reference",
+        "interpretation": null,
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-09",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-09",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "May cause liver injury.",
+        "heading": "",
+        "evidence_type": "clinical_label",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-09",
+        "document_id": "SIMDOC-09",
+        "location": "Fictional parser fixture 9; not a real study",
+        "url": "",
+        "excerpt_sha256": "d249db70729d3eb9af190d634a83c83931cdc57167301510b0a492abdd3a1e07"
+      },
+      "reference": {
+        "kind": "clinical_safety_notice",
+        "interpretation": "source_observation",
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-10",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-10",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "No significant hERG current inhibition was reported.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-10",
+        "document_id": "SIMDOC-10",
+        "location": "Fictional parser fixture 10; not a real study",
+        "url": "",
+        "excerpt_sha256": "6e9a852ff6c50b46d57818ef4a9b1732e10b5f12c1e70d71b3b54e88f00253d0"
+      },
+      "reference": {
+        "kind": "reported_safety_observation",
+        "interpretation": "author_reported_no_effect",
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-11",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-11",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "Ames assay showed no mutagenicity.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-11",
+        "document_id": "SIMDOC-11",
+        "location": "Fictional parser fixture 11; not a real study",
+        "url": "",
+        "excerpt_sha256": "303594de01e2fe4d12437a8c2b14e8515c53a6fcb052150c51c5633151ccc386"
+      },
+      "reference": {
+        "kind": "reported_safety_observation",
+        "interpretation": "author_reported_no_effect",
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-12",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-12",
+      "language": "ko",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "간독성이 관찰되었다.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-12",
+        "document_id": "SIMDOC-12",
+        "location": "Fictional parser fixture 12; not a real study",
+        "url": "",
+        "excerpt_sha256": "81dfcab67fe67501c15aad4ecad6deb58b3358014f5d2d7aa2258aaeace83d97"
+      },
+      "reference": {
+        "kind": "reported_safety_observation",
+        "interpretation": "source_observation",
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-13",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-13",
+      "language": "ko",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "시험 계획: 신독성을 평가할 예정이다.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-13",
+        "document_id": "SIMDOC-13",
+        "location": "Fictional parser fixture 13; not a real study",
+        "url": "",
+        "excerpt_sha256": "2c96e4fb3f0f027ce629e214aa117f8ce08218fea68c539062df3585e0ee1a3e"
+      },
+      "reference": {
+        "kind": "protocol",
+        "interpretation": null,
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-14",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-14",
+      "language": "ko",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "선정 기준: eGFR < 90 mL/min/1.73 m2.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-14",
+        "document_id": "SIMDOC-14",
+        "location": "Fictional parser fixture 14; not a real study",
+        "url": "",
+        "excerpt_sha256": "28921af7bf060cc9141133c51f3c0c5b25c716c2903d5000d0b38e27c2a9a066"
+      },
+      "reference": {
+        "kind": "eligibility_criteria",
+        "interpretation": null,
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-15",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-15",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "hERG IC50 was not reached at 10 uM.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-15",
+        "document_id": "SIMDOC-15",
+        "location": "Fictional parser fixture 15; not a real study",
+        "url": "",
+        "excerpt_sha256": "00618f47530386b18b9960d96b1b6d6289288bb3395d6a301f2962259d295578"
+      },
+      "reference": {
+        "kind": "unclassified",
+        "interpretation": null,
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-16",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-16",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "Predicted LD50 = 50 mg/kg.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-16",
+        "document_id": "SIMDOC-16",
+        "location": "Fictional parser fixture 16; not a real study",
+        "url": "",
+        "excerpt_sha256": "1cd86a7ee01ed4b90ec96354cbd0ada5a8fa33aaafb1bbe3175cf504ea104c66"
+      },
+      "reference": {
+        "kind": "reported_toxicology",
+        "interpretation": "source_observation",
+        "numbers": [
+          {
+            "metric": "LD50",
+            "value": 50,
+            "value_low": 50,
+            "value_high": 50,
+            "unit": "mg/kg",
+            "comparator": "=",
+            "numeric_role": "toxicity",
+            "evidence_kind": "predicted",
+            "source_id": "SIMSEM-16",
+            "species": "미확인",
+            "route": "미확인",
+            "duration": "미확인"
+          }
+        ]
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-17",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-17",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "Rat oral 28 days NOAEL 10-20 mg/kg/day.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-17",
+        "document_id": "SIMDOC-17",
+        "location": "Fictional parser fixture 17; not a real study",
+        "url": "",
+        "excerpt_sha256": "3b811e0c3de0e76f49309dfdae7c91111317eec304cea52e1ac8d4afcc100b16"
+      },
+      "reference": {
+        "kind": "reported_toxicology",
+        "interpretation": "source_observation",
+        "numbers": [
+          {
+            "metric": "NOAEL",
+            "value": null,
+            "value_low": 10,
+            "value_high": 20,
+            "unit": "mg/kg/day",
+            "comparator": "range",
+            "numeric_role": "toxicity",
+            "evidence_kind": "reported",
+            "source_id": "SIMSEM-17",
+            "species": "rat",
+            "route": "oral",
+            "duration": "28 days"
+          }
+        ]
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-18",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-18",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "Rat oral 28 days NOAEL approximately 8 mg/kg/day.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-18",
+        "document_id": "SIMDOC-18",
+        "location": "Fictional parser fixture 18; not a real study",
+        "url": "",
+        "excerpt_sha256": "49ff64eb82b9e4beac2d46a590967297b44b4b9b68e6c1765bf5a0bfbcf9805b"
+      },
+      "reference": {
+        "kind": "reported_toxicology",
+        "interpretation": "source_observation",
+        "numbers": [
+          {
+            "metric": "NOAEL",
+            "value": 8,
+            "value_low": 8,
+            "value_high": 8,
+            "unit": "mg/kg/day",
+            "comparator": "approx",
+            "numeric_role": "toxicity",
+            "evidence_kind": "reported",
+            "source_id": "SIMSEM-18",
+            "species": "rat",
+            "route": "oral",
+            "duration": "28 days"
+          }
+        ]
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-19",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-19",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "SYNTHETIC DATA. Rat oral 28 days NOAEL 10 mg/kg/day.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-19",
+        "document_id": "SIMDOC-19",
+        "location": "Fictional parser fixture 19; not a real study",
+        "url": "",
+        "excerpt_sha256": "c95216db51529c70b7c7c944484a6a2c83645692c365644e372639f1f4b4fbc1"
+      },
+      "reference": {
+        "kind": "reported_toxicology",
+        "interpretation": "source_observation",
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-20",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-20",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "10 mg/kg/day.",
+        "heading": "NOAEL report.pdf",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-20",
+        "document_id": "SIMDOC-20",
+        "location": "Fictional parser fixture 20; not a real study",
+        "url": "",
+        "excerpt_sha256": "2f8dfc30365cd73ce0b5a07628f3670ef8acc5d227b7988c1252a7ef30514432"
+      },
+      "reference": {
+        "kind": "unclassified",
+        "interpretation": null,
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-21",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-21",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "CETP IC50 0.21 nM and hERG IC50 4 uM.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-21",
+        "document_id": "SIMDOC-21",
+        "location": "Fictional parser fixture 21; not a real study",
+        "url": "",
+        "excerpt_sha256": "8d044c057aba3ac98ec367f00414991564e448f5353b1254213c2434744c0e55"
+      },
+      "reference": {
+        "kind": "pharmacology",
+        "interpretation": null,
+        "numbers": [
+          {
+            "metric": "IC50",
+            "value": 0.21,
+            "value_low": 0.21,
+            "value_high": 0.21,
+            "unit": "nM",
+            "comparator": "=",
+            "numeric_role": "pharmacology",
+            "evidence_kind": "reported",
+            "source_id": "SIMSEM-21",
+            "species": "미확인",
+            "route": "미확인",
+            "duration": "미확인"
+          },
+          {
+            "metric": "IC50",
+            "value": 4,
+            "value_low": 4,
+            "value_high": 4,
+            "unit": "µM",
+            "comparator": "=",
+            "numeric_role": "toxicity",
+            "evidence_kind": "reported",
+            "source_id": "SIMSEM-21",
+            "species": "미확인",
+            "route": "미확인",
+            "duration": "미확인"
+          }
+        ]
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-22",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-22",
+      "language": "ko",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "향후 간독성을 평가한다.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-22",
+        "document_id": "SIMDOC-22",
+        "location": "Fictional parser fixture 22; not a real study",
+        "url": "",
+        "excerpt_sha256": "84be2c3e6ecd8df76f091419ce39d29f61334cd6fc57fcdd536a3e6cbc82a889"
+      },
+      "reference": {
+        "kind": "protocol",
+        "interpretation": null,
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    },
+    {
+      "case_id": "DRAFT-23",
+      "partition": "development",
+      "group_id": "FIXTURE-GROUP-23",
+      "language": "en",
+      "material_type": "synthetic",
+      "development_exposed": true,
+      "input": {
+        "text": "No toxicity was observed in this liver assay.",
+        "heading": "",
+        "evidence_type": "",
+        "protocol_only": false,
+        "input_mode": "uploaded_segment"
+      },
+      "source": {
+        "source_id": "SIMSEM-23",
+        "document_id": "SIMDOC-23",
+        "location": "Fictional parser fixture 23; not a real study",
+        "url": "",
+        "excerpt_sha256": "8f94c3bac7ac9ab7866a23d3ff3911bce93fb9c8b4569129bfe604f74cde398a"
+      },
+      "reference": {
+        "kind": "reported_safety_observation",
+        "interpretation": "author_reported_no_effect",
+        "numbers": []
+      },
+      "reviews": [],
+      "adjudication": null
+    }
+  ]
+}

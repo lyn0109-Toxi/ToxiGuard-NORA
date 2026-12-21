@@ -1,0 +1,121 @@
+{
+  "reviewed_at_utc": "2026-12-21",
+  "repository": "https://github.com/affaan-m/ECC",
+  "ref_lookup": "https://api.github.com/repos/affaan-m/ECC/git/ref/heads/main",
+  "commit": "58749dcbb288910eafe63fe521fe4180beb05596",
+  "scope": "Read-only document review; no install, hook execution, MCP configuration, runtime edits, remote mutations or deployment.",
+  "files": [
+    {
+      "path": "skills/search-first/SKILL.md",
+      "blob_sha": "20f544ec17038b5747c4ccdae76f77a481bb278d",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/search-first/SKILL.md",
+      "characters": 7273,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/verification-loop/SKILL.md",
+      "blob_sha": "c76c51b8c7f103b5b6a5531c038c1b2248662970",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/verification-loop/SKILL.md",
+      "characters": 16501,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/eval-harness/SKILL.md",
+      "blob_sha": "133193446a3116e96648081aabcf4f2ea863b0e0",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/eval-harness/SKILL.md",
+      "characters": 8736,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/scientific-thinking-scholar-evaluation/SKILL.md",
+      "blob_sha": "170c287ab81f0050f76d4bc44e7f6e3759d1a0df",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/scientific-thinking-scholar-evaluation/SKILL.md",
+      "characters": 4902,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/metric-reconciliation/SKILL.md",
+      "blob_sha": "e962b8a150be8da49d63d3f7632c313f376e3360",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/metric-reconciliation/SKILL.md",
+      "characters": 9082,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/python-patterns/SKILL.md",
+      "blob_sha": "ced3d588d816fb6880dfef4d67f30cab9d1b82df",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/python-patterns/SKILL.md",
+      "characters": 16747,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/python-testing/SKILL.md",
+      "blob_sha": "8e68a084ad890afb901c43741a733e6d076958b0",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/python-testing/SKILL.md",
+      "characters": 19452,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/e2e-testing/SKILL.md",
+      "blob_sha": "66e9370d8016974c35538c2caa3758dd3519172d",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/e2e-testing/SKILL.md",
+      "characters": 9588,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/security-review/SKILL.md",
+      "blob_sha": "0cae2f1e6163c32dc1b5e384b54eb6e007b8a9f8",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/security-review/SKILL.md",
+      "characters": 20736,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/strategic-compact/SKILL.md",
+      "blob_sha": "52dccf6bdd434b5a04a1e0ed9c7ec1d2860d10ae",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/strategic-compact/SKILL.md",
+      "characters": 9725,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/content-hash-cache-pattern/SKILL.md",
+      "blob_sha": "fe4ef6f2dd7034aa0ef6caf67600d8bef2e815c5",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/content-hash-cache-pattern/SKILL.md",
+      "characters": 5720,
+      "read_entire_file": true
+    },
+    {
+      "path": "skills/healthcare-eval-harness/SKILL.md",
+      "blob_sha": "43ce12ea5c7a602f1ff5544eed6183a95706bf8f",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/skills/healthcare-eval-harness/SKILL.md",
+      "characters": 7825,
+      "read_entire_file": true
+    }
+  ],
+  "supporting_files": [
+    {
+      "path": ".codex/AGENTS.md",
+      "blob_sha": "7ceffb283499e9a201554b7208d111f9e34790d9",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/.codex/AGENTS.md",
+      "read_entire_file": true
+    },
+    {
+      "path": ".codex/config.toml",
+      "blob_sha": "c817791e4b2d40b3be8ec767121b84503cfcd7d6",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/.codex/config.toml",
+      "read_entire_file": true
+    },
+    {
+      "path": "LICENSE",
+      "blob_sha": "b832b6f642312312367c07688dc7426db40a82ed",
+      "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/LICENSE",
+      "read_entire_file": true
+    }
+  ],
+  "readme": {
+    "path": "README.md",
+    "blob_sha": "246acdd0307801e6c03a5d7201b7b63839675a43",
+    "pinned_url": "https://github.com/affaan-m/ECC/blob/58749dcbb288910eafe63fe521fe4180beb05596/README.md",
+    "review_scope": "Selected Codex, hooks, memory and license lines; not a full README review."
+  },
+  "compatibility": "Codex compatibility claims describe this pinned ECC revision; actual local runtime configuration was not installed or validated.",
+  "local_version": "0.19.0"
+}

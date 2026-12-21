@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from nora import __version__
+from nora.verification_evidence import ReceiptTestResult, write_test_receipts
 
 
 compile_targets = [
@@ -61,7 +62,7 @@ guard = run_script("repository_guard.py")
 site = run_script("validate_site.py")
 
 suite = unittest.defaultTestLoader.discover(str(ROOT / "tests"))
-result = unittest.TextTestRunner(verbosity=2).run(suite)
+result = unittest.TextTestRunner(verbosity=2, resultclass=ReceiptTestResult).run(suite)
 
 smoke = run_script("smoke_streamlit_stub.py")
 
@@ -129,9 +130,19 @@ status = (
     and site.returncode == 0
     and not compile_failures
     and result.wasSuccessful()
+    and result.testsRun > len(result.skipped) + len(result.expectedFailures)
     and smoke.returncode == 0
 )
 lines.extend(["## Release Gate", "", "PASS" if status else "BLOCKED", ""])
 report_path.write_text("\n".join(lines), encoding="utf-8")
+write_test_receipts(report_dir / "ci", result, {
+    "sample_generation": samples.returncode == 0,
+    "sample_reproducibility": sample_diff.returncode == 0,
+    "repository_guard": guard.returncode == 0,
+    "ontology_site": site.returncode == 0,
+    "compilation": not compile_failures,
+    "unit_tests": result.wasSuccessful() and result.testsRun > len(result.skipped) + len(result.expectedFailures),
+    "streamlit_smoke": smoke.returncode == 0,
+}, root=ROOT)
 print(f"Validation report: {report_path}")
 raise SystemExit(0 if status else 1)

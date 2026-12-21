@@ -1,0 +1,8 @@
+SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.
+[영상용 가상자료] LY-03 · 가상 시연 / 가상 간 NAM 관찰
+[영상용 가상자료] 간독성 검토에서 albumin -25%, ATP -18%가 관찰되었다.
+[영상용 가상자료] Fictional liver donor albumin values: 72%, 75%, 78% of vehicle; measured unbound exposure 3.0 uM for 14 days.
+[영상용 가상자료] Cell viability / ATP relative values were 80%, 82%, and 84% of vehicle in the same fictional 14-day liver scenario.
+[영상용 가상자료] 가상 독립 donor는 3명이며 donor당 기술반복 3 wells다. 9 wells를 독립 n=9로 세지 않는다.
+[영상용 가상자료] 가상 평균 albumin은 75% (대조 대비 -25%), ATP는 82% (대조 대비 -18%)다.
+[영상용 가상자료] 이 조건에서 후속 간 기능·회복성·대사체 관련 질문을 검토하는 서사이며 확정 간독성 판정이 아니다.

@@ -15,6 +15,10 @@ from .structure_prediction_visuals import (
     applicability_text, endpoint_label, reference_text,
     render_structure_endpoint_png, render_structure_prediction_png, unassessed_reason,
 )
+from .model_diagnostics import (
+    build_model_diagnostics, diagnostic_table, model_diagnostics_csv,
+    model_diagnostics_json, render_model_diagnostics_png,
+)
 
 
 MAX_INPUT_BYTES = 1_000_000
@@ -107,12 +111,12 @@ def _render_model_details(report, language):
             application = row.get("applicability") or {}
             nearest = application.get("nearest", [])
             if nearest:
-                st.dataframe(nearest, hide_index=True, use_container_width=True)
+                st.dataframe(nearest, hide_index=True, width="stretch")
             st.caption(_l("구조 유사도는 모델의 화학적·생물학적 적용성을 보장하지 않습니다. 개별 구조의 신뢰도 구간은 산출하지 않습니다.",
                           "Similarity does not establish chemical or biological applicability. Individual confidence intervals are not estimated.", language))
             metrics = row.get("holdout_metrics") or {}
             if metrics:
-                st.markdown("**" + _l("모델의 독립 시험집합 진단", "Model held-out test diagnostics", language) + "**")
+                st.markdown("**" + _l("모델의 내부 holdout 진단 · 외부검증 아님", "Internal holdout diagnostics · not external validation", language) + "**")
                 if row.get("model_validation_status") == "limited_internal_benchmark":
                     st.warning(_l("내부 벤치마크의 검증 근거가 제한적입니다. 판별력·기준모델 대비 결과와 아래 한계를 확인하세요.",
                                   "Internal benchmark evidence is limited. Review discrimination, baseline comparisons and limitations below.", language))
@@ -128,6 +132,45 @@ def _render_model_details(report, language):
                 st.caption(_notice(limitation, language))
 
 
+def render_model_diagnostics_workbench(report, language="ko", *, key="model_diagnostics"):
+    """Render a single saved-data projection; never writes project state."""
+    data = build_model_diagnostics(report)
+    png = render_model_diagnostics_png(data, language)
+    st.image(png, caption=_l("모델의 내부 시험집합 오차와 후보물질의 분류는 구분합니다.",
+                            "Model test-set errors and the candidate classification are distinct.", language), width="stretch")
+    with st.expander(_l("12개 영역 진단표·진단 파일", "12-domain diagnostics and files", language)):
+        st.dataframe(diagnostic_table(data, language), hide_index=True, width="stretch")
+        if st.checkbox(_l("진단 PNG·JSON·CSV 받기", "Get diagnostic PNG, JSON and CSV", language), key=key+"_files"):
+            stem = "ntr_model_diagnostics_" + data["diagnostics_sha256"][:12]
+            for suffix, payload, mime in (("png", png, "image/png"), ("json", model_diagnostics_json(data), "application/json"),
+                                          ("csv", model_diagnostics_csv(data, language), "text/csv")):
+                st.download_button("Model diagnostics " + suffix.upper(), payload, file_name=stem+"."+suffix,
+                                   mime=mime, key=key+"_"+suffix)
+    return data
+
+
+def render_model_validation_preparation(language="ko", *, key="external_model_validation"):
+    """Preparation only: real independent data and source review remain needed."""
+    from .model_diagnostics_external import protocol_spec_template
+    with st.expander(_l("독립 외부검증 준비", "Prepare independent external evaluation", language)):
+        st.info(_l("현재 외부검증은 미확립입니다. 독립 원자료·정답 정의·검토자가 필요하며, 준비파일은 검증 완료가 아닙니다.",
+                   "External validation is not established. Independent data, reference definitions and a reviewer are required; preparation is not completion.", language))
+        st.caption(_l("① 라벨을 보지 않고 목적·정답·모델·임계값 0.5 고정 ② 전체 benchmark/parent-family 중복 감사 ③ 기존 통계엔진으로 지표·CI·calibration·baseline 산출 ④ 전문가의 원자료·독립성 검토",
+                      "1. Freeze purpose, labels, model and threshold 0.5 before viewing labels. 2. Audit all benchmark/parent-family overlap. 3. Reuse metrics, CI, calibration and baseline analysis. 4. Review sources and independence.", language))
+        if st.checkbox(_l("검증 준비파일·실행 방법 보기", "Show preparation files and commands", language), key=key+"_open"):
+            endpoint = st.selectbox(_l("검증할 모델", "Model to evaluate", language), ("liver", "cardiac", "kidney"), key=key+"_endpoint")
+            st.download_button(_l("검증 계획 JSON 양식", "Evaluation protocol JSON template", language),
+                               json.dumps(protocol_spec_template(endpoint), ensure_ascii=False, indent=2).encode(),
+                               file_name="external_protocol_spec.json", mime="application/json", key=key+"_spec")
+            st.download_button(_l("독립 자료 CSV 헤더", "Independent-data CSV header", language),
+                               b"sample_id,group_id,smiles,y_true,source_id\n", file_name="external_reference_data.csv",
+                               mime="text/csv", key=key+"_csv")
+            st.code("python scripts/model_external_validation.py freeze --spec external_protocol_spec.json --output frozen_protocol.json\n"
+                    "python scripts/model_external_validation.py evaluate --protocol frozen_protocol.json --csv external_reference_data.csv --output-dir external_review", language="bash")
+            st.caption(_l("로컬 CLI 경로입니다. 실제 독립자료는 아직 제공되지 않았습니다. 기존 holdout으로 임계값을 다시 고르거나 모델을 재학습하지 않습니다.",
+                          "Offline CLI workflow. Real independent data have not been supplied. No threshold tuning on existing holdout or model retraining.", language))
+
+
 def _render_run(run, language, key):
     label = run.get("candidate_label") or run.get("compound_name") or run["run_id"]
     st.markdown("**" + _l("구조 후보", "Structure candidate", language) + "**")
@@ -135,6 +178,8 @@ def _render_run(run, language, key):
     st.caption(run["run_id"] + " · " + run.get("created_at_utc", ""))
     st.warning(_l("로컬 모델의 분류 점수입니다. 환자 발생률·실측 독성값·허가 적격성을 뜻하지 않으며 R0–R5에 자동 반영하지 않습니다.",
                   "Local model classification scores are not patient incidence, measured toxicity or regulatory qualification. No automatic R0–R5 adoption.", language))
+    report = run.get("report", {})
+    render_model_diagnostics_workbench(report, language, key=key+"_diagnostics")
     structure = run.get("structure", {})
     try:
         from .structure_prediction import draw_structure_png
@@ -142,21 +187,20 @@ def _render_run(run, language, key):
     except (ImportError, ValueError, TypeError, KeyError) as exc:
         st.caption(_l("2D 구조를 표시하지 못했습니다: ", "2D structure unavailable: ", language) + _short_reason(exc))
     st.code(structure.get("canonical_smiles", ""), language=None)
-    report = run.get("report", {})
     rows = report.get("endpoints", [])
     modeled = [row for row in rows if row.get("status") == "predicted"]
     if modeled:
         columns = st.columns(min(len(modeled), 3))
         for index, row in enumerate(modeled):
             with columns[index % len(columns)]:
-                st.image(render_structure_endpoint_png(row, language), use_container_width=True)
+                st.image(render_structure_endpoint_png(row, language), width="stretch")
     unsupported = [row for row in rows if row.get("status") != "predicted"]
     if unsupported:
         st.caption(_l("미평가 항목 · 사유 확인 (독성 0을 뜻하지 않음)", "Not assessed · review the reason (does not mean zero toxicity)", language))
         st.dataframe([{_l("항목", "Endpoint", language): endpoint_label(row, language),
                        _l("상태", "Status", language): _l("미평가", "Not assessed", language),
                        _l("사유", "Reason", language): unassessed_reason(row, language)} for row in unsupported],
-                     hide_index=True, use_container_width=True)
+                     hide_index=True, width="stretch")
     warnings = [*structure.get("warnings", []), *report.get("warnings", [])]
     if warnings:
         with st.expander(_l("구조 처리·모델 경고", "Structure processing and model warnings", language)):
@@ -176,6 +220,7 @@ def _render_run(run, language, key):
         st.json({"parser": structure.get("parser", {}), "properties": structure.get("properties", {}),
                  "engine_version": report.get("engine_version"), "software_versions": report.get("software_versions", {}),
                  "analysis_code_sha256": report.get("analysis_code_sha256", "")}, expanded=False)
+    render_model_validation_preparation(language, key=key+"_external")
 
 
 def _render_saved(project, language, page):
@@ -207,8 +252,8 @@ def render_structure_prediction_workbench(project, language="ko", *, on_saved=No
     scope = _scope(project)
     with st.expander(_l("구조 기반 독성 예측", "Structure-based toxicity screening", language),
                      expanded=bool(st.session_state.get("structure_prediction_open", False))):
-        st.caption(_l("공유 데모 서버에서 계산하며 외부 예측 API로 전송하지 않습니다. 입력은 프로젝트 전환·저장 시 공유 저장소에 포함될 수 있습니다. 비공개 구조는 사내 배포에서 사용하세요. 실측 근거·정답 CSV 분석과 별도입니다.",
-                      "Computed on the shared demo server, without external prediction APIs. Project switching or saving may retain inputs in the shared store. Use a private deployment for confidential structures. Separate from measured evidence and labeled-CSV validation.", language))
+        st.caption(_l("앱 서버에서 계산하며 외부 예측 API로 전송하지 않습니다. 공개 데모에 비공개 구조를 입력하지 마세요. 비공개 로그인은 별도 배포 설정이 필요합니다. 실측 근거·정답 CSV 분석과 별도입니다.",
+                      "Computed on the app server, without external prediction APIs. Do not enter confidential structures in the public demo. Private sign-in requires separate deployment configuration. Separate from measured evidence and labeled-CSV validation.", language))
         method = st.radio(_l("구조 입력 방식", "Structure input method", language), ["smiles", "sdf_paste", "sdf_upload"],
                           format_func=lambda value: {"smiles": "SMILES", "sdf_paste": _l("SDF 텍스트", "SDF text", language),
                                                      "sdf_upload": _l("SDF 파일", "SDF file", language)}[value],

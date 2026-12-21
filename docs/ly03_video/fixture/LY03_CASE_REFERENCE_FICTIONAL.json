@@ -1,0 +1,46 @@
+{
+  "schema_version": "ntr-case-evidence-1",
+  "compound_name": "LY-03 · 가상 시연",
+  "aliases": [
+    "LY-03"
+  ],
+  "sources": [
+    {
+      "source_id": "SIM-LY03-PHARM-01",
+      "title": "[영상용 가상자료] 가상 표적 LY-K1 약리 설정",
+      "url": "",
+      "source_type": "manual_reference",
+      "location": "가상 약리 설정 1절 / SIM-LY03-PHARM-01",
+      "accessed_at": "2026-12-16",
+      "study_id": ""
+    }
+  ],
+  "observations": [
+    {
+      "observation_id": "SIM-LY03-PHARM-OBS-01",
+      "source_id": "SIM-LY03-PHARM-01",
+      "kind": "pharmacology",
+      "endpoint_keys": [],
+      "statement_ko": "[영상용 가상자료] 가상 표적 LY-K1 약리 IC50 12 nM. 실제 측정값·독성 역치가 아니다.",
+      "statement_en": "[FICTIONAL VIDEO DATA] LY-K1 target inhibition IC50 12 nM; fictional pharmacology, not a toxicity threshold.",
+      "numeric_value": 12,
+      "unit": "nM",
+      "qualifier": "fictional_point_for_story",
+      "method": "가상 표적 LY-K1 IC50",
+      "species": "가상 생화학 시험계",
+      "duration": "가상 설정",
+      "location": "가상 약리 설정 1절",
+      "limitations": [
+        "모든 수치와 자료는 영상 제작용 창작이다.",
+        "실험·모델 검증·전문가 승인·규제 수용 근거가 아니다."
+      ]
+    }
+  ],
+  "limitations": [
+    "SYNTHETIC DATA / 영상용 가상 시연.",
+    "실제 임상등록·투여·결과 없음.",
+    "확인된 구조·사람 유리 Cmax 없음.",
+    "raw 문서와 구조화 참고는 동일 가상 약리 설정을 표현하므로 독립 연구로 합산하지 않는다."
+  ],
+  "curation_version": "LY03-FICTIONAL-VIDEO-1.0-20261216"
+}

@@ -11,7 +11,7 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
-SEMANTICS_VERSION = "source-meaning-1.0"
+SEMANTICS_VERSION = "source-meaning-1.1"
 OBSERVATION_KINDS = frozenset({"reported_toxicology", "reported_safety_observation", "clinical_safety_notice"})
 NON_RESULT_KINDS = frozenset({"eligibility_criteria", "protocol", "missing_information", "regulatory_reference"})
 _ELIGIBILITY = re.compile(r"\b(?:eligibility|exclusion|inclusion)\s*(?:criteria|criterion)?\b|\b(?:excluded|ineligible|eligible)\b|선정\s*[·/및]*\s*제외|제외\s*(?:기준|조건)|선정\s*기준", re.I)
@@ -26,6 +26,8 @@ _NO_EFFECT = re.compile(r"\bno\s+(?:(?:clinically\s+)?(?:meaningful|significant|
 _SAFETY = re.compile(r"\b(?:safety|adverse|toxicity|toxic|hERG|QTc?|blood\s*pressure|cardiovascular|telemetry|nephro|hepato|liver|renal|kidney|genotox|mutagen|Ames|micronucle|chromosom|neuro|respirat|pulmon|immunotox|reproduct|embryotox|teratogen|carcinogen|irrita|sensiti[sz]|cell\s+viability)\w*\b|DNA\s+damage|심혈관|혈압|원격측정|간독성|신독성|이상사례|안전성|유전독성|신경독성|호흡기독성|면역독성|생식독성|발생독성|발암|자극성|감작성", re.I)
 _URL = re.compile(r"https?://[^\s<>\"']+", re.I)
 _NCT = re.compile(r"\bNCT\d{8}\b", re.I)
+_KOREAN_FUTURE_PLAN = re.compile(r"(?:향후|추후).{0,60}(?:평가|측정|시험|조사)(?:한다|할\s*(?:예정|계획|것))")
+_NO_OBSERVED_TOXICITY = re.compile(r"\bno\s+(?:(?:significant|notable|meaningful)\s+)?toxicity\s+(?:(?:was|were|has\s+been|had\s+been)\s+)?(?:observed|reported|detected|found)\b", re.I)
 _DOI = re.compile(r"\b10\.\d{4,9}/[-._;()/:A-Z0-9]+", re.I)
 
 
@@ -95,13 +97,14 @@ def numeric_role(metric: str, local_text: str) -> str:
 
 def classify_passage(text: str, *, heading: str = "", evidence_type: str = "", protocol_only: bool = False) -> dict:
     """A conservative routing decision; not a causal or reviewed assertion."""
+    no_effect = bool(_NO_EFFECT.search(text) or _NO_OBSERVED_TOXICITY.search(text))
     if _ELIGIBILITY.search(text):
         kind = "eligibility_criteria"
     elif protocol_only:
         kind = "protocol"
     elif _MISSING.search(text):
         kind = "missing_information"
-    elif _PLAN.search(text):
+    elif _PLAN.search(text) or _KOREAN_FUTURE_PLAN.search(text):
         kind = "protocol"
     elif _REGULATORY.search(text):
         kind = "regulatory_reference"
@@ -111,7 +114,7 @@ def classify_passage(text: str, *, heading: str = "", evidence_type: str = "", p
         kind = "pharmacology"
     elif _TOX_METRIC.search(text) and re.search(r"\d", text):
         kind = "reported_toxicology"
-    elif _SAFETY.search(text) and (_NO_EFFECT.search(text) or _OBSERVED.search(text)):
+    elif _SAFETY.search(text) and (no_effect or _OBSERVED.search(text)):
         kind = "reported_safety_observation"
     elif _PHARMA.search(text):
         kind = "pharmacology"
@@ -119,7 +122,7 @@ def classify_passage(text: str, *, heading: str = "", evidence_type: str = "", p
         kind = "unclassified"
     interpretation = None
     if kind in OBSERVATION_KINDS:
-        interpretation = "author_reported_no_effect" if _NO_EFFECT.search(text) else "source_observation"
+        interpretation = "author_reported_no_effect" if no_effect else "source_observation"
     return {"kind": kind, "interpretation": interpretation,
             "is_observation": kind in OBSERVATION_KINDS,
             "meaning_review_status": "rule_routed_not_expert_reviewed",

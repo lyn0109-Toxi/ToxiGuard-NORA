@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import subprocess
@@ -47,13 +48,18 @@ TEXT_SUFFIXES = {".py", ".md", ".txt", ".toml", ".yml", ".yaml", ".json", ".ttl"
 EXCLUDED_DIRS = {".git", ".venv", ".nora_data", "dist", "validation_reports", "__pycache__", ".pytest_cache", ".ruff_cache"}
 
 
-def iter_files():
-    for path in ROOT.rglob("*"):
-        if not path.is_file():
-            continue
-        if any(part in EXCLUDED_DIRS or part.startswith(".venv") for part in path.relative_to(ROOT).parts):
-            continue
-        yield path
+def iter_files(root: Path = ROOT):
+    # Prune before descending: ignored databases/environments/Git objects must
+    # not make a repository scan walk tens of thousands of unrelated files.
+    for directory, subdirectories, filenames in os.walk(root, followlinks=False):
+        subdirectories[:] = sorted(name for name in subdirectories
+                                   if name not in EXCLUDED_DIRS and not name.startswith(".venv"))
+        for name in sorted(filenames):
+            if name in EXCLUDED_DIRS or name.startswith(".venv"):
+                continue
+            path = Path(directory) / name
+            if path.is_file():
+                yield path
 
 
 def main() -> int:
