@@ -25,6 +25,20 @@ def render_simulation_workbench(*, language: str = "ko", key: str = "ly03_simula
     digest = data["snapshot_sha256"]
     st.markdown("### " + l("LY-03 가상 미팅", "LY-03 fictional meeting"))
     st.caption("SIMULATION · " + FICTION_LABEL + " · " + l("실제 프로젝트·승인·R역할에 반영되지 않습니다.", "Isolated from real projects, approvals and R roles."))
+    # Streamlit keeps keyed widget identities while format_func labels change.
+    # Explicitly resend the canonical choice on translation so the browser does
+    # not retain the old formatted option string. Ordinary reruns keep user edits.
+    presentation_language = key + "_widget_language"
+    if st.session_state.get(presentation_language) != language:
+        for suffix, choices in (("scene", SCENE_IDS), ("view", ("animation", "static"))):
+            widget_key = key + "_" + suffix
+            choice = st.session_state.get(widget_key)
+            if choice in choices:
+                st.session_state[widget_key] = choice
+        reduced_key = key + "_reduced"
+        if type(st.session_state.get(reduced_key)) is bool:
+            st.session_state[reduced_key] = st.session_state[reduced_key]
+    st.session_state[presentation_language] = language
     scene_column, view_column, motion_column = st.columns([2, 2, 1])
     scene = scene_column.selectbox(l("시연 장면", "Simulation scene"), SCENE_IDS,
                          format_func=lambda item: scene_title(item, language), key=key + "_scene")

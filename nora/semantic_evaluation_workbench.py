@@ -29,6 +29,15 @@ STATUS_LABELS = {
     "draft_reference_match": ("초안 기준과 일치", "Matches draft references"),
     "declared_reference_match": ("업로드 판정 기준과 일치", "Matches declared references"),
 }
+SOURCE_LABELS = {
+    "draft": ("초안 예제", "Draft example"),
+    "upload": ("JSON 업로드", "Upload JSON"),
+    "paste": ("JSON 붙여넣기", "Paste JSON"),
+}
+PARTITION_LABELS = {
+    "development": ("개발·회귀", "Development/regression"),
+    "evaluation": ("미사용 평가집 선언", "Declared unused evaluation"),
+}
 
 
 def _l(ko, en, language):
@@ -37,6 +46,20 @@ def _l(ko, en, language):
 
 def _percent(value):
     return "—" if value is None else f"{value:.1%}"
+
+
+def _sync_localized_choice(widget_key, options, labels, *, language_changed):
+    """Keep canonical IDs and explicitly update translated frontend strings."""
+    if widget_key not in st.session_state:
+        return
+    value = st.session_state[widget_key]
+    canonical = value if value in options else next(
+        (option for option in options if value in labels[option]), options[0])
+    # Streamlit transports formatted strings for radio/selectbox widgets. Their
+    # ID and canonical value can stay unchanged across a language switch, so a
+    # programmatic assignment tells the frontend to adopt the translated label.
+    if language_changed or value != canonical:
+        st.session_state[widget_key] = canonical
 
 
 def render_semantic_evaluation_report(report: dict, *, language="ko", key_prefix="semantic_eval_report") -> None:
@@ -113,12 +136,16 @@ def render_semantic_evaluation_workbench(*, language="ko", key_prefix="semantic_
     if key is not None:
         key_prefix = key
     l = lambda ko, en: _l(ko, en, language)
+    language_key = key_prefix + "_widget_language"
+    language_changed = st.session_state.get(language_key) != language
+    st.session_state[language_key] = language
     st.subheader(l("근거 의미 평가", "Evidence meaning evaluation"))
     st.caption(l("원문 구간 → 종류·정량 추출 → 기준과 비교. 초기 예제는 전문가 판정 전의 합성 회귀자료입니다.",
                  "Passage → routing/numeric extraction → reference comparison. The starter corpus is synthetic draft regression data."))
-    options = ["draft", "upload", "paste"]
+    options = list(SOURCE_LABELS)
+    _sync_localized_choice(key_prefix + "_source", options, SOURCE_LABELS, language_changed=language_changed)
     source = st.radio(l("평가 자료", "Corpus input"), options, horizontal=True,
-                      format_func=lambda x: {"draft": l("초안 예제", "Draft example"), "upload": l("JSON 업로드", "Upload JSON"), "paste": l("JSON 붙여넣기", "Paste JSON")}[x], key=key_prefix + "_source")
+                      format_func=lambda x: _l(*SOURCE_LABELS[x], language), key=key_prefix + "_source")
     raw = None
     if source == "draft":
         raw = DEFAULT_CORPUS_PATH.read_bytes()
@@ -145,8 +172,9 @@ def render_semantic_evaluation_workbench(*, language="ko", key_prefix="semantic_
         st.error(l("평가 자료를 읽을 수 없습니다: ", "Corpus rejected: ") + str(exc))
         return
     partitions = [p for p in ("development", "evaluation") if any(c["partition"] == p for c in corpus["cases"])]
+    _sync_localized_choice(key_prefix + "_partition", partitions, PARTITION_LABELS, language_changed=language_changed)
     partition = st.selectbox(l("분리된 평가 집합", "Separate partition"), partitions,
-                             format_func=lambda p: l("개발·회귀", "Development/regression") if p == "development" else l("미사용 평가집 선언", "Declared unused evaluation"), key=key_prefix + "_partition")
+                             format_func=lambda p: _l(*PARTITION_LABELS[p], language), key=key_prefix + "_partition")
     fingerprint = sha256(raw + partition.encode()).hexdigest()
     if st.session_state.get(key_prefix + "_fingerprint") != fingerprint:
         st.session_state.pop(key_prefix + "_report", None)
