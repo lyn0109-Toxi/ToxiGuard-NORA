@@ -11,6 +11,7 @@ import json
 import streamlit as st
 
 from .endpoint_profiles import PROFILE_BY_KEY
+from .existing_substances import BY_CID, LIBRARY
 from .toxicology_data import measurement_display_value
 from .toxicology_review import preferred_review_domain, review_availability
 from .toxicology_visuals import (
@@ -73,12 +74,47 @@ def _select_visual_domain(key: str, endpoint_key: str) -> None:
     st.session_state[f"tox_focus_{key}"] = endpoint_key
 
 
+def _identity_and_references(review: dict, language: str) -> None:
+    """Show what was identified and distinguish selected records from live retrieval."""
+    identity = review["identity"]
+    cid = identity.get("cid")
+    substance = BY_CID.get(cid)
+    parts = [review["compound_name"]]
+    if substance:
+        parts.extend([substance.ko if language == "ko" else "", substance.name, f"CAS {substance.cas}"])
+    else:
+        parts.extend([identity.get("title"), identity.get("molecular_formula")])
+    if cid:
+        parts.append(f"CID {cid}")
+    distinct = {}
+    for part in parts:
+        if part:
+            distinct.setdefault(str(part).casefold(), str(part))
+    st.caption(" · ".join(distinct.values()))
+    rows = [item for item in review["findings"] if item.get("library_reference")]
+    if cid and review.get("provider") != LIBRARY:
+        status = _l("일부 자료만 조회", "Partial retrieval", language) if review.get("status") == "partial" else ""
+        st.caption(f"[PubChem CID {cid}](https://pubchem.ncbi.nlm.nih.gov/compound/{cid})"
+                   + (" · " + status if status else ""))
+    if not rows:
+        return
+    mode = (_l("내장 공개자료", "Selected library references", language) if review.get("provider") == LIBRARY
+            else _l("PubChem 및 내장 공개자료", "PubChem and library references", language))
+    links = dict.fromkeys((item["source_name"].split(" · ")[0], item["source_url"]) for item in rows)
+    links_text = " · ".join(f"[{title}]({url})" for title, url in links)
+    st.caption(f"{mode} · {links_text}")
+    for row in rows:
+        if row.get("evidence_type") == "official_nonclinical_table":
+            continue
+        labels = [getattr(PROFILE_BY_KEY[k], language) for k in row["endpoint_keys"]]
+        st.markdown(f"**{' · '.join(labels)}**　{row['display_text_' + language]}")
+
+
 def render_review_summary(review: dict, language: str = "ko", *, key: str = "overview", on_assess=None) -> None:
     """One selected evidence story; full maps, text and exports are optional."""
     available = review_availability(review)
-    identity = review["identity"]
     st.markdown("### " + _l("독성 핵심 보기", "Toxicology at a glance", language))
-    st.caption(" · ".join(str(x) for x in [review["compound_name"], f"CID {identity['cid']}" if identity.get("cid") else ""] if x))
+    _identity_and_references(review, language)
     if available["has_sources"]:
         st.info(_l(f"원문 구간 {available.get('segment_count', available['source_count'])}개 · 문서 {available.get('document_count', 0)}개 · 독성 수치 {available['value_count']}개",
                    f"{available.get('segment_count', available['source_count'])} source passages · {available.get('document_count', 0)} documents · {available['value_count']} toxicity values", language))
@@ -101,17 +137,22 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
                 row = rows[0]
                 column.metric(metric, measurement_display_value(row))
                 kind = _l("예측·추정", "Predicted / estimated", language) if row["evidence_kind"] == "predicted" else _l("원문 보고", "Source-reported", language)
-                column.caption(kind + " · " + " / ".join(str(row[k]) for k in ("species", "route", "duration")))
+                context = " / ".join(str(row[k]) for k in ("species", "route", "duration"))
+                if row.get("evidence_type") == "official_nonclinical_table":
+                    context = next((r[f"display_text_{language}"] for r in review["findings"]
+                                    if r.get("library_reference") and r["finding_id"] in row["source_finding_ids"]), context)
+                column.caption(kind + " · " + context)
         multiple = [f"{metric} {len(rows)}" for metric, rows in present if len(rows) > 1]
         if multiple:
             st.caption(_l("원문 수치 · 보고·예측/추정 구분은 상세 확인 · ", "Source values · inspect reported vs predicted/estimated status · ", language) + " / ".join(multiple))
         if any(row.get("substance_scope") == "source_form" for row in review["measurements"]):
             st.caption(_l("별도 형태·용량기준 확인이 필요한 수치가 포함됩니다.", "Includes source values requiring form/dose-basis review.", language))
-    elif available["has_sources"]:
-        st.caption(_l("원문 구간은 확보했으나 NOAEL·LD50 등의 명시 독성 수치는 확인하지 못했습니다. 선정·제외 기준이나 시험계획일 수도 있습니다.",
-                      "Source passages were acquired, but explicit NOAEL/LD50 values were not identified. Passages may describe eligibility or study plans.", language))
-    st.caption(_l("문서·구간·연구는 서로 다른 집계이며 건수는 독성 강도가 아닙니다. 관찰 결과·계획·선정 기준·약효를 구분하세요.",
-                  "Documents, passages and studies are different counts, not toxicity severity. Separate observations, plans, eligibility and pharmacology.", language))
+    if available["has_sources"] and not any(
+            m["metric"] == "NOAEL" and m["evidence_kind"] == "reported" for m in review["measurements"]):
+        st.caption(_l("조회 자료에서 보고된 NOAEL 미확인 · 시험 원문과 투여 조건을 확인하세요.",
+                      "No reported NOAEL identified in these records. Check the original studies and dosing conditions.", language))
+    st.caption(_l("영역별 숫자는 자료 건수입니다. 자료가 없다고 안전한 것은 아니며, 시험별 수치를 인체 안전 용량으로 해석할 수 없습니다.",
+                  "Domain counts refer to passages. Missing evidence does not establish safety. Study values do not define a safe human dose.", language))
 
     keys = list(PROFILE_BY_KEY)
     preferred = preferred_review_domain(review)

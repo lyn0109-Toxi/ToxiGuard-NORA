@@ -2,6 +2,11 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.21.0] - 2026-12-21
+
+- Added an existing-substance entry point, selected offline references for five exact compound identities, Korean aliases, CAS and CID input, and explicit live-search failure handling.
+- Connected sourced label warnings, environmental hazards and study-specific developmental and repeat-dose values to the existing visual review, editing, and customer report workflow. No evidence approval, new predictive model or change to R0–R5 rules.
+
 ## [0.20.0] - 2026-12-21
 
 - Added an isolated LY-03 fictional meeting with seven visual scenes, finite play/pause explanation, reduced-motion/static controls and snapshot-consistent PNG, seven-page PDF, JSON and CSV exports.

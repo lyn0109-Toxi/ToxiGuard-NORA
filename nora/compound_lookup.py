@@ -20,6 +20,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+from .public_https import public_ssl_context
+
 
 PUBCHEM_BASE = "https://pubchem.ncbi.nlm.nih.gov"
 MAX_RESPONSE_BYTES = 5 * 1024 * 1024
@@ -188,7 +190,7 @@ def _request_json(url: str) -> dict[str, Any]:
         _LAST_REQUEST = time.monotonic()
     request = Request(url, headers={"Accept": "application/json", "User-Agent": "ToxiGuard-NORA/compound-lookup"})
     try:
-        with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
+        with urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS, context=public_ssl_context()) as response:
             if urlsplit(response.geturl()).hostname != "pubchem.ncbi.nlm.nih.gov":
                 raise LookupRequestError("Unexpected public-data redirect.")
             data = response.read(MAX_RESPONSE_BYTES + 1)

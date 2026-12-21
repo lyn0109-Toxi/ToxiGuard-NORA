@@ -1,5 +1,6 @@
 # ToxiGuard NTR runtime dependencies.
 streamlit[auth]>=1.68,<2
+certifi>=2024.7.4
 Pillow>=10.1,<13
 pandas>=2.2,<3
 numpy>=1.26,<3

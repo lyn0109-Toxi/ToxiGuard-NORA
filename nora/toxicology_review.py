@@ -14,6 +14,7 @@ from .compound_review import compound_identity_issue
 from .study_planning import build_study_plan, study_context
 from .toxicology_data import extract_toxicity_measurements
 from .evidence_semantics import NON_RESULT_KINDS, OBSERVATION_KINDS, source_provenance, semantic_units
+from .existing_substances import reference_rows
 
 
 def review_findings(project: Any) -> list[dict]:
@@ -22,8 +23,12 @@ def review_findings(project: Any) -> list[dict]:
         raise ValueError(issue)
     displayed_name = project.compound_name or project.assessment_input.product.active_substance
     validate_lookup_state(lookup_state(project), compound_name=displayed_name)
-    findings = deepcopy(lookup_state(project).get("result", {}).get("findings", []))
+    saved = lookup_state(project).get("result", {})
+    findings = deepcopy(saved.get("findings", []))
+    library = {row.finding_id: row.to_dict() for row in reference_rows((saved.get("identity") or {}).get("cid"))}
     for finding in findings:
+        # Imported data must match the complete dated row, not just its ID.
+        finding["library_reference"] = finding == library.get(finding.get("finding_id"))
         finding["source_kind"] = "public_reference"
     for document in project.documents:
         # Generated public documents duplicate the retained lookup findings.
@@ -62,6 +67,11 @@ def review_findings(project: Any) -> list[dict]:
         finding["semantic_units"] = semantic_units(finding.get("text", ""), heading=finding.get("heading", ""),
                                                     evidence_type=finding.get("evidence_type", ""),
                                                     protocol_only=provenance["registry_protocol_only"])
+        if finding.get("library_reference"):
+            # Use the table cell's domain, not the generic NOAEL keyword.
+            for unit in finding["semantic_units"]:
+                if unit["kind"] in OBSERVATION_KINDS:
+                    unit["endpoint_keys"] = list(finding["endpoint_keys"])
         kinds = {u["kind"] for u in finding["semantic_units"]}
         finding["passage_kind"] = next(iter(kinds)) if len(kinds) == 1 else "mixed" if kinds else "unclassified"
         finding["observation_units"] = [u for u in finding["semantic_units"] if u["kind"] in OBSERVATION_KINDS]
@@ -104,7 +114,7 @@ def build_toxicology_review(project: Any) -> dict:
             measurement["test_substance"] = next((item.get("source_form", "") for item in originals if item.get("source_form")), "source form unspecified")
             measurement["warnings"] = list(dict.fromkeys([*measurement["warnings"], "source_substance_form_requires_review"]))
     return {"compound_name": project.compound_name or project.assessment_input.product.active_substance,
-            "identity": deepcopy(result.get("identity") or {}),
+            "identity": deepcopy(result.get("identity") or {}), "provider": result.get("provider", ""),
             "findings": findings, "measurements": measurements,
             "pharmacology_values": pharmacology_values, "unresolved_values": unresolved_values,
             "study_plan": build_study_plan(project.assessment_input, findings),

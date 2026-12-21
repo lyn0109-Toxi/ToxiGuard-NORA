@@ -1,4 +1,22 @@
-# ToxiGuard NTR v0.20.0
+# ToxiGuard NTR v0.21.0
+
+### 기존 물질 독성 검토
+
+첫 화면에서 **기존 물질 독성 검토**에 영문명·동의어, CAS 번호(`50-78-2`) 또는 PubChem 식별번호(`CID:2244`)를 입력하세요. 복수 후보는 물질을 선택한 뒤 검토합니다. 공개 검색어는 외부로 전송되므로 비공개 코드는 입력하지 마세요.
+
+**공개 근거 바로 보기**는 아래 물질을 독립된 새 프로젝트로 엽니다. 외부 검색 없이도 선택된 자료를 볼 수 있습니다. 다섯 물질은 한글명으로도 검색할 수 있습니다. 기존 검토를 계속하려면 **성분 검색·저장 검토**에서 불러오세요.
+
+| 물질 | CAS | 내장 근거 |
+|---|---|---|
+| 아세트아미노펜 | 103-90-2 | [DailyMed 간손상 경고](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=05618d62-ebec-4d30-989d-999891977e0e) |
+| 아스피린 | 50-78-2 | [DailyMed 위출혈 경고](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=f7a5d612-443c-4701-ad3b-8eb53c87bece), [ICH S5(R3) 48쪽 랫드 발생독성 표](https://database.ich.org/sites/default/files/S5-R3_Step4_Guideline_2020_0218.pdf#page=48) |
+| 이부프로펜 | 15687-27-1 | [DailyMed 신장·심혈관 경고](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=b1e75287-b78b-48ec-bae2-92190a47ce13) |
+| 타크로리무스 | 104987-11-3 | [DailyMed](https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=875f4962-557e-4e12-ad7b-cb5fb6f2a65f), [Health Canada 반복투여 표](https://pdf.hres.ca/dpd_pm/00084007.PDF#page=64), [ICH S5(R3) 발생독성 표](https://database.ich.org/sites/default/files/S5-R3_Step4_Guideline_2020_0218.pdf#page=100) |
+| 사염화탄소 | 56-23-5 | [ATSDR 고노출 시 간·신장·중추신경계 영향](https://www.atsdr.cdc.gov/toxfaqs/tfacts30.pdf#page=1) |
+
+화면에서 장기별 자료를 선택하고 **검색 원문·수정**에서 출처와 검토 메모를 확인합니다. **장기별 근거·추가 시험계획·고객 보고서**에서 자료 공백과 후속 검토 사항을 확인합니다. 등록된 명칭이나 식별번호가 정확히 일치하는 첫 검색에 실패하면 내장 자료와 검색 실패 상태를 함께 표시합니다. 재검색에 실패하면 기존 자료와 메모를 유지합니다.
+
+내장 근거는 2026년 12월에 선별한 공개자료 일부입니다. 목적은 기존 물질에서 이미 알려진 경고와 시험별 관찰을 확인하고 자료 공백을 찾는 것입니다. 결정 전 전문가가 원문, 제형, 용량 기준과 노출을 검토해야 합니다. 아스피린 발생독성 표의 NOAEL과 LOAEL은 출처 연구와 임신 중 투여 기간이 다릅니다. 검색 결과만으로 안전성, 시험 면제 또는 R0–R5를 결정하지 않습니다.
 
 ## 1. 제품 정의
 

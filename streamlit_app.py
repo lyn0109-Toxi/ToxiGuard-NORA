@@ -93,6 +93,7 @@ with _nora_import_lock:
     )
     from nora.compound_review import create_compound_project, start_compound_review, compound_identity_issue, save_review_if_meaningful
     from nora.compound_lookup import lookup_compound
+    from nora.existing_substances import LIBRARY, SUBSTANCES, library_result, search_existing
     from nora.compound_lookup_service import (
         apply_lookup_result,
         endpoint_lookup_findings,
@@ -434,14 +435,17 @@ def _perform_compound_lookup(p: ProjectBundle, query: str, selected_cid: int | N
             get_store().save(p)
             return
         with st.spinner(L("공개 독성 자료를 찾는 중입니다…", "Finding public toxicity references…")):
-            found = lookup_compound(query, selected_cid=selected_cid)
+            found, failed = search_existing(
+                query, fetch=lookup_compound, selected_cid=selected_cid,
+                has_saved=bool((lookup_state(p).get("result") or {}).get("identity")),
+            )
     except (OSError, ValueError, TimeoutError):
         st.session_state.compound_lookup_ui_error = L(
             "검색을 완료하지 못했습니다. 다시 검색하거나 아래 평가 입력을 직접 수정할 수 있습니다.",
             "The search could not be completed. Retry, or edit the assessment inputs manually.",
         )
         return
-    payload = found.to_dict() if hasattr(found, "to_dict") else found
+    payload = found.to_dict()
     previous_identity = (lookup_state(p).get("result", {}).get("identity") or {})
     next_identity = payload.get("identity") or {}
     if (payload.get("status") in {"ok", "partial"} and previous_identity.get("cid")
@@ -451,6 +455,8 @@ def _perform_compound_lookup(p: ProjectBundle, query: str, selected_cid: int | N
         p = separate
     before = project_snapshot(p)
     apply_lookup_result(p, found)
+    if failed is not None:
+        apply_lookup_result(p, failed)
     if project_snapshot(p) != before:
         st.session_state.assessment_result = None
     get_store().save(p)
@@ -482,7 +488,10 @@ def _render_compound_lookup(endpoint_key: str | None = None) -> None:
         "partial": L("일부 공개 자료만 가져왔습니다. 누락 항목은 원문과 추가 자료로 확인하세요.", "Only part of the public data was retrieved. Check the sources and additional evidence for missing domains."),
         "ambiguous": L("여러 물질이 검색되었습니다. 이름·분자식·InChIKey를 비교하고 검토할 물질을 선택하세요.", "Multiple compounds matched. Compare the names, formulas and InChIKeys, then select the compound to review."),
     }
-    if status in messages:
+    if saved.get("provider") == LIBRARY and status == "partial":
+        st.caption(L("내장 공개자료 일부를 표시합니다. 추가 원문은 공개 자료 다시 검색으로 확인하세요.",
+                     "Selected library sources. Search public references again for additional records."))
+    elif status in messages:
         st.warning(messages[status])
     elif not saved:
         st.info(L("물질명을 검색하면 공개 자료와 항목별 초안이 표시됩니다. 직접 검토 내용을 입력할 수도 있습니다.", "Search a compound name to load public references and domain review drafts. You can also enter your review manually."))
@@ -596,6 +605,7 @@ def _compound_entry() -> bool:
     current = project()
     if current.compound_name:
         with st.expander(L("성분 검색·저장 검토", "Search and saved compound reviews"),
+                         key=f"compound_entry_{current.project_id}",
                          expanded=bool(st.session_state.get("compound_name_error"))):
             return _compound_entry_form()
     return _compound_entry_form()
@@ -604,15 +614,15 @@ def _compound_entry() -> bool:
 def _compound_entry_form() -> bool:
     p = project()
     name = p.compound_name or p.assessment_input.product.active_substance
-    st.markdown(f"### {safe_html(L('물질명으로 독성 자료 찾기', 'Find toxicity references by compound name'))}")
+    st.markdown("### " + L("기존 물질 독성 검토", "Existing substance review"))
     with st.form(f"compound_start_{p.project_id}"):
-        left, right = st.columns([3, 1.4])
+        left, right = st.columns([3, 1.4], vertical_alignment="bottom")
         entered = left.text_input(
-            L("화합물·성분명", "Compound / active substance name"), value=name,
-            placeholder=L("예: acetaminophen, aspirin 또는 CAS 번호", "e.g. acetaminophen, aspirin or a CAS number"),
+            L("화합물·성분명 / CAS / PubChem CID", "Compound name / CAS / PubChem CID"), value=name,
+            placeholder=L("아스피린, acetaminophen, 50-78-2, CID:2244", "Aspirin, paracetamol, 50-78-2, CID:2244"),
             key=f"{p.project_id}_compound_name",
         )
-        submitted = right.form_submit_button(L("독성 자료 찾기", "Find toxicity references"), use_container_width=True)
+        submitted = right.form_submit_button(L("독성 자료 찾기", "Find toxicity references"), type="primary", use_container_width=True)
     if submitted:
         try:
             value = start_compound_review(p, entered, get_store())
@@ -625,8 +635,18 @@ def _compound_entry_form() -> bool:
         st.error(L("먼저 화합물·성분명을 입력해 검토를 시작하세요.", "Enter a compound or substance name to start the review first."))
     if st.session_state.get("compound_name_error"):
         st.error(st.session_state.compound_name_error)
-    st.caption(L("물질명·동의어·CAS 번호로 PubChem 또는 검토한 공개 사례를 찾습니다. 공개 근거 추가에서 임상등록도 검색할 수 있습니다. 공개 검색에 비공개 개발코드를 입력하지 마십시오.",
-                 "Find PubChem references or versioned public examples by name, synonym or CAS. Registry discovery is available under Add public evidence. Do not enter confidential codes in public searches."))
+    st.caption(L("PubChem 공개 검색에는 영문명·동의어 또는 식별번호를 사용하세요. 아래 5종은 한글명도 지원합니다. 비공개 코드는 입력하지 마세요.",
+                 "Search PubChem by name, synonym or identifier. Korean names are supported for the five examples. Keep confidential codes out of public searches."))
+    st.markdown("**" + L("공개 근거 바로 보기", "Open selected public references") + "** · " +
+                L("외부 검색 없이 새 검토 시작", "Start a separate review without a live search"))
+    for column, item in zip(st.columns(len(SUBSTANCES)), SUBSTANCES):
+        if column.button(L(item.ko, item.name), key=f"existing_{item.cid}", use_container_width=True):
+            # Never overwrite an open case or a live result with a sample.
+            new = create_compound_project(item.name, owner=p.owner)
+            apply_lookup_result(new, library_result(new.compound_name))
+            set_project(new, "overview")
+            get_store().save(new)
+            st.rerun()
     saved = get_store().list_compound_projects()
     if saved:
         labels = {row["project_id"]: row["compound_name"] for row in saved}
@@ -1192,7 +1212,18 @@ def page_project_overview() -> None:
             render_semantic_evaluation_workbench(language=language(), key="semantic_eval")
         return
 
-    demo_column, evaluation_column = st.columns(2)
+    compound_ready = _compound_entry()
+    if st.session_state.get("compound_name_error") or (st.session_state.get("compound_name_required") and not compound_ready):
+        return
+    structure_column, case_column, demo_column, evaluation_column = st.columns(4)
+    if structure_column.button(L("SMILES·SDF로 신약 예측", "Screen a new SMILES / SDF structure"), key="open_structure_prediction", use_container_width=True):
+        st.session_state["structure_prediction_open"] = True
+        queue_navigation("assessment")
+        st.rerun()
+    if case_column.button(L("CKD-508 공개 근거 사례", "CKD-508 public evidence case"), key="open_ckd508_public_case", use_container_width=True):
+        set_project(create_public_case(), "overview")
+        get_store().save(project())
+        st.rerun()
     if demo_column.button(L("LY-03 가상 미팅", "LY-03 simulation meeting"), key="open_ly03_simulation", use_container_width=True):
         close_auxiliary_view(st.session_state)
         st.session_state["ntr_workspace_view"] = "simulation"
@@ -1202,26 +1233,30 @@ def page_project_overview() -> None:
         st.session_state["ntr_workspace_view"] = "semantic_evaluation"
         st.rerun()
 
-    compound_ready = _compound_entry()
-    if st.button(L("CKD-508 공개 근거 사례", "CKD-508 public evidence case"), key="open_ckd508_public_case"):
-        set_project(create_public_case(), "overview")
-        get_store().save(project())
-        st.rerun()
-    if st.button(L("SMILES·SDF로 신약 예측", "Screen a new SMILES / SDF structure"), key="open_structure_prediction"):
-        st.session_state["structure_prediction_open"] = True
-        queue_navigation("assessment")
-        st.rerun()
-    if st.session_state.get("compound_name_error") or (st.session_state.get("compound_name_required") and not compound_ready):
-        return
-
     current = result()
     review = build_toxicology_review(p) if compound_ready else None
     if review is not None:
-        render_customer_case_workbench(p, language=language(), key="overview_customer_case")
+        existing = bool(lookup_state(p) or st.session_state.get("compound_lookup_ui_error")) and not p.case_evidence
+        needs_choice = review["status"] == "ambiguous" or bool(st.session_state.get("compound_lookup_ui_error"))
+        if existing:
+            if needs_choice or not review["findings"]:
+                _render_compound_lookup()
+            if review["findings"]:
+                render_review_summary(review, language(), key=p.project_id, on_assess=_open_endpoint_assessment)
+                if not needs_choice:
+                    with st.expander(L("검색 원문·수정", "Search sources and edits"), expanded=False):
+                        _render_compound_lookup()
+            with st.expander(L("장기별 근거·추가 시험계획·고객 보고서", "Organ evidence, study plan and customer report")):
+                render_customer_case_workbench(p, language=language(), key="overview_customer_case")
+        else:
+            render_customer_case_workbench(p, language=language(), key="overview_customer_case")
         render_public_evidence_workbench(p, language=language(), on_open_case=lambda value: set_project(value,"overview"),
                                          on_saved=lambda value: get_store().save(value), key="overview_public_evidence")
-        with st.expander(L("원문 구간·기존 수치 보기", "Source passages and legacy value view"), expanded=False):
-            render_review_summary(review, language(), key=p.project_id, on_assess=_open_endpoint_assessment)
+        if not existing:
+            with st.expander(L("원문 구간·기존 수치 보기", "Source passages and legacy value view"), expanded=False):
+                render_review_summary(review, language(), key=p.project_id, on_assess=_open_endpoint_assessment)
+            with st.expander(L("검색 원문·수정", "Search sources and edits"), expanded=False):
+                _render_compound_lookup()
         with st.expander(L("영역별 R0–R5·전체 일러스트", "Domain R0–R5 and all illustrations"), expanded=False):
             render_preclinical_explorer(p.assessment_input, current, language(), states=endpoint_result_states(p),
                                        on_assess=_open_endpoint_assessment, review=review, show_detail=False)
@@ -1232,9 +1267,6 @@ def page_project_overview() -> None:
         render_public_evidence_workbench(p, language=language(), on_open_case=lambda value: set_project(value,"overview"),
                                          on_saved=lambda value: get_store().save(value), key="overview_public_evidence_empty")
         return
-    with st.expander(L("검색 원문·수정", "Search sources and edits"),
-                     expanded=review["status"] == "ambiguous" or (not review["findings"] and review["status"] in {"unavailable", "not_found"})):
-        _render_compound_lookup()
     with st.expander(L("프로젝트 도구·가이드라인", "Project tools and guidance"), expanded=False):
         _render_overview_workspace_options(p, current)
 

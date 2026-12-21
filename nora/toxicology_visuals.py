@@ -391,7 +391,7 @@ def _source_excerpt_panel(draw, findings, refs, language, phase, *, has_measurem
         _paragraph(draw, (56, 590), next_step, 1060, size=20, fill=MUTED, max_lines=2)
         return
     candidates = display_source_findings(findings)
-    curated = [item for item in candidates if item.get("evidence_type") in {"clinical_label", "official_nonclinical_table"}]
+    curated = [item for item in candidates if item.get("evidence_type") in {"clinical_label", "official_nonclinical_table", "public_hazard_summary"}]
     displayed = (curated or candidates)[:2]
     column_width = 1100 // len(displayed)
     text_width = column_width - 30
@@ -402,6 +402,7 @@ def _source_excerpt_panel(draw, findings, refs, language, phase, *, has_measurem
         table = row.get("evidence_type") == "official_nonclinical_table"
         clinical = row.get("evidence_type") == "clinical_label"
         heading = (_l("공식표 · 구조화", "Official table · structured", language) if table else
+                   _l("환경 노출 경고", "Environmental hazard", language) if row.get("evidence_type") == "public_hazard_summary" else
                    _l("임상 경고", "Clinical warning", language) if clinical else _compact_heading(row.get("heading"), language))
         _paragraph(draw, (x, 475), heading, text_width, size=16, fill=AMBER if clinical else TEAL, bold=True, max_lines=1)
         excerpt = _text(row.get("display_text_en" if language == "en" else "display_text_ko") or row.get("text") or row.get("source_excerpt"), limit=1800)

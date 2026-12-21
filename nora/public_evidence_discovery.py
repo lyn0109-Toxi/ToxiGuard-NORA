@@ -13,6 +13,8 @@ from typing import Callable
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+from .public_https import public_ssl_context
+
 from .case_evidence_service import SCHEMA, validate_case_evidence
 
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
@@ -67,7 +69,7 @@ def _get_json(url: str) -> dict:
     if not _registry_url(url):
         raise ValueError("Unsupported clinical registry request destination.")
     req = Request(url, headers={"User-Agent": "ToxiGuard-NTR/0.19 public-evidence-review", "Accept": "application/json"})
-    with urlopen(req, timeout=10) as response:
+    with urlopen(req, timeout=10, context=public_ssl_context()) as response:
         if not _registry_url(response.geturl()):
             raise ValueError("Unexpected clinical registry response destination.")
         raw = response.read(MAX_RESPONSE_BYTES + 1)

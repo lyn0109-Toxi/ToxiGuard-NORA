@@ -17,7 +17,7 @@ from typing import Any
 from .evidence_semantics import classify_passage, numeric_role as classify_numeric_role, NON_RESULT_KINDS
 
 
-EXTRACTION_VERSION = "explicit-toxicology-values-1.2"
+EXTRACTION_VERSION = "explicit-toxicology-values-1.3"
 UNKNOWN = "미확인"
 METRICS = ("NOAEL", "LOAEL", "LD50", "LC50", "IC50", "EC50", "BMDL")
 # The explicit alternatives below intentionally exclude NOEL/LOEL and TDLo.
@@ -462,6 +462,10 @@ def extract_toxicity_measurements(findings: Iterable[Any]) -> list[ToxicityMeasu
                 warnings = (*warnings, "source_substance_form_requires_review")
             keys = finding.get("endpoint_keys", ())
             keys = tuple(str(key) for key in keys) if isinstance(keys, (tuple, list)) else ()
+            if metric in {"LD50", "LC50"}:
+                # A lethal dose/concentration is a whole-organism endpoint.
+                # Other organ words in the same passage are discovery tags.
+                keys = ("general_toxicity",)
             finding_id = finding.get("finding_id", "")
             identity = {
                 "metric": metric, "metric_label": metric_label, "low": low, "high": high,

@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+**Existing substance review** accepts names, synonyms, CAS numbers and explicit PubChem identifiers such as `CID:2244`. Five [source-linked examples](README_KR.md#기존-물질-독성-검토) also open without a network search. Each opens a separate review. Public references remain distinct from reviewer notes, measured NAM inputs and evidence approvals.
+
 ToxiGuard NTR is the nonclinical toxicity review app; **NORA** remains the broader strategy and evidence-integration workspace. The repository name and technical identifiers remain unchanged.
 
 ToxiGuard NTR is an ontology-driven evidence-assurance workspace for evaluating whether AI- and New Approach Methodology (NAM) toxicity evidence is:

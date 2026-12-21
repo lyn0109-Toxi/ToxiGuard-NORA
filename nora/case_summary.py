@@ -71,8 +71,10 @@ def build_case_summary(project: Any) -> dict:
             if u["kind"] not in OBSERVATION_KINDS:
                 excluded[u["kind"]] += 1
                 continue
+            local = f if f.get("library_reference") else {}
             observations.append({"observation_id": f"OBS-{_digest([f.get('finding_id'), i, u['text']])[:20]}",
-                                 "text": u["text"], "text_ko": u["text"], "text_en": u["text"],
+                                 "text": u["text"], "text_ko": local.get("display_text_ko") or u["text"],
+                                 "text_en": local.get("display_text_en") or u["text"],
                                  "kind": u["kind"], "interpretation": u["interpretation"],
                                  "endpoint_keys": u["endpoint_keys"], "source_ids": ["RAW-"+f["finding_id"]],
                                  "finding_id": f["finding_id"], "scope_warning": u["source_context_warning"],
