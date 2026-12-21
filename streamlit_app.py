@@ -719,7 +719,7 @@ def _status_counts() -> dict[str, int]:
 
 
 def header() -> None:
-    auxiliary = (st.session_state.get("ntr_workspace_view") in {"simulation", "semantic_evaluation"}
+    auxiliary = (st.session_state.get("ntr_workspace_view") in {"simulation", "semantic_evaluation", "nme_validation"}
                  and st.session_state.get(NAV_PAGE_KEY, "overview") == "overview")
     left, right = st.columns([7, 3], gap="medium")
     with left:
@@ -1202,11 +1202,14 @@ def page_project_overview() -> None:
     p = project()
 
     view = st.session_state.get("ntr_workspace_view", "project")
-    if view in {"simulation", "semantic_evaluation"}:
+    if view in {"simulation", "semantic_evaluation", "nme_validation"}:
         if st.button(L("실제 프로젝트로 돌아가기", "Return to project"), key="close_auxiliary_view"):
             close_auxiliary_view(st.session_state)
             st.rerun()
-        if view == "simulation":
+        if view == "nme_validation":
+            from nora.nme_workbench import render_nme_validation
+            render_nme_validation(language())
+        elif view == "simulation":
             render_simulation_workbench(language=language(), key="ly03_simulation")
         else:
             render_semantic_evaluation_workbench(language=language(), key="semantic_eval")
@@ -1215,7 +1218,11 @@ def page_project_overview() -> None:
     compound_ready = _compound_entry()
     if st.session_state.get("compound_name_error") or (st.session_state.get("compound_name_required") and not compound_ready):
         return
-    structure_column, case_column, demo_column, evaluation_column = st.columns(4)
+    structure_column, nme_column, case_column, demo_column, evaluation_column = st.columns(5)
+    if nme_column.button(L("기존 약물로 예측 검증", "Validate on known drugs"),key="open_nme_validation",width="stretch"):
+        close_auxiliary_view(st.session_state)
+        st.session_state["ntr_workspace_view"] = "nme_validation"
+        st.rerun()
     if structure_column.button(L("SMILES·SDF로 신약 예측", "Screen a new SMILES / SDF structure"), key="open_structure_prediction", use_container_width=True):
         st.session_state["structure_prediction_open"] = True
         queue_navigation("assessment")

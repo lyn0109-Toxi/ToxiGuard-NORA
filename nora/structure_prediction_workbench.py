@@ -179,6 +179,9 @@ def _render_run(run, language, key):
     st.warning(_l("로컬 모델의 분류 점수입니다. 환자 발생률·실측 독성값·허가 적격성을 뜻하지 않으며 R0–R5에 자동 반영하지 않습니다.",
                   "Local model classification scores are not patient incidence, measured toxicity or regulatory qualification. No automatic R0–R5 adoption.", language))
     report = run.get("report", {})
+    if report.get("nme_comparison"):
+        from .nme_workbench import render_companion
+        render_companion(report, language, key)
     render_model_diagnostics_workbench(report, language, key=key+"_diagnostics")
     structure = run.get("structure", {})
     try:
@@ -318,6 +321,12 @@ def render_structure_prediction_workbench(project, language="ko", *, on_saved=No
                 from .structure_prediction import parse_structure, predict_structure
                 structure = parse_structure(smiles=smiles) if method == "smiles" else parse_structure(sdf_bytes=data, record_index=record_index)
                 report = predict_structure(structure)
+                try:
+                    from .nme_validation import DIGEST, companion
+                    report["nme_comparison"] = {"digest": DIGEST, "rows": companion(report)}
+                except (ImportError, KeyError, OSError, TypeError, ValueError, RuntimeError):
+                    st.caption(_l("보조 모델 비교를 사용할 수 없어 기존 예측만 표시합니다.",
+                                  "Secondary comparison unavailable. Showing baseline only.", language))
                 run = save_structure_prediction(project, structure, report, candidate_label=candidate_label.strip())
             except (ValueError, TypeError, KeyError, ImportError) as exc:
                 st.error(_l("예측을 저장하지 않았습니다: ", "Prediction was not saved: ", language) + _short_reason(exc))

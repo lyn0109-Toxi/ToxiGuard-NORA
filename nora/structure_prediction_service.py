@@ -64,6 +64,40 @@ def _fingerprint(run: dict) -> str:
     )})
 
 
+def _validate_comparison(report):
+    if "nme_comparison" not in report:
+        return
+    data = report["nme_comparison"]
+    if (not isinstance(data, dict) or not _hash(data.get("digest"))
+            or not isinstance(data.get("rows"), list) or len(data["rows"]) > 3):
+        raise ValueError("Invalid comparison envelope.")
+    allowed = {r["key"]:r for r in report["endpoints"] if r["status"] == "predicted"}
+    seen = set()
+    for row in data["rows"]:
+        if not isinstance(row,dict) or row.get("organ") not in ("liver","cardiac","kidney"):
+            raise ValueError("Invalid comparison domain.")
+        k = row["organ"]
+        if k not in allowed or k in seen or type(row.get("inside")) is not bool:
+            raise ValueError("Duplicate or unassessed comparison.")
+        seen.add(k)
+        for field in ("baseline_score", "stack_score", "balanced_cut"):
+            if type(row.get(field)) not in (int,float) or not 0 <= row[field] <= 1:
+                raise ValueError("Invalid comparison score.")
+        if not {"fold","reference"} <= row.keys():
+            raise ValueError("Missing comparison scope.")
+        source = allowed[k]
+        match = source.get("reference_match", {})
+        if row["fold"] is None:
+            if (match.get("matched") or match.get("family_matched") or row["reference"] is not None or
+                    not row["inside"] or source.get("applicability", {}).get("status") != "inside" or
+                    row["baseline_score"] != source["score"]):
+                raise ValueError("Invalid new-structure comparison.")
+        elif (type(row["fold"]) is not int or not 1 <= row["fold"] <= 5 or not match.get("matched") or
+              type(row["reference"]) is not int or row["reference"] not in (0,1) or
+              row["reference"] not in match.get("reference_labels", [])):
+            raise ValueError("Invalid out-of-fold comparison.")
+
+
 def validate_structure_runs(runs: Any, project_id: str) -> None:
     """Validate saved/imported reports without parsing files or executing models."""
     if not isinstance(runs, list) or len(runs) > MAX_STRUCTURE_RUNS:
@@ -168,6 +202,7 @@ def validate_structure_runs(runs: Any, project_id: str) -> None:
             limitations = item.get("limitations", [])
             if not isinstance(limitations, list) or len(limitations) > 100 or any(not isinstance(value, str) or len(value) > 2000 for value in limitations):
                 raise ValueError("Invalid structure prediction limitations.")
+        _validate_comparison(report)
         if run["report_sha256"] != structure_json_hash(report):
             raise ValueError("Structure prediction report hash mismatch.")
         if run["input_fingerprint"] != _fingerprint(run):
@@ -222,13 +257,21 @@ def structure_prediction_csv(run: dict) -> bytes:
     validate_structure_runs([run], run.get("project_id", ""))
     stream = io.StringIO(newline="")
     writer = csv.writer(stream)
+    comparisons = {r["organ"]:r for r in run["report"].get("nme_comparison",{}).get("rows",[])}
     writer.writerow(["candidate_label", "structure_sha256", "endpoint", "status", "model_score",
                      "threshold", "model_class", "applicability", "nearest_similarity",
-                     "individual_confidence", "engine_version", "report_sha256"])
+                     "individual_confidence", "engine_version", "report_sha256", "comparison_mode",
+                     "comparison_baseline", "comparison_stack", "comparison_cut", "reference", "comparison_inside"])
     for item in run["report"]["endpoints"]:
         domain, uncertainty = item.get("applicability") or {}, item.get("uncertainty") or {}
         row = [run["candidate_label"], run["structure_sha256"], item["key"], item["status"], item.get("score"),
                item.get("threshold"), item.get("classification"), domain.get("status"), domain.get("nearest_similarity"),
                uncertainty.get("individual_confidence"), run["report"]["engine_version"], run["report_sha256"]]
+        other = comparisons.get(item["key"])
+        if other:
+            row.extend([f"OOF-{other['fold']}" if other["fold"] else "secondary_screen",
+                        other["baseline_score"],other["stack_score"],.5,other["reference"],other["inside"]])
+        else:
+            row.extend([""]*6)
         writer.writerow([_csv_text(value) for value in row])
     return ("\ufeff" + stream.getvalue()).encode("utf-8")

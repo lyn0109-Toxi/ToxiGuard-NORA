@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+**Validate on known drugs** compares structure-only predictions against three FDA public concern datasets. Scaffold-disjoint cross-validation and the historical holdout are reported separately. The descriptor stack is a secondary comparison with no automatic change to the original decision. [Methods and results](docs/NME_REPLAY_KR.md)
+
 **Existing substance review** accepts names, synonyms, CAS numbers and explicit PubChem identifiers such as `CID:2244`. Five [source-linked examples](README_KR.md#기존-물질-독성-검토) also open without a network search. Each opens a separate review. Public references remain distinct from reviewer notes, measured NAM inputs and evidence approvals.
 
 ToxiGuard NTR is the nonclinical toxicity review app; **NORA** remains the broader strategy and evidence-integration workspace. The repository name and technical identifiers remain unchanged.

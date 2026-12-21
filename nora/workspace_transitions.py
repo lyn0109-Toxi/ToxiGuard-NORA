@@ -29,7 +29,7 @@ def clear_prepared_reports(state: MutableMapping[str, Any], project_id: str) -> 
 def close_auxiliary_view(state: MutableMapping[str, Any]) -> None:
     """Discard only isolated demo/evaluation controls when returning to a case."""
     for name in list(state):
-        if isinstance(name, str) and name.startswith(("ly03_simulation_", "semantic_eval_")):
+        if isinstance(name, str) and name.startswith(("ly03_simulation_", "semantic_eval_", "nme_")):
             del state[name]
     state["ntr_workspace_view"] = "project"
 

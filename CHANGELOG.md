@@ -2,6 +2,11 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.22.0] - 2026-12-21
+
+- Added reproducible five-fold structure-only evaluation across 1,044 parent structures and 1,774 organ labels, with the original test partitions reported separately.
+- Added an exploratory descriptor stack, paired scaffold intervals, case-level reference links, domain coverage, errors, and bilingual PNG/CSV/JSON exports. Retained the published baseline, R0–R5 rules and previous saved runs.
+
 ## [0.21.0] - 2026-12-21
 
 - Added an existing-substance entry point, selected offline references for five exact compound identities, Korean aliases, CAS and CID input, and explicit live-search failure handling.
