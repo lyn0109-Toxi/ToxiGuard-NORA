@@ -1,0 +1,7 @@
+SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.
+[영상용 가상자료] LY-03 · 가상 시연 / 가상 신장 NAM 관찰
+[영상용 가상자료] 신독성 검토에서 상대 기능 100%, KIM-1 1.0배가 관찰되었다.
+[영상용 가상자료] Fictional proximal-tubule renal function donor values: 98%, 100%, 102% of vehicle; measured unbound exposure 3.0 uM for 7 days.
+[영상용 가상자료] Fictional KIM-1 relative values were 0.95-fold, 1.00-fold, and 1.05-fold; the donor mean was 1.00-fold.
+[영상용 가상자료] 가상 독립 donor 3명, donor당 기술반복 3 wells다. 관찰 기간은 7일이며 간 14일 시험과 동일한 기간·민감도라고 가정하지 않는다.
+[영상용 가상자료] 이 가상 조건에서 뚜렷한 기능 변화가 설정되지 않았다는 뜻이며, 신독성 0% 또는 장기 안전성을 뜻하지 않는다.

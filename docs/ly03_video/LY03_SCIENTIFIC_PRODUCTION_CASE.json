@@ -1,0 +1,366 @@
+{
+  "schema_version": "ly03-fictional-production-case-1",
+  "app_import_schema": false,
+  "purpose": "Video script and scientific production specification only; not ProjectBundle or ntr-case-evidence-1 import JSON",
+  "curation_version": "ly03-scientific-script-1.0-20261216",
+  "fictional": true,
+  "required_persistent_label_ko": "가상 프로젝트 · 모든 수치·시험은 시연용",
+  "required_document_header": "SYNTHETIC DATA — FICTIONAL LY-03 DEMONSTRATION. No real compound, study, participant, clinical registration or safety conclusion is represented.",
+  "project": {
+    "display_name": "LY-03 · 가상 시연",
+    "compound_code": "LY-03",
+    "modality": "small_molecule",
+    "intended_route": "oral",
+    "development_stage": "IND_preparation",
+    "intended_human_duration": null,
+    "human_dosing_design": null,
+    "real_compound": false,
+    "target": "LY-K1 (fictitious target)",
+    "smiles": null,
+    "sdf": null,
+    "pubchem_cid": null,
+    "real_registry_id": null
+  },
+  "sources": [
+    {
+      "source_id": "SIM-LY03-PHARM-01",
+      "title_ko": "LY-03 가상 표적 약리 요약",
+      "source_role": "fictional_pharmacology",
+      "url": null,
+      "location": "시연용 약리 문서1쪽",
+      "is_real_source": false
+    },
+    {
+      "source_id": "SIM-LY03-LIVER-01",
+      "title_ko": "LY-03 가상 간 NAM 14일 반복노출 요약",
+      "source_role": "fictional_NAM_observation",
+      "url": null,
+      "location": "시연용 간 문서1쪽 및 donor표",
+      "is_real_source": false
+    },
+    {
+      "source_id": "SIM-LY03-CARD-01",
+      "title_ko": "LY-03 가상 hERG 시험 요약",
+      "source_role": "fictional_NAM_observation",
+      "url": null,
+      "location": "시연용 hERG 문서1쪽",
+      "is_real_source": false
+    },
+    {
+      "source_id": "SIM-LY03-KID-01",
+      "title_ko": "LY-03 가상 신장 NAM 7일 노출 요약",
+      "source_role": "fictional_NAM_observation",
+      "url": null,
+      "location": "시연용 신장 문서1쪽 및 donor표",
+      "is_real_source": false
+    },
+    {
+      "source_id": "SIM-LY03-RAT28-01",
+      "title_ko": "LY-03 가상 기존 rat 28일 반복투여 보고서 요약",
+      "source_role": "fictional_existing_nonclinical_report",
+      "url": null,
+      "location": "시연용 기존 보고서 결론과 조건 표",
+      "is_real_source": false
+    },
+    {
+      "source_id": "SIM-LY03-PROTO-01",
+      "title_ko": "LY-03 미등록 가상 임상 프로토콜 초안",
+      "source_role": "fictional_unregistered_protocol",
+      "url": null,
+      "location": "시연용 프로토콜 규모·선정조건",
+      "is_real_source": false
+    },
+    {
+      "source_id": "SIM-LY03-PKGAP-01",
+      "title_ko": "LY-03 가상 노출·동일성 자료 공백 메모",
+      "source_role": "fictional_missing_data",
+      "url": null,
+      "location": "시연용 자료 요청 목록",
+      "is_real_source": false
+    }
+  ],
+  "pharmacology": {
+    "source_id": "SIM-LY03-PHARM-01",
+    "target": "LY-K1 (fictitious)",
+    "metric": "enzyme_target_inhibition_IC50",
+    "value": 12,
+    "unit": "nM",
+    "is_toxicity_metric": false,
+    "not_equivalent_to": [
+      "hERG_IC50",
+      "NOAEL",
+      "human_safe_concentration"
+    ]
+  },
+  "liver_NAM": {
+    "source_id": "SIM-LY03-LIVER-01",
+    "system": "human donor-derived liver NAM",
+    "duration_days": 14,
+    "exposure": {
+      "value": 3.0,
+      "unit": "uM",
+      "basis": "measured_unbound",
+      "summary": "reported_time_averaged_concentration_in_fictional_record",
+      "nominal_concentration": null
+    },
+    "replication": {
+      "biological_donors": 3,
+      "technical_wells_per_donor": 3,
+      "total_technical_wells_per_condition": 9,
+      "independent_n_for_summary": 3,
+      "values_are": "donor_mean_of_three_technical_wells"
+    },
+    "albumin": {
+      "metric": "retention",
+      "normalization": "matched_vehicle_per_donor",
+      "vehicle_reference": 100,
+      "unit": "percent_of_vehicle",
+      "donor_means": [
+        72,
+        75,
+        78
+      ],
+      "mean": 75,
+      "decline_from_vehicle_percent": 25,
+      "sample_SD_percentage_points": 3
+    },
+    "ATP": {
+      "metric": "retention",
+      "normalization": "matched_vehicle_per_donor",
+      "vehicle_reference": 100,
+      "unit": "percent_of_vehicle",
+      "donor_means": [
+        80,
+        82,
+        84
+      ],
+      "mean": 82,
+      "decline_from_vehicle_percent": 18,
+      "sample_SD_percentage_points": 2
+    },
+    "interpretation_ko": "해당 가상 시험 조건에서 기능·세포상태 변화 관찰. 재현성·QC·실측노출·기전·적용 범위 검토 필요.",
+    "not_established": [
+      "BMC",
+      "IC20",
+      "liver_IC50",
+      "NOAEL",
+      "clinical_DILI",
+      "toxicity_probability",
+      "concentration_response_curve",
+      "population_CI"
+    ]
+  },
+  "cardiac_hERG": {
+    "source_id": "SIM-LY03-CARD-01",
+    "system": "hERG_patch_clamp",
+    "highest_tested_concentration": {
+      "value": 10,
+      "unit": "uM",
+      "basis": "nominal"
+    },
+    "IC50": {
+      "status": "not_reached_within_tested_range",
+      "exact_value": null,
+      "do_not_replace_with": 10
+    },
+    "measured_bath_concentration": null,
+    "unbound_concentration": null,
+    "inhibition_percent": null,
+    "response_curve": null,
+    "interpretation_ko": "명목10 µM 시험 범위에서 IC50 미도달; 전체 심혈관 안전성 결론 아님.",
+    "display_ko": "명목10 µM 범위에서 IC50 미도달 · 유리농도 미확인",
+    "not_established": [
+      "exact_IC50",
+      "human_safety",
+      "complete_cardiovascular_safety",
+      "numerical_safety_margin"
+    ]
+  },
+  "kidney_NAM": {
+    "source_id": "SIM-LY03-KID-01",
+    "system": "human donor-derived proximal-tubule NAM",
+    "duration_days": 7,
+    "exposure": {
+      "value": 3.0,
+      "unit": "uM",
+      "basis": "measured_unbound",
+      "summary": "reported_time_averaged_concentration_in_fictional_record"
+    },
+    "replication": {
+      "biological_donors": 3,
+      "technical_wells_per_donor": 3,
+      "total_technical_wells_per_condition": 9,
+      "independent_n_for_summary": 3
+    },
+    "albumin_uptake": {
+      "normalization": "matched_vehicle_per_donor",
+      "unit": "percent_of_vehicle",
+      "donor_means": [
+        98,
+        100,
+        102
+      ],
+      "mean": 100,
+      "sample_SD_percentage_points": 2
+    },
+    "KIM1": {
+      "normalization": "matched_vehicle_per_donor",
+      "unit": "fold_of_vehicle",
+      "donor_means": [
+        0.95,
+        1.0,
+        1.05
+      ],
+      "mean": 1.0,
+      "sample_SD": 0.05
+    },
+    "interpretation_ko": "선택한 기능·손상표지에서 평균 변화 관찰 안 됨. 음성 동등성·전 신장 안전성 검증 완료 아님.",
+    "not_assessed": [
+      "glomerular_function",
+      "chronic_exposure",
+      "relevant_metabolites",
+      "all_renal_hazards"
+    ]
+  },
+  "existing_rat_report": {
+    "source_id": "SIM-LY03-RAT28-01",
+    "species": "rat",
+    "route": "oral_gavage",
+    "duration_days": 28,
+    "dose_levels": [
+      0,
+      3,
+      10,
+      30
+    ],
+    "dose_unit": "mg/kg/day",
+    "n_per_group": {
+      "males": 10,
+      "females": 10
+    },
+    "real_animals_used": false,
+    "actual_GLP_verified": false,
+    "report_conclusion": {
+      "NOAEL": {
+        "value": 10,
+        "unit": "mg/kg/day",
+        "scope": "this_fictional_28day_rat_oral_study"
+      },
+      "LOAEL": {
+        "value": 30,
+        "unit": "mg/kg/day",
+        "basis": "adverse_liver_findings_reported_in_fictional_record"
+      }
+    },
+    "pathology_incidence": null,
+    "recovery_data": null,
+    "toxicokinetics": null,
+    "not_equivalent_to": [
+      "human_safe_dose",
+      "assay_unbound_concentration",
+      "whole_program_no_effect_level",
+      "all_organs_all_durations_NOAEL"
+    ]
+  },
+  "clinical_protocol": {
+    "source_id": "SIM-LY03-PROTO-01",
+    "status": "unregistered_fictional_draft",
+    "registered": false,
+    "registry_id": null,
+    "planned_enrollment": 48,
+    "actual_enrolled_n": null,
+    "actual_dosed_n": null,
+    "observed_AE_n": null,
+    "results_exist": false,
+    "population": "healthy participants contemplated only",
+    "SAD_MAD_design": null,
+    "treatment_duration": null,
+    "eligibility_is_not_observed_toxicity": true,
+    "fictional_exclusion_criteria": [
+      {
+        "metric": "ALT_or_AST",
+        "operator": ">",
+        "value": 1.5,
+        "unit": "times_ULN"
+      },
+      {
+        "metric": "eGFR",
+        "operator": "<",
+        "value": 90,
+        "unit": "mL/min/1.73m2"
+      },
+      {
+        "metric": "QTcF",
+        "operator": ">",
+        "value": 450,
+        "unit": "ms"
+      }
+    ],
+    "not_clinical_design_recommendations": true,
+    "not_equivalent_to": [
+      "real_registry_record",
+      "48_exposed_participants",
+      "AE_analysis_denominator",
+      "zero_AEs"
+    ]
+  },
+  "exposure_gap": {
+    "source_id": "SIM-LY03-PKGAP-01",
+    "measured_human_unbound_Cmax": null,
+    "human_exposure_prediction": null,
+    "current_app_concentration_ratio": {
+      "status": "blocked_missing_required_human_input",
+      "ratio": null,
+      "also_missing_qualifying_assay_metric": true,
+      "reason": "Liver3.0uM is an observation exposure, not a fitted response-concentration metric; hERG10uM is nominal upper range, not exact unboundIC50."
+    },
+    "preclinical_evidence_review_can_continue": true,
+    "all_IND_planning_blocked": false,
+    "requested_next": [
+      "existing_rat_TK_Cmax_AUC_and_dose_context",
+      "species_specific_total_unbound_fraction",
+      "measured_NAM_medium_and_intracellular_exposure_as_relevant",
+      "assay_stability_adsorption_and_metabolite_context",
+      "planned_human_route_dose_duration",
+      "fit_for_purpose_projected_human_exposure_with_uncertainty_outside_current_calculator"
+    ]
+  },
+  "rendering_rules": {
+    "persistent_fiction_label": true,
+    "keep_synthetic_headers": true,
+    "current_app_raw_toxic_numeric_extraction_expected": 0,
+    "no_removal_or_rewording_to_evade_synthetic_data_detector": true,
+    "unsupported_native_numeric_cards": "use labelled source table/CSV/editorial overlay at this preparation stage; dedicated simulation rendering needed later",
+    "current_app_registry_discovery_must_not_show_fabricated_record": true,
+    "green_SAFE_badge": false,
+    "automatic_R_role_promotion": false,
+    "computed_human_safe_dose": false,
+    "display_independent_donor_count": 3,
+    "do_not_present_technical_wells_as_independent_n": 9,
+    "no_fitted_curves_or_CI_pvalues_from_this_single_exposure_example": true,
+    "synthetic_header_in_every_numeric_source_segment": true,
+    "filename_alone_not_accepted_as_fiction_safeguard": true
+  },
+  "nam_followup_priorities": [
+    {
+      "priority": 1,
+      "domain": "liver",
+      "action": "audit raw donor/QC/exposure and existing pathology/TK, then confirm repeat-exposure signal and recovery if justified"
+    },
+    {
+      "priority": 2,
+      "domain": "cardiac",
+      "action": "audit current traces, controls and actual exposure coverage; supplement only residual questions"
+    },
+    {
+      "priority": 3,
+      "domain": "kidney",
+      "action": "audit selected function/injury readouts, exposure and renal ADME relevance; extend only justified questions"
+    },
+    {
+      "priority": 4,
+      "domain": "exposure",
+      "action": "integrate existing TK/free fraction and measured NAM exposure; evaluate projected human exposure fit for purpose outside current calculator"
+    }
+  ]
+}

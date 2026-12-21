@@ -2,6 +2,16 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.20.0] - 2026-12-21
+
+- Added an isolated LY-03 fictional meeting with seven visual scenes, finite play/pause explanation, reduced-motion/static controls and snapshot-consistent PNG, seven-page PDF, JSON and CSV exports.
+- Added source-meaning evaluation with bounded synthetic regression fixtures, independently declared/adjudicated label validation, development/evaluation separation, class/numeric/provenance metrics and transparent abstention/errors. Execution success is separate from evaluation quality and expert validation.
+- Corrected explicit Korean future-study routing and reported English no-observed-toxicity interpretation while retaining source-scope limitations and no automatic safety/R-role conclusions.
+- Added first-view model diagnostics and a frozen-protocol external-evaluation preparation flow with structure/parent-family benchmark overlap audits. No new external dataset, trained weights or claimed individual confidence was added.
+- Centralized compound/endpoint display transitions and prepared-report invalidation. Explicit non-project JSON schemas, including simulation/report formats, are rejected by the project importer; supported legacy projects remain readable.
+- Added structured software receipts, redacted JUnit, CI artifact retention, dependency-version manifests and integrated public-fixture UI checks. Software regression remains separate from toxicological and biological validation.
+- Synchronized public-demo storage and Python compatibility documentation and added a domain glossary.
+
 ## [0.19.0] - 2026-12-14
 
 - Separated source documents, passages and identified study IDs; distinguished eligibility criteria, protocols, missing data, pharmacology and observed source findings. Generic IC50 values remain unresolved unless their toxicological meaning is supported.

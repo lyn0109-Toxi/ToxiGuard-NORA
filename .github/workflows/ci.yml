@@ -2,10 +2,15 @@ name: NTR Validation
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+concurrency:
+  group: ntr-validation-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   validate:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
+      fail-fast: false
       matrix:
         python: ['3.11', '3.12', '3.13', '3.14']
     steps:
@@ -13,9 +18,52 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m pip install -r requirements.txt
-      - run: python scripts/validate.py
-      - run: python scripts/verify_evidence_review_ui.py
-      - run: python scripts/verify_sidebar_design_ui.py
-      - run: python scripts/run_case_studies.py
-      - run: python scripts/run_toxicology_visual_cases.py
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Initialize software verification receipt
+        run: python scripts/ci_evidence.py start
+      - id: install
+        run: python -m pip install -r requirements.txt
+      - id: validation
+        run: python scripts/validate.py
+      - id: evidence_ui
+        run: python scripts/verify_evidence_review_ui.py
+      - id: sidebar_ui
+        run: python scripts/verify_sidebar_design_ui.py
+      - id: cases
+        run: python scripts/run_case_studies.py
+      - id: visual_cases
+        run: python scripts/run_toxicology_visual_cases.py
+      - id: semantics
+        run: python scripts/evaluate_semantics.py --require-pass --output validation_reports/ci/semantic_evaluation.json
+      - id: priority_ui
+        run: python scripts/verify_priority_workflow_ui.py
+      - name: Finalize software verification receipt
+        if: always()
+        env:
+          NTR_STEP_INSTALL: ${{ steps.install.outcome }}
+          NTR_STEP_VALIDATION: ${{ steps.validation.outcome }}
+          NTR_STEP_EVIDENCE_UI: ${{ steps.evidence_ui.outcome }}
+          NTR_STEP_SIDEBAR_UI: ${{ steps.sidebar_ui.outcome }}
+          NTR_STEP_CASES: ${{ steps.cases.outcome }}
+          NTR_STEP_VISUAL_CASES: ${{ steps.visual_cases.outcome }}
+          NTR_STEP_SEMANTICS: ${{ steps.semantics.outcome }}
+          NTR_STEP_PRIORITY_UI: ${{ steps.priority_ui.outcome }}
+        run: python scripts/ci_evidence.py finish
+      - name: Preserve public-fixture verification evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ntr-validation-py${{ matrix.python }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            validation_reports/ci/run.json
+            validation_reports/ci/validation.json
+            validation_reports/ci/junit.xml
+            validation_reports/ci/semantic_evaluation.json
+            validation_reports/ci/priority_workflow.json
+            validation_reports/ci/ly03_liver.png
+            validation_reports/ci/ly03_simulation.pdf
+            validation_reports/ci/model_diagnostics.png
+          if-no-files-found: error
+          retention-days: 30
+          include-hidden-files: false

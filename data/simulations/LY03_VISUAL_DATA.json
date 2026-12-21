@@ -1,0 +1,80 @@
+{
+  "schema_version": "ly03-film-fiction-1",
+  "compound": "LY-03",
+  "fictional": true,
+  "purpose": "Film storyboard and explanatory overlay, not an experimental result or native app screen",
+  "stage": "IND preparation; no actual human study or registration",
+  "pharmacology": {
+    "target": "LY-K1 (fictional)",
+    "metric": "IC50",
+    "value": 12,
+    "unit": "nM"
+  },
+  "liver": {
+    "model": "fictional human hepatocyte spheroids",
+    "duration_days": 14,
+    "measured_unbound_concentration_uM": 3,
+    "independent_donors": 3,
+    "albumin_percent_vehicle": [
+      72,
+      75,
+      78
+    ],
+    "atp_percent_vehicle": [
+      80,
+      82,
+      84
+    ]
+  },
+  "cardiac": {
+    "assay": "fictional hERG",
+    "highest_tested_nominal_concentration_uM": 10,
+    "measured_unbound_concentration_uM": null,
+    "ic50_reached": false,
+    "ic50_numeric_value": null
+  },
+  "kidney": {
+    "duration_days": 7,
+    "measured_unbound_concentration_uM": 3,
+    "albumin_uptake_percent_vehicle": [
+      98,
+      100,
+      102
+    ],
+    "kim1_relative_vehicle": [
+      0.95,
+      1,
+      1.05
+    ],
+    "finding": "No notable change in selected readouts in the fictional report; not a whole-organ negative conclusion"
+  },
+  "animal": {
+    "species": "rat",
+    "route": "oral",
+    "duration_days": 28,
+    "dose_groups_mg_kg_day": [
+      0,
+      3,
+      10,
+      30
+    ],
+    "noael_mg_kg_day": 10,
+    "loael_mg_kg_day": 30,
+    "finding_at_loael": "fictional adverse liver findings"
+  },
+  "clinical": {
+    "registered": false,
+    "nct_id": null,
+    "actual_enrolled": null,
+    "protocol_target_participants": 48,
+    "observed_human_cmax_unbound": null
+  },
+  "eligibility_example": "Hypothetical protocol exclusion: ALT or AST >1.5 x ULN; not an adverse finding",
+  "constraints": [
+    "No structural identity or SMILES is invented",
+    "No safety margin or human dose is inferred",
+    "A tested concentration is not a fitted BMC or IC50; the nominal hERG ceiling is not an exact unbound response concentration",
+    "Current app keeps fictional numeric data separate from source-reported measurements",
+    "All dose, concentration, donor and time values are invented for this film example"
+  ]
+}

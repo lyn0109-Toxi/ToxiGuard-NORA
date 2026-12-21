@@ -1,0 +1,1369 @@
+{
+  "schema_version": "ntr-case-summary-1",
+  "project_id": "PRJ-SIM-LY03-VIDEO-V1",
+  "compound": {
+    "name": "LY-03 · 가상 시연",
+    "identity_status": "name_only_structure_not_verified",
+    "structure_inference_status": "not_run"
+  },
+  "counts": {
+    "document_count": 7,
+    "segment_count": 7,
+    "identified_study_count": 0,
+    "unresolved_study_source_count": 7,
+    "retained_source_document_count": 7,
+    "structured_source_count": 1,
+    "observation_count": 6,
+    "toxicity_value_count": 0,
+    "pharmacology_value_count": 1,
+    "unresolved_value_count": 0,
+    "proposed_assertion_count": 0,
+    "accepted_assertion_count": 0,
+    "rejected_assertion_count": 0,
+    "independent_study_count": null
+  },
+  "endpoints": [
+    {
+      "key": "liver",
+      "label_ko": "간독성",
+      "label_en": "Liver toxicity",
+      "status": "reported_observations",
+      "observations": [
+        {
+          "observation_id": "OBS-45e2a518e94cb13cb410",
+          "text": "[영상용 가상자료] 간독성 검토에서 albumin -25%, ATP -18%가 관찰되었다.",
+          "text_ko": "[영상용 가상자료] 간독성 검토에서 albumin -25%, ATP -18%가 관찰되었다.",
+          "text_en": "[영상용 가상자료] 간독성 검토에서 albumin -25%, ATP -18%가 관찰되었다.",
+          "kind": "reported_safety_observation",
+          "interpretation": "source_observation",
+          "endpoint_keys": [
+            "liver"
+          ],
+          "source_ids": [
+            "RAW-DOC-860a3bc8b071e96e3d0c"
+          ],
+          "finding_id": "DOC-860a3bc8b071e96e3d0c",
+          "scope_warning": "Reported within its source scope; no finding is a product safety confirmation.",
+          "review_status": "unreviewed_source_observation"
+        }
+      ],
+      "numeric_values": [],
+      "gaps": [
+        "저자 보고의 시험 조건·원자료·노출·불확실성 검토 필요 / Review source conditions, raw data, exposure and uncertainty"
+      ],
+      "gaps_ko": [
+        "저자 보고의 시험 조건·원자료·노출·불확실성 검토 필요"
+      ],
+      "gaps_en": [
+        "Review source conditions, raw data, exposure and uncertainty"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": [
+        "RAW-DOC-860a3bc8b071e96e3d0c"
+      ]
+    },
+    {
+      "key": "kidney",
+      "label_ko": "신독성",
+      "label_en": "Kidney toxicity",
+      "status": "reported_observations",
+      "observations": [
+        {
+          "observation_id": "OBS-54a388bdd7be7e21d1c8",
+          "text": "[영상용 가상자료] 신독성 검토에서 상대 기능 100%, KIM-1 1.0배가 관찰되었다.",
+          "text_ko": "[영상용 가상자료] 신독성 검토에서 상대 기능 100%, KIM-1 1.0배가 관찰되었다.",
+          "text_en": "[영상용 가상자료] 신독성 검토에서 상대 기능 100%, KIM-1 1.0배가 관찰되었다.",
+          "kind": "reported_safety_observation",
+          "interpretation": "source_observation",
+          "endpoint_keys": [
+            "kidney"
+          ],
+          "source_ids": [
+            "RAW-DOC-6648ecb7b6cb0f2ea76b"
+          ],
+          "finding_id": "DOC-6648ecb7b6cb0f2ea76b",
+          "scope_warning": "Reported within its source scope; no finding is a product safety confirmation.",
+          "review_status": "unreviewed_source_observation"
+        },
+        {
+          "observation_id": "OBS-9552d9ac3aecdc4caa39",
+          "text": "[영상용 가상자료] 이 가상 조건에서 뚜렷한 기능 변화가 설정되지 않았다는 뜻이며, 신독성 0% 또는 장기 안전성을 뜻하지 않는다.",
+          "text_ko": "[영상용 가상자료] 이 가상 조건에서 뚜렷한 기능 변화가 설정되지 않았다는 뜻이며, 신독성 0% 또는 장기 안전성을 뜻하지 않는다.",
+          "text_en": "[영상용 가상자료] 이 가상 조건에서 뚜렷한 기능 변화가 설정되지 않았다는 뜻이며, 신독성 0% 또는 장기 안전성을 뜻하지 않는다.",
+          "kind": "reported_safety_observation",
+          "interpretation": "author_reported_no_effect",
+          "endpoint_keys": [
+            "kidney"
+          ],
+          "source_ids": [
+            "RAW-DOC-6648ecb7b6cb0f2ea76b"
+          ],
+          "finding_id": "DOC-6648ecb7b6cb0f2ea76b",
+          "scope_warning": "Reported within its source scope; no finding is a product safety confirmation.",
+          "review_status": "unreviewed_source_observation"
+        }
+      ],
+      "numeric_values": [],
+      "gaps": [
+        "저자 보고의 시험 조건·원자료·노출·불확실성 검토 필요 / Review source conditions, raw data, exposure and uncertainty"
+      ],
+      "gaps_ko": [
+        "저자 보고의 시험 조건·원자료·노출·불확실성 검토 필요"
+      ],
+      "gaps_en": [
+        "Review source conditions, raw data, exposure and uncertainty"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": [
+        "RAW-DOC-6648ecb7b6cb0f2ea76b"
+      ]
+    },
+    {
+      "key": "cardiac",
+      "label_ko": "심장·혈관",
+      "label_en": "Cardiovascular toxicity",
+      "status": "reported_observations",
+      "observations": [
+        {
+          "observation_id": "OBS-a0be392aeb5b73e93771",
+          "text": "[영상용 가상자료] hERG 억제는 명목농도 10 uM에서 50% 미만으로 관찰되었다.",
+          "text_ko": "[영상용 가상자료] hERG 억제는 명목농도 10 uM에서 50% 미만으로 관찰되었다.",
+          "text_en": "[영상용 가상자료] hERG 억제는 명목농도 10 uM에서 50% 미만으로 관찰되었다.",
+          "kind": "reported_safety_observation",
+          "interpretation": "source_observation",
+          "endpoint_keys": [
+            "cardiac"
+          ],
+          "source_ids": [
+            "RAW-DOC-1bef299d9255cd39e32d"
+          ],
+          "finding_id": "DOC-1bef299d9255cd39e32d",
+          "scope_warning": "Reported within its source scope; no finding is a product safety confirmation.",
+          "review_status": "unreviewed_source_observation"
+        }
+      ],
+      "numeric_values": [],
+      "gaps": [
+        "저자 보고의 시험 조건·원자료·노출·불확실성 검토 필요 / Review source conditions, raw data, exposure and uncertainty"
+      ],
+      "gaps_ko": [
+        "저자 보고의 시험 조건·원자료·노출·불확실성 검토 필요"
+      ],
+      "gaps_en": [
+        "Review source conditions, raw data, exposure and uncertainty"
+      ],
+      "next_actions": [
+        "기존 보고서·노출 범위를 확인한 뒤 잔여 질문만 보완"
+      ],
+      "next_actions_ko": [
+        "기존 보고서·노출 범위를 확인한 뒤 잔여 질문만 보완"
+      ],
+      "next_actions_en": [
+        "Audit existing reports and exposure coverage before filling residual gaps"
+      ],
+      "source_ids": [
+        "RAW-DOC-1bef299d9255cd39e32d"
+      ]
+    },
+    {
+      "key": "neural",
+      "label_ko": "신경계",
+      "label_en": "Neurotoxicity",
+      "status": "not_assessed",
+      "observations": [],
+      "numeric_values": [],
+      "gaps": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보 / Interpretable organ observations or quantitative data not acquired"
+      ],
+      "gaps_ko": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보"
+      ],
+      "gaps_en": [
+        "Interpretable organ observations or quantitative data not acquired"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": []
+    },
+    {
+      "key": "respiratory",
+      "label_ko": "호흡기",
+      "label_en": "Respiratory toxicity",
+      "status": "not_assessed",
+      "observations": [],
+      "numeric_values": [],
+      "gaps": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보 / Interpretable organ observations or quantitative data not acquired"
+      ],
+      "gaps_ko": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보"
+      ],
+      "gaps_en": [
+        "Interpretable organ observations or quantitative data not acquired"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": []
+    },
+    {
+      "key": "immune",
+      "label_ko": "면역독성",
+      "label_en": "Immunotoxicity",
+      "status": "not_assessed",
+      "observations": [],
+      "numeric_values": [],
+      "gaps": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보 / Interpretable organ observations or quantitative data not acquired"
+      ],
+      "gaps_ko": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보"
+      ],
+      "gaps_en": [
+        "Interpretable organ observations or quantitative data not acquired"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": []
+    },
+    {
+      "key": "genetic",
+      "label_ko": "유전독성",
+      "label_en": "Genotoxicity",
+      "status": "not_assessed",
+      "observations": [],
+      "numeric_values": [],
+      "gaps": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보 / Interpretable organ observations or quantitative data not acquired"
+      ],
+      "gaps_ko": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보"
+      ],
+      "gaps_en": [
+        "Interpretable organ observations or quantitative data not acquired"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": []
+    },
+    {
+      "key": "reproductive",
+      "label_ko": "생식·발생",
+      "label_en": "Reproductive & developmental toxicity",
+      "status": "not_assessed",
+      "observations": [],
+      "numeric_values": [],
+      "gaps": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보 / Interpretable organ observations or quantitative data not acquired"
+      ],
+      "gaps_ko": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보"
+      ],
+      "gaps_en": [
+        "Interpretable organ observations or quantitative data not acquired"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": []
+    },
+    {
+      "key": "carcinogenic",
+      "label_ko": "발암·장기위험",
+      "label_en": "Carcinogenicity",
+      "status": "not_assessed",
+      "observations": [],
+      "numeric_values": [],
+      "gaps": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보 / Interpretable organ observations or quantitative data not acquired"
+      ],
+      "gaps_ko": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보"
+      ],
+      "gaps_en": [
+        "Interpretable organ observations or quantitative data not acquired"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": []
+    },
+    {
+      "key": "local_tolerance",
+      "label_ko": "국소내약성",
+      "label_en": "Local tolerance",
+      "status": "not_assessed",
+      "observations": [],
+      "numeric_values": [],
+      "gaps": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보 / Interpretable organ observations or quantitative data not acquired"
+      ],
+      "gaps_ko": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보"
+      ],
+      "gaps_en": [
+        "Interpretable organ observations or quantitative data not acquired"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": []
+    },
+    {
+      "key": "general_toxicity",
+      "label_ko": "일반·반복투여 독성",
+      "label_en": "General & repeat-dose toxicity",
+      "status": "reported_observations",
+      "observations": [
+        {
+          "observation_id": "OBS-49e43c95a3e64cf740ee",
+          "text": "[영상용 가상자료] Fictional rat oral gavage, 28 days: NOAEL = 10 mg/kg/day.",
+          "text_ko": "[영상용 가상자료] Fictional rat oral gavage, 28 days: NOAEL = 10 mg/kg/day.",
+          "text_en": "[영상용 가상자료] Fictional rat oral gavage, 28 days: NOAEL = 10 mg/kg/day.",
+          "kind": "reported_toxicology",
+          "interpretation": "source_observation",
+          "endpoint_keys": [
+            "general_toxicity"
+          ],
+          "source_ids": [
+            "RAW-DOC-f201a0bc6f0673d0e937"
+          ],
+          "finding_id": "DOC-f201a0bc6f0673d0e937",
+          "scope_warning": "Reported within its source scope; no finding is a product safety confirmation.",
+          "review_status": "unreviewed_source_observation"
+        },
+        {
+          "observation_id": "OBS-b862524c458cd678dd1b",
+          "text": "[영상용 가상자료] Fictional rat oral gavage, 28 days: LOAEL = 30 mg/kg/day.",
+          "text_ko": "[영상용 가상자료] Fictional rat oral gavage, 28 days: LOAEL = 30 mg/kg/day.",
+          "text_en": "[영상용 가상자료] Fictional rat oral gavage, 28 days: LOAEL = 30 mg/kg/day.",
+          "kind": "reported_toxicology",
+          "interpretation": "source_observation",
+          "endpoint_keys": [
+            "general_toxicity"
+          ],
+          "source_ids": [
+            "RAW-DOC-f201a0bc6f0673d0e937"
+          ],
+          "finding_id": "DOC-f201a0bc6f0673d0e937",
+          "scope_warning": "Reported within its source scope; no finding is a product safety confirmation.",
+          "review_status": "unreviewed_source_observation"
+        }
+      ],
+      "numeric_values": [],
+      "gaps": [
+        "저자 보고의 시험 조건·원자료·노출·불확실성 검토 필요 / Review source conditions, raw data, exposure and uncertainty"
+      ],
+      "gaps_ko": [
+        "저자 보고의 시험 조건·원자료·노출·불확실성 검토 필요"
+      ],
+      "gaps_en": [
+        "Review source conditions, raw data, exposure and uncertainty"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": [
+        "RAW-DOC-f201a0bc6f0673d0e937"
+      ]
+    },
+    {
+      "key": "exposure",
+      "label_ko": "PK·TK / 노출 번역",
+      "label_en": "PK/TK & exposure translation",
+      "status": "unreviewed_sources",
+      "observations": [],
+      "numeric_values": [],
+      "gaps": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보 / Interpretable organ observations or quantitative data not acquired"
+      ],
+      "gaps_ko": [
+        "장기별 해석 가능한 관찰·정량 원자료 미확보"
+      ],
+      "gaps_en": [
+        "Interpretable organ observations or quantitative data not acquired"
+      ],
+      "next_actions": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_ko": [
+        "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정"
+      ],
+      "next_actions_en": [
+        "Confirm dosing context and existing evidence, then select only necessary tests"
+      ],
+      "source_ids": []
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "RAW-DOC-7fa0e83d32b7b2368b53",
+      "document_id": "DOC-SIM-LY03-PHARM-01",
+      "title": "영상용가상자료_SIM-LY03-PHARM-01.txt",
+      "url": "",
+      "urls": [],
+      "location": "TXT 1-4행",
+      "sha256": "2a2b271f9dc85240c682573628c304521ecd12d8f9724cb9299cc3dc36edb002",
+      "study_ids": [],
+      "study_identity_status": "unresolved",
+      "independent_study_status": "not_established",
+      "passage_kind": "mixed"
+    },
+    {
+      "source_id": "RAW-DOC-860a3bc8b071e96e3d0c",
+      "document_id": "DOC-SIM-LY03-LIVER-01",
+      "title": "영상용가상자료_SIM-LY03-LIVER-01.txt",
+      "url": "",
+      "urls": [],
+      "location": "TXT 1-8행",
+      "sha256": "0e1609d015ec1f4857d943c9e4479d127f9157accceb4e823c2b5f282ea1c39c",
+      "study_ids": [],
+      "study_identity_status": "unresolved",
+      "independent_study_status": "not_established",
+      "passage_kind": "mixed"
+    },
+    {
+      "source_id": "RAW-DOC-1bef299d9255cd39e32d",
+      "document_id": "DOC-SIM-LY03-CARD-01",
+      "title": "영상용가상자료_SIM-LY03-CARD-01.txt",
+      "url": "",
+      "urls": [],
+      "location": "TXT 1-7행",
+      "sha256": "07ae4048f80739c6f0949e583853d22074375f9f724ad46d3226a0c340ca4341",
+      "study_ids": [],
+      "study_identity_status": "unresolved",
+      "independent_study_status": "not_established",
+      "passage_kind": "mixed"
+    },
+    {
+      "source_id": "RAW-DOC-6648ecb7b6cb0f2ea76b",
+      "document_id": "DOC-SIM-LY03-KID-01",
+      "title": "영상용가상자료_SIM-LY03-KID-01.txt",
+      "url": "",
+      "urls": [],
+      "location": "TXT 1-7행",
+      "sha256": "2dcbb235e8f0b6727864ce2d0c1f765915ebe4bf60de0c872158306e94e4564d",
+      "study_ids": [],
+      "study_identity_status": "unresolved",
+      "independent_study_status": "not_established",
+      "passage_kind": "mixed"
+    },
+    {
+      "source_id": "RAW-DOC-f201a0bc6f0673d0e937",
+      "document_id": "DOC-SIM-LY03-RAT28-01",
+      "title": "영상용가상자료_SIM-LY03-RAT28-01.txt",
+      "url": "",
+      "urls": [],
+      "location": "TXT 1-6행",
+      "sha256": "298c24a7bdf1445994899d3fa94d4db6e2c7a52adebdd353371a2d8b6830e2ca",
+      "study_ids": [],
+      "study_identity_status": "unresolved",
+      "independent_study_status": "not_established",
+      "passage_kind": "mixed"
+    },
+    {
+      "source_id": "RAW-DOC-64e641aa90cb12e5ee82",
+      "document_id": "DOC-SIM-LY03-PROTO-01",
+      "title": "영상용가상자료_SIM-LY03-PROTO-01.txt",
+      "url": "",
+      "urls": [],
+      "location": "TXT 1-7행",
+      "sha256": "c8e72223154563c6b22b88a378cf9a91c5cbfec4f0b9bba4f71d1578b6fdece8",
+      "study_ids": [],
+      "study_identity_status": "unresolved",
+      "independent_study_status": "not_established",
+      "passage_kind": "mixed"
+    },
+    {
+      "source_id": "RAW-DOC-afa21406c08254d1c4cb",
+      "document_id": "DOC-SIM-LY03-PKGAP-01",
+      "title": "영상용가상자료_SIM-LY03-PKGAP-01.txt",
+      "url": "",
+      "urls": [],
+      "location": "TXT 1-6행",
+      "sha256": "68e274adcfc38388d526a8ef2e1642f75d39b729a558772122822993f3b558f2",
+      "study_ids": [],
+      "study_identity_status": "unresolved",
+      "independent_study_status": "not_established",
+      "passage_kind": "mixed"
+    },
+    {
+      "source_id": "SIM-LY03-PHARM-01",
+      "document_id": "",
+      "title": "[영상용 가상자료] 가상 표적 LY-K1 약리 설정",
+      "url": "",
+      "urls": [],
+      "location": "가상 약리 설정 1절 / SIM-LY03-PHARM-01",
+      "sha256": "",
+      "source_type": "manual_reference",
+      "study_ids": [],
+      "study_identity_status": "unresolved",
+      "independent_study_status": "not_established",
+      "passage_kind": "curated_reference"
+    }
+  ],
+  "pharmacology_values": [
+    {
+      "measurement_id": "SIM-LY03-PHARM-OBS-01",
+      "metric": "가상 표적 LY-K1 IC50",
+      "value": 12,
+      "value_text": "12",
+      "unit": "nM",
+      "qualifier": "fictional_point_for_story",
+      "comparator": "fictional_point_for_story",
+      "numeric_role": "pharmacology",
+      "source_ids": [
+        "SIM-LY03-PHARM-01"
+      ],
+      "source_excerpt": "[영상용 가상자료] 가상 표적 LY-K1 약리 IC50 12 nM. 실제 측정값·독성 역치가 아니다.",
+      "text_ko": "[영상용 가상자료] 가상 표적 LY-K1 약리 IC50 12 nM. 실제 측정값·독성 역치가 아니다.",
+      "text_en": "[FICTIONAL VIDEO DATA] LY-K1 target inhibition IC50 12 nM; fictional pharmacology, not a toxicity threshold.",
+      "species": "가상 생화학 시험계",
+      "duration": "가상 설정",
+      "endpoint_keys": [],
+      "warnings": [
+        "모든 수치와 자료는 영상 제작용 창작이다.",
+        "실험·모델 검증·전문가 승인·규제 수용 근거가 아니다."
+      ],
+      "kind": "reference_pharmacology_value"
+    }
+  ],
+  "unresolved_values": [],
+  "excluded_context_counts": {
+    "eligibility_criteria": 2,
+    "missing_information": 3,
+    "pharmacology": 2,
+    "protocol": 2,
+    "unclassified": 52
+  },
+  "study_plan": [
+    {
+      "endpoint_key": "liver",
+      "title_ko": "간세포·담즙수송 / 반복노출",
+      "title_en": "Hepatocytes / bile transport / repeat exposure",
+      "status": "data_review",
+      "reason_ko": "기전·투여기간·대상집단·기존 자료에 따라 검토 · 근거 문장 2건 연결(독립 연구 수 아님)",
+      "reason_en": "Review against mechanism, duration, population and existing evidence · 2 linked evidence statement(s), not independent studies",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "반복노출과 관련 인체 대사체가 간 기능·손상에 미치는 잔여 질문은 무엇인가?",
+      "question_en": "What liver-function or injury questions remain for repeated exposure and relevant human metabolites?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "대사능 있는 사람 간 모델의 기능·손상 readout",
+        "관련 노출의 농도반응·반복노출·회복"
+      ],
+      "readouts_en": [
+        "Function and injury readouts in metabolically competent human liver models",
+        "Concentration response, repeat exposure and recovery at relevant exposures"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "kidney",
+      "title_ko": "세뇨관·사구체 기능 / 신장 노출",
+      "title_en": "Tubular / glomerular function and renal exposure",
+      "status": "data_review",
+      "reason_ko": "기전·투여기간·대상집단·기존 자료에 따라 검토 · 근거 문장 2건 연결(독립 연구 수 아님)",
+      "reason_en": "Review against mechanism, duration, population and existing evidence · 2 linked evidence statement(s), not independent studies",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "신장 배설·축적·수송체 또는 관찰 신호가 추가 신장 평가를 정당화하는가?",
+      "question_en": "Do renal elimination, accumulation, transporters or observed signals justify additional renal evaluation?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "필요시 세뇨관·사구체 기능과 실제 세포 노출",
+        "손상·수송·회복의 관련 readout"
+      ],
+      "readouts_en": [
+        "Tubular/glomerular function and measured cellular exposure when indicated",
+        "Relevant injury, transport and recovery readouts"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "cardiac",
+      "title_ko": "hERG·심근 전기생리 / 심혈관 기능",
+      "title_en": "hERG / cardiomyocyte electrophysiology / cardiovascular function",
+      "status": "review_first",
+      "reason_ko": "입력한 개발 맥락에 따라 우선 설계 검토 · 근거 문장 1건 연결(독립 연구 수 아님) · 기존 시험 전체 보고서·노출 확인 우선",
+      "reason_en": "Prioritize design review for the entered development context · 1 linked evidence statement(s), not independent studies · audit existing full reports and exposure coverage first",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "기존 전기생리·혈압·심혈관 자료가 예정 사람 노출의 잔여 위험을 충분히 설명하는가?",
+      "question_en": "Do existing electrophysiology, blood-pressure and cardiovascular data address residual risk at planned human exposures?",
+      "existing_evidence_audit": [
+        {
+          "test_key": "herg",
+          "endpoint_key": "cardiac",
+          "title_ko": "hERG 전기생리",
+          "title_en": "hERG electrophysiology",
+          "status": "reported_details_needed",
+          "finding_ids": [
+            "DOC-1bef299d9255cd39e32d"
+          ],
+          "source_url": "",
+          "source_name": "영상용가상자료_SIM-LY03-CARD-01.txt",
+          "source_locations": [
+            "TXT 1-7행"
+          ],
+          "request_ko": "농도별 전류·실제 농도·대조군·반복수·분석 불확실성과 사람 노출을 확인",
+          "request_en": "Review concentration-current data, measured concentration, controls, replicates, uncertainty and human exposure",
+          "next_action_ko": "기존 전체 보고서·노출 범위를 먼저 감사하고, 남은 질문에만 추가 시험 검토",
+          "next_action_en": "Audit the existing full report and exposure coverage first; consider new tests only for residual questions",
+          "evidence_sufficient": null,
+          "new_test_required": null
+        }
+      ],
+      "next_action_type": "audit_existing_studies",
+      "next_action_ko": "기존 보고서·노출 범위를 확인한 뒤 잔여 질문만 보완",
+      "next_action_en": "Audit existing reports and exposure coverage before filling residual gaps",
+      "readouts_ko": [
+        "기존 hERG·ECG/QTc·혈압·원격측정의 품질과 노출 범위",
+        "미해결 질문이 있을 때 적격한 사람 심근세포·기능 평가"
+      ],
+      "readouts_en": [
+        "Quality and exposure coverage of existing hERG, ECG/QTc, blood-pressure and telemetry data",
+        "Qualified human cardiomyocyte or functional evaluations only for unresolved questions"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "neural",
+      "title_ko": "중추신경 기능 / 신경세포 네트워크",
+      "title_en": "CNS function / neuronal networks",
+      "status": "review_first",
+      "reason_ko": "입력한 개발 맥락에 따라 우선 설계 검토",
+      "reason_en": "Prioritize design review for the entered development context",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "현재 개발단계·투여기간·대상집단의 미해결 독성질문은 무엇인가?",
+      "question_en": "What toxicological questions remain for the development stage, duration and target population?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "중추신경 기능 / 신경세포 네트워크의 기존 자료·관련 기능·손상 결과"
+      ],
+      "readouts_en": [
+        "Existing data and relevant function/injury results for CNS function / neuronal networks"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "respiratory",
+      "title_ko": "호흡 기능 / 기도·폐 장벽",
+      "title_en": "Respiratory function / airway and lung barrier",
+      "status": "review_first",
+      "reason_ko": "입력한 개발 맥락에 따라 우선 설계 검토",
+      "reason_en": "Prioritize design review for the entered development context",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "현재 개발단계·투여기간·대상집단의 미해결 독성질문은 무엇인가?",
+      "question_en": "What toxicological questions remain for the development stage, duration and target population?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "호흡 기능 / 기도·폐 장벽의 기존 자료·관련 기능·손상 결과"
+      ],
+      "readouts_en": [
+        "Existing data and relevant function/injury results for Respiratory function / airway and lung barrier"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "immune",
+      "title_ko": "면역기능·사이토카인 / 표적 관련성",
+      "title_en": "Immune function / cytokines / target relevance",
+      "status": "data_review",
+      "reason_ko": "기전·투여기간·대상집단·기존 자료에 따라 검토",
+      "reason_en": "Review against mechanism, duration, population and existing evidence",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "현재 개발단계·투여기간·대상집단의 미해결 독성질문은 무엇인가?",
+      "question_en": "What toxicological questions remain for the development stage, duration and target population?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "면역기능·사이토카인 / 표적 관련성의 기존 자료·관련 기능·손상 결과"
+      ],
+      "readouts_en": [
+        "Existing data and relevant function/injury results for Immune function / cytokines / target relevance"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "genetic",
+      "title_ko": "유전자변이·염색체 손상 / 대사 활성",
+      "title_en": "Gene mutation / chromosomal damage / metabolic activation",
+      "status": "review_first",
+      "reason_ko": "입력한 개발 맥락에 따라 우선 설계 검토",
+      "reason_en": "Prioritize design review for the entered development context",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "기존 유전독성 패키지와 양성·불확실 결과의 후속 해석이 갖춰져 있는가?",
+      "question_en": "Are the existing genotoxicity package and follow-up interpretations of positive/uncertain findings adequate?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "기존 유전자변이·염색체 손상 자료의 유효성과 대사 활성",
+        "미해결 질문에 맞는 후속 평가; QSAR만으로 NME 음성 확정 금지"
+      ],
+      "readouts_en": [
+        "Validity and metabolic activation of existing mutation/chromosomal-damage data",
+        "Question-specific follow-up; QSAR alone does not establish a negative NME result"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "reproductive",
+      "title_ko": "생식·배태자발달 / 노출 시기",
+      "title_en": "Fertility / embryo-fetal development / exposure window",
+      "status": "data_review",
+      "reason_ko": "기전·투여기간·대상집단·기존 자료에 따라 검토",
+      "reason_en": "Review against mechanism, duration, population and existing evidence",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "현재 개발단계·투여기간·대상집단의 미해결 독성질문은 무엇인가?",
+      "question_en": "What toxicological questions remain for the development stage, duration and target population?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "생식·배태자발달 / 노출 시기의 기존 자료·관련 기능·손상 결과"
+      ],
+      "readouts_en": [
+        "Existing data and relevant function/injury results for Fertility / embryo-fetal development / exposure window"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "carcinogenic",
+      "title_ko": "발암성 기전·만성노출 근거 통합",
+      "title_en": "Carcinogenic mechanism / chronic exposure weight of evidence",
+      "status": "data_review",
+      "reason_ko": "기전·투여기간·대상집단·기존 자료에 따라 검토",
+      "reason_en": "Review against mechanism, duration, population and existing evidence",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "현재 개발단계·투여기간·대상집단의 미해결 독성질문은 무엇인가?",
+      "question_en": "What toxicological questions remain for the development stage, duration and target population?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "발암성 기전·만성노출 근거 통합의 기존 자료·관련 기능·손상 결과"
+      ],
+      "readouts_en": [
+        "Existing data and relevant function/injury results for Carcinogenic mechanism / chronic exposure weight of evidence"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "local_tolerance",
+      "title_ko": "투여부위·피부·안구 자극 / 제형",
+      "title_en": "Administration site / skin / eye irritation and formulation",
+      "status": "data_review",
+      "reason_ko": "기전·투여기간·대상집단·기존 자료에 따라 검토",
+      "reason_en": "Review against mechanism, duration, population and existing evidence",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "현재 개발단계·투여기간·대상집단의 미해결 독성질문은 무엇인가?",
+      "question_en": "What toxicological questions remain for the development stage, duration and target population?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "투여부위·피부·안구 자극 / 제형의 기존 자료·관련 기능·손상 결과"
+      ],
+      "readouts_en": [
+        "Existing data and relevant function/injury results for Administration site / skin / eye irritation and formulation"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "general_toxicity",
+      "title_ko": "반복투여·회복 / 임상병리·조직병리",
+      "title_en": "Repeat-dose / recovery / clinical pathology / histopathology",
+      "status": "review_first",
+      "reason_ko": "입력한 개발 맥락에 따라 우선 설계 검토 · 근거 문장 1건 연결(독립 연구 수 아님)",
+      "reason_en": "Prioritize design review for the entered development context · 1 linked evidence statement(s), not independent studies",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "현재 개발단계·투여기간·대상집단의 미해결 독성질문은 무엇인가?",
+      "question_en": "What toxicological questions remain for the development stage, duration and target population?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "반복투여·회복 / 임상병리·조직병리의 기존 자료·관련 기능·손상 결과"
+      ],
+      "readouts_en": [
+        "Existing data and relevant function/injury results for Repeat-dose / recovery / clinical pathology / histopathology"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    },
+    {
+      "endpoint_key": "exposure",
+      "title_ko": "ADME·PK/TK / 실제 노출량",
+      "title_en": "ADME / PK-TK / measured exposure",
+      "status": "review_first",
+      "reason_ko": "입력한 개발 맥락에 따라 우선 설계 검토 · 근거 문장 2건 연결(독립 연구 수 아님)",
+      "reason_en": "Prioritize design review for the entered development context · 2 linked evidence statement(s), not independent studies",
+      "reference_urls": [
+        "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/m3r2-nonclinical-safety-studies-conduct-human-clinical-trials-and-marketing-authorization",
+        "https://www.fda.gov/drugs/science-and-research-drugs/cder-streamlined-nonclinical-studies-and-acceptable-new-approach-methodologies-nams"
+      ],
+      "draft": true,
+      "missing_context": [],
+      "question_ko": "총·유리 노출과 대사체·기존 DDI 자료가 현재 투여조건을 어디까지 설명하는가?",
+      "question_en": "How well do total/unbound exposure, metabolites and existing DDI data cover the current dosing context?",
+      "existing_evidence_audit": [],
+      "next_action_type": "conditional_gap_review",
+      "next_action_ko": "먼저 투여조건·기존 근거를 확인하고 필요한 시험만 선정",
+      "next_action_en": "Confirm dosing context and existing evidence, then select only necessary tests",
+      "readouts_ko": [
+        "단백결합·안정성·흡착과 실제 농도 확인",
+        "필요시 잔여 CYP·수송체·대사체 질문"
+      ],
+      "readouts_en": [
+        "Protein binding, stability, adsorption and measured concentrations",
+        "Residual CYP, transporter or metabolite questions when indicated"
+      ],
+      "controls_ko": [
+        "시험계에 적합한 양성·음성·vehicle 대조와 품질 기준",
+        "독립 실험·donor·배치를 구분한 반복과 분석계획"
+      ],
+      "controls_en": [
+        "Assay-appropriate positive, negative and vehicle controls and quality criteria",
+        "Independent experiments, donors/batches and a prespecified analysis plan"
+      ],
+      "exposure_condition_ko": "확인된 사람 노출·시험계의 실제 유리농도·기간·관련 대사체에 맞춰 설계. 미확인 시 농도·안전배수 산출 보류.",
+      "exposure_condition_en": "Design against verified human exposure, measured unbound assay concentrations, duration and relevant metabolites. Defer concentrations/margins if unknown.",
+      "decision_criteria_ko": "QC 실패는 시험 무효. 재현 신호 또는 노출·방법 공백은 추가 확인. 유효한 음성도 시험한 조건의 한정 근거이며 전체 시험 면제를 뜻하지 않음.",
+      "decision_criteria_en": "QC failure invalidates the run. Reproducible signals or method/exposure gaps require follow-up. A valid negative remains limited to tested conditions, not a whole-program waiver.",
+      "new_experiments_performed": false
+    }
+  ],
+  "registration_facts": [],
+  "missing_data_facts": [],
+  "source_snapshot_sha256": "fa50dd6f9ddb92175e902d123a39f49a1ef0a1b7e6c0267942dc72dca9d38d9d",
+  "limitations": [
+    "SYNTHETIC DATA / 영상용 가상 시연.",
+    "실제 임상등록·투여·결과 없음.",
+    "확인된 구조·사람 유리 Cmax 없음.",
+    "raw 문서와 구조화 참고는 동일 가상 약리 설정을 표현하므로 독립 연구로 합산하지 않는다.",
+    "원문 관찰은 인과관계나 제품 안전성의 확인이 아닙니다. / Source observations do not establish causality or product safety.",
+    "R0-R5는 근거 사용범위이며 독성·안전 등급이 아닙니다. / R0-R5 are evidence-use roles, not toxicity or safety grades.",
+    "등록 인원은 독성 발생률의 분석 분모가 아닙니다. / Registry enrollment is not an adverse-event analysis denominator.",
+    "문서·구간·주장·식별 연구 수를 독립 실험 수로 합산하지 않습니다. / Counts do not establish independent experiments."
+  ],
+  "readiness": {
+    "schema_version": "ntr-readiness-1",
+    "status": "input_needed",
+    "fields": [
+      {
+        "field_path": "product.active_substance",
+        "input_paths": [
+          "product.active_substance"
+        ],
+        "label_ko": "물질명·성분",
+        "label_en": "Substance identity",
+        "group_ko": "제품·노출",
+        "group_en": "Product and exposure",
+        "value": "LY-03 · 가상 시연",
+        "status": "provided_unverified",
+        "provided": true,
+        "source_reviewed": false,
+        "required_evidence_ko": "시험물질 식별자료",
+        "required_evidence_en": "Test-article identity records",
+        "input_location_ko": "평가 입력 → 제품·노출",
+        "input_location_en": "Assessment input → Product and exposure",
+        "owner_ko": "고객 개발담당자·검토자",
+        "owner_en": "Sponsor development owner and reviewer"
+      },
+      {
+        "field_path": "review_metadata.product_version",
+        "input_paths": [
+          "review_metadata.product_version"
+        ],
+        "label_ko": "제품·시험물질 버전",
+        "label_en": "Product / test-article version",
+        "group_ko": "제품·노출",
+        "group_en": "Product and exposure",
+        "value": "",
+        "status": "missing_or_unknown",
+        "provided": false,
+        "source_reviewed": false,
+        "required_evidence_ko": "시험물질 사양·버전",
+        "required_evidence_en": "Test-article specification and version",
+        "input_location_ko": "평가 입력 → 보조근거·Governance",
+        "input_location_en": "Assessment input → Supporting evidence / Governance",
+        "owner_ko": "고객 개발담당자·검토자",
+        "owner_en": "Sponsor development owner and reviewer"
+      },
+      {
+        "field_path": "product.route",
+        "input_paths": [
+          "product.route"
+        ],
+        "label_ko": "예정 투여경로",
+        "label_en": "Planned route",
+        "group_ko": "제품·노출",
+        "group_en": "Product and exposure",
+        "value": "경구",
+        "status": "provided_unverified",
+        "provided": true,
+        "source_reviewed": false,
+        "required_evidence_ko": "고객 개발계획",
+        "required_evidence_en": "Sponsor development plan",
+        "input_location_ko": "평가 입력 → 제품·노출",
+        "input_location_en": "Assessment input → Product and exposure",
+        "owner_ko": "고객 개발담당자·검토자",
+        "owner_en": "Sponsor development owner and reviewer"
+      },
+      {
+        "field_path": "product.treatment_duration",
+        "input_paths": [
+          "product.treatment_duration"
+        ],
+        "label_ko": "예정 투여기간",
+        "label_en": "Planned treatment duration",
+        "group_ko": "제품·노출",
+        "group_en": "Product and exposure",
+        "value": "가상 개발 계획 28일",
+        "status": "provided_unverified",
+        "provided": true,
+        "source_reviewed": false,
+        "required_evidence_ko": "고객 투여기간·개발단계",
+        "required_evidence_en": "Planned treatment duration and development stage",
+        "input_location_ko": "평가 입력 → 제품·노출",
+        "input_location_en": "Assessment input → Product and exposure",
+        "owner_ko": "고객 개발담당자·검토자",
+        "owner_en": "Sponsor development owner and reviewer"
+      },
+      {
+        "field_path": "product.frequency",
+        "input_paths": [
+          "product.frequency"
+        ],
+        "label_ko": "예정 투여일정",
+        "label_en": "Planned dosing schedule",
+        "group_ko": "제품·노출",
+        "group_en": "Product and exposure",
+        "value": "가상 개발 계획 1일 1회",
+        "status": "provided_unverified",
+        "provided": true,
+        "source_reviewed": false,
+        "required_evidence_ko": "고객 투여주기·일정",
+        "required_evidence_en": "Sponsor dosing frequency and schedule",
+        "input_location_ko": "평가 입력 → 제품·노출",
+        "input_location_en": "Assessment input → Product and exposure",
+        "owner_ko": "고객 개발담당자·검토자",
+        "owner_en": "Sponsor development owner and reviewer"
+      },
+      {
+        "field_path": "exposure_basis",
+        "input_paths": [
+          "product.planned_dose",
+          "product.human_cmax",
+          "product.human_auc"
+        ],
+        "label_ko": "예정 용량 또는 사람 노출 근거",
+        "label_en": "Planned dose or human exposure basis",
+        "group_ko": "제품·노출",
+        "group_en": "Product and exposure",
+        "value": "",
+        "status": "missing_or_unknown",
+        "provided": false,
+        "source_reviewed": false,
+        "required_evidence_ko": "예정 용량 또는 Cmax/AUC의 원자료·단위",
+        "required_evidence_en": "Planned dose or source-backed Cmax/AUC with units",
+        "input_location_ko": "평가 입력 → 제품·노출",
+        "input_location_en": "Assessment input → Product and exposure",
+        "owner_ko": "고객 개발담당자·검토자",
+        "owner_en": "Sponsor development owner and reviewer"
+      },
+      {
+        "field_path": "context_of_use.question_of_interest",
+        "input_paths": [
+          "context_of_use.question_of_interest"
+        ],
+        "label_ko": "이번에 판단할 독성질문",
+        "label_en": "Toxicological question",
+        "group_ko": "판단 목적",
+        "group_en": "Decision context",
+        "value": "[가상 시연] 기존 자료에서 간 기능 신호와 노출 공백을 구분하고, 추가 NAM 질문의 우선순위를 정할 수 있는가?",
+        "status": "provided_unverified",
+        "provided": true,
+        "source_reviewed": false,
+        "required_evidence_ko": "대상 장기·질문·판단 목적",
+        "required_evidence_en": "Target endpoint, question and decision purpose",
+        "input_location_ko": "평가 입력 → Context of Use",
+        "input_location_en": "Assessment input → Context of Use",
+        "owner_ko": "고객 개발담당자·검토자",
+        "owner_en": "Sponsor development owner and reviewer"
+      },
+      {
+        "field_path": "context_of_use.development_stage",
+        "input_paths": [
+          "context_of_use.development_stage"
+        ],
+        "label_ko": "개발단계",
+        "label_en": "Development stage",
+        "group_ko": "판단 목적",
+        "group_en": "Decision context",
+        "value": "전임상 단계 · 가상 시연",
+        "status": "provided_unverified",
+        "provided": true,
+        "source_reviewed": false,
+        "required_evidence_ko": "현재 개발단계",
+        "required_evidence_en": "Current development stage",
+        "input_location_ko": "평가 입력 → Context of Use",
+        "input_location_en": "Assessment input → Context of Use",
+        "owner_ko": "고객 개발담당자·검토자",
+        "owner_en": "Sponsor development owner and reviewer"
+      },
+      {
+        "field_path": "context_of_use.target_endpoint",
+        "input_paths": [
+          "context_of_use.target_endpoint"
+        ],
+        "label_ko": "실제 평가 영역",
+        "label_en": "Active assessment endpoint",
+        "group_ko": "판단 목적",
+        "group_en": "Decision context",
+        "value": "초기 간독성",
+        "status": "provided_unverified",
+        "provided": true,
+        "source_reviewed": false,
+        "required_evidence_ko": "평가할 장기·기능",
+        "required_evidence_en": "Endpoint to assess",
+        "input_location_ko": "평가 입력 → Context of Use",
+        "input_location_en": "Assessment input → Context of Use",
+        "owner_ko": "고객 개발담당자·검토자",
+        "owner_en": "Sponsor development owner and reviewer"
+      }
+    ],
+    "blocking_fields": [
+      "review_metadata.product_version",
+      "exposure_basis"
+    ],
+    "groups": [
+      {
+        "key": "input",
+        "label_ko": "개발조건 입력",
+        "label_en": "Development inputs",
+        "status": "incomplete",
+        "detail_ko": "미확인 항목은 자료를 요청하고, 형식 통과를 위해 임의 값을 넣지 않습니다.",
+        "detail_en": "Request missing data; do not invent values to satisfy a schema."
+      },
+      {
+        "key": "method",
+        "label_ko": "현재 후보의 평가방법",
+        "label_en": "Method for this candidate",
+        "status": "not_available",
+        "detail_ko": "해석 가능한 AI 출력 또는 유효한 NAM 실행이 있어야 합니다. 방법의 적합성은 별도 검토합니다.",
+        "detail_en": "An interpretable AI output or valid NAM run is required; fitness remains a separate review."
+      },
+      {
+        "key": "provenance",
+        "label_ko": "근거 검토·원문 추적",
+        "label_en": "Reviewed evidence and provenance",
+        "status": "review_needed",
+        "detail_ko": "입력값이나 공개 초록을 승인된 독성 근거로 자동 변환하지 않습니다.",
+        "detail_en": "Inputs or public abstracts are not automatically approved toxicity evidence."
+      },
+      {
+        "key": "ontology",
+        "label_ko": "온톨로지 입력 요건",
+        "label_en": "Ontology input requirements",
+        "status": "not_checked",
+        "detail_ko": "구조 검증 통과와 생물학적 타당성·안전성은 다른 판단입니다.",
+        "detail_en": "Schema conformance is separate from biological validity and safety."
+      },
+      {
+        "key": "expert",
+        "label_ko": "범위가 정해진 전문가 검토",
+        "label_en": "Scoped expert review",
+        "status": "not_reviewed",
+        "detail_ko": "실제 검토자·범위·시점·현재 snapshot 확인이 필요합니다. 검토는 자료 상한을 올리지 않습니다.",
+        "detail_en": "A real reviewer, scope, timestamp and current snapshot are required; review does not raise the data ceiling."
+      }
+    ],
+    "accepted_assertion_count": 0,
+    "result_is_current": false,
+    "result_origin": "not_assessed",
+    "ontology_issues": [],
+    "limitations_ko": [
+      "준비상태는 독성·안전 등급 또는 R0-R5 승인이 아닙니다.",
+      "빈 네 항목을 채워도 방법·출처·검토 Gate가 남으면 R0가 유지될 수 있습니다."
+    ],
+    "limitations_en": [
+      "Preparation status is not a toxicity/safety grade or R0-R5 approval.",
+      "Filling missing inputs cannot overcome remaining method, source or review gates."
+    ]
+  },
+  "scientific_review_status": "not_approved_by_this_projection",
+  "summary_sha256": "613fca27dc08cc0a755a167777e6b90e2f2473a39c3bd4b3cc311f67c212f2b8"
+}

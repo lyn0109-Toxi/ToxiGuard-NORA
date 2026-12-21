@@ -1,0 +1,14 @@
+{
+  "review_date_utc": "2026-12-21",
+  "scope": "Report links and JSON syntax only; no application tests or deployment verification run",
+  "markdown_reports_checked": [
+    "ECC_REVIEW_KR.md",
+    "MATT_POCOCK_REVIEW_KR.md",
+    "NTR_CODE_AUDIT_KR.md",
+    "NTR_SKILL_ADOPTION_REVIEW_KR.md"
+  ],
+  "json_files_parsed": ["ECC_SOURCE_AUDIT.json", "SOURCE_MANIFEST.json"],
+  "local_links_checked": 125,
+  "broken_links": [],
+  "status": "PASS"
+}

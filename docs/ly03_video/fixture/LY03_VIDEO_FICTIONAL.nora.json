@@ -1,0 +1,369 @@
+{
+  "schema_version": "nora-project-1.3",
+  "project_id": "PRJ-SIM-LY03-VIDEO-V1",
+  "project_name": "LY-03 · 영상용 가상 프로젝트",
+  "compound_name": "LY-03 · 가상 시연",
+  "compound_lookup": {},
+  "validation_runs": [],
+  "structure_runs": [],
+  "case_evidence": {
+    "schema_version": "ntr-case-evidence-1",
+    "compound_name": "LY-03 · 가상 시연",
+    "aliases": [
+      "LY-03"
+    ],
+    "sources": [
+      {
+        "source_id": "SIM-LY03-PHARM-01",
+        "title": "[영상용 가상자료] 가상 표적 LY-K1 약리 설정",
+        "url": "",
+        "source_type": "manual_reference",
+        "location": "가상 약리 설정 1절 / SIM-LY03-PHARM-01",
+        "accessed_at": "2026-12-16",
+        "study_id": ""
+      }
+    ],
+    "observations": [
+      {
+        "observation_id": "SIM-LY03-PHARM-OBS-01",
+        "source_id": "SIM-LY03-PHARM-01",
+        "kind": "pharmacology",
+        "endpoint_keys": [],
+        "statement_ko": "[영상용 가상자료] 가상 표적 LY-K1 약리 IC50 12 nM. 실제 측정값·독성 역치가 아니다.",
+        "statement_en": "[FICTIONAL VIDEO DATA] LY-K1 target inhibition IC50 12 nM; fictional pharmacology, not a toxicity threshold.",
+        "numeric_value": 12,
+        "unit": "nM",
+        "qualifier": "fictional_point_for_story",
+        "method": "가상 표적 LY-K1 IC50",
+        "species": "가상 생화학 시험계",
+        "duration": "가상 설정",
+        "location": "가상 약리 설정 1절",
+        "limitations": [
+          "모든 수치와 자료는 영상 제작용 창작이다.",
+          "실험·모델 검증·전문가 승인·규제 수용 근거가 아니다."
+        ]
+      }
+    ],
+    "limitations": [
+      "SYNTHETIC DATA / 영상용 가상 시연.",
+      "실제 임상등록·투여·결과 없음.",
+      "확인된 구조·사람 유리 Cmax 없음.",
+      "raw 문서와 구조화 참고는 동일 가상 약리 설정을 표현하므로 독립 연구로 합산하지 않는다."
+    ],
+    "curation_version": "LY03-FICTIONAL-VIDEO-1.0-20261216"
+  },
+  "created_at_utc": "2026-12-16T00:00:00+00:00",
+  "updated_at_utc": "2026-12-16T00:00:00+00:00",
+  "owner": "영상 제작용 가상 계정",
+  "description": "SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE. 모든 업체·물질·수치·문서·계획은 창작한 시연 자료다. 실제 실험·임상·승인 근거가 아니다.",
+  "assessment_input": {
+    "context_of_use": {
+      "objective": "동물시험 범위 축소 가능성 평가",
+      "question_of_interest": "[가상 시연] 기존 자료에서 간 기능 신호와 노출 공백을 구분하고, 추가 NAM 질문의 우선순위를 정할 수 있는가?",
+      "development_stage": "전임상 단계 · 가상 시연",
+      "target_endpoint": "초기 간독성",
+      "intended_evidence_role": "R4 · 동물시험 축소 지원",
+      "jurisdiction": "연구용 / 내부 의사결정",
+      "model_influence": 3,
+      "decision_consequence": 3,
+      "decision_owner": ""
+    },
+    "product": {
+      "product_name": "LY-03 · 가상 시연",
+      "modality": "저분자",
+      "indication": "",
+      "active_substance": "LY-03 · 가상 시연",
+      "target_mechanism": "",
+      "carrier_formulation": "",
+      "route": "경구",
+      "planned_dose": "",
+      "exposure_pattern": "가상 반복투여 개발 계획",
+      "frequency": "가상 개발 계획 1일 1회",
+      "treatment_duration": "가상 개발 계획 28일",
+      "target_organs": "가상 간·심장·신장 검토",
+      "human_cmax": "",
+      "human_auc": "",
+      "distribution_status": "불명확",
+      "test_article_representativeness": "불명확"
+    },
+    "ai_model": {
+      "use_ai": false,
+      "model_name": "",
+      "model_version": "",
+      "model_type": "",
+      "endpoint": "초기 간독성",
+      "result": "미평가",
+      "probability_percent": null,
+      "probability_type": "불명확",
+      "endpoint_definition": "",
+      "reference_standard": "불명확",
+      "label_quality": "불명확",
+      "missing_label_policy": "불명확",
+      "time_window_defined": false,
+      "severity_threshold_defined": false,
+      "dataset_source": "",
+      "dataset_version": "",
+      "training_sample_size": null,
+      "positive_class_percent": null,
+      "split_strategy": "불명확",
+      "test_set_independence": "불명확",
+      "leakage_assessment": "미평가",
+      "duplicate_assessment": "미평가",
+      "external_validation": "부분적으로 확인",
+      "external_validation_representativeness": "불명확",
+      "sensitivity_percent": null,
+      "specificity_percent": null,
+      "false_negative_rate_percent": null,
+      "false_positive_rate_percent": null,
+      "ppv_percent": null,
+      "npv_percent": null,
+      "balanced_accuracy_percent": null,
+      "auroc": null,
+      "auprc": null,
+      "performance_confidence_intervals": "불명확",
+      "decision_threshold": null,
+      "calibration_status": "불명확",
+      "brier_score": null,
+      "calibration_slope": null,
+      "calibration_intercept": null,
+      "domain_modalities": [],
+      "domain_status": "자동 평가",
+      "nearest_neighbor_similarity_percent": null,
+      "ood_detection": "불명확",
+      "prediction_interval": "",
+      "prediction_uncertainty": "불명확",
+      "input_quality_verified": false,
+      "explainability_status": "불명확",
+      "biological_plausibility": "불명확",
+      "source": "",
+      "known_limitations": "",
+      "code_commit": "",
+      "software_environment": "",
+      "training_data_hash": "",
+      "last_validation_date": "",
+      "drift_monitoring": "없음",
+      "change_control": "불명확",
+      "lifecycle_plan": "없음"
+    },
+    "nam_assay": {
+      "use_nam": false,
+      "assessed_endpoint": "초기 간독성",
+      "nam_type": "",
+      "system_origin": "불명확",
+      "result": "미측정",
+      "cell_types": [],
+      "metabolic_competence": "불명확",
+      "immune_competence": "미포함 / 불명확",
+      "exposure_design": "불명확",
+      "positive_control": "불명확",
+      "negative_control": "불명확",
+      "carrier_only_control": "불명확",
+      "active_only_control": "불명확",
+      "protocol_completeness": "불명확",
+      "nominal_exposure": "",
+      "measured_exposure": "측정 안 됨",
+      "qivive_pbpk": "없음",
+      "reproducibility": "미확인",
+      "endpoints": []
+    },
+    "supporting_evidence": {
+      "mechanistic_evidence": false,
+      "class_or_clinical_evidence": false,
+      "quantitative_biodistribution": false,
+      "pk_tk_evidence": false,
+      "existing_in_vivo_evidence": false,
+      "human_evidence": false,
+      "evidence_traceable": false,
+      "assertions_reviewed": false,
+      "expert_reviewed": false,
+      "version_locked": false,
+      "expert_review_note": "",
+      "supporting_note": ""
+    },
+    "review_metadata": {
+      "sponsor_name": "",
+      "product_version": "",
+      "test_article_batch": "",
+      "population": "",
+      "nam_method_id": "",
+      "nam_method_version": "",
+      "nam_protocol_id": "",
+      "nam_protocol_version": "",
+      "nam_exposure_duration": "",
+      "nam_exposure_schedule": "",
+      "nam_exposure_route": "",
+      "nam_external_validation": false,
+      "nam_false_negative_characterized": false,
+      "narrow_cou": false,
+      "replacement_target": "",
+      "endpoint_criteria": [],
+      "independence_groups": {},
+      "expert_reviewer": "",
+      "expert_reviewed_at": "",
+      "expert_review_scope": "",
+      "expert_review_snapshot": ""
+    }
+  },
+  "documents": [
+    {
+      "document_id": "DOC-SIM-LY03-PHARM-01",
+      "name": "영상용가상자료_SIM-LY03-PHARM-01.txt",
+      "media_type": "text/plain",
+      "extension": ".txt",
+      "sha256": "2a2b271f9dc85240c682573628c304521ecd12d8f9724cb9299cc3dc36edb002",
+      "byte_size": 365,
+      "extracted_text": "[TXT 1-4행]\nSYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 표적 약리\n[영상용 가상자료] 가상 표적 LY-K1의 약리 IC50는 12 nM로 설정한다. 독성 역치가 아니다.\n[영상용 가상자료] Fictional LY-K1 target inhibition IC50 = 12 nM; target pharmacology, not toxicity.",
+      "segments": [
+        {
+          "segment_id": "SEG-SIM-LY03-PHARM-01-1",
+          "location": "TXT 1-4행",
+          "text": "SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 표적 약리\n[영상용 가상자료] 가상 표적 LY-K1의 약리 IC50는 12 nM로 설정한다. 독성 역치가 아니다.\n[영상용 가상자료] Fictional LY-K1 target inhibition IC50 = 12 nM; target pharmacology, not toxicity."
+        }
+      ],
+      "warnings": [
+        "SYNTHETIC DATA: fictional video material, not experimental evidence."
+      ],
+      "uploaded_at_utc": "2026-12-16T00:00:00+00:00",
+      "source_kind": "customer_evidence"
+    },
+    {
+      "document_id": "DOC-SIM-LY03-LIVER-01",
+      "name": "영상용가상자료_SIM-LY03-LIVER-01.txt",
+      "media_type": "text/plain",
+      "extension": ".txt",
+      "sha256": "0e1609d015ec1f4857d943c9e4479d127f9157accceb4e823c2b5f282ea1c39c",
+      "byte_size": 922,
+      "extracted_text": "[TXT 1-8행]\nSYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 간 NAM 관찰\n[영상용 가상자료] 간독성 검토에서 albumin -25%, ATP -18%가 관찰되었다.\n[영상용 가상자료] Fictional liver donor albumin values: 72%, 75%, 78% of vehicle; measured unbound exposure 3.0 uM for 14 days.\n[영상용 가상자료] Cell viability / ATP relative values were 80%, 82%, and 84% of vehicle in the same fictional 14-day liver scenario.\n[영상용 가상자료] 가상 독립 donor는 3명이며 donor당 기술반복 3 wells다. 9 wells를 독립 n=9로 세지 않는다.\n[영상용 가상자료] 가상 평균 albumin은 75% (대조 대비 -25%), ATP는 82% (대조 대비 -18%)다.\n[영상용 가상자료] 이 조건에서 후속 간 기능·회복성·대사체 관련 질문을 검토하는 서사이며 확정 간독성 판정이 아니다.",
+      "segments": [
+        {
+          "segment_id": "SEG-SIM-LY03-LIVER-01-1",
+          "location": "TXT 1-8행",
+          "text": "SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 간 NAM 관찰\n[영상용 가상자료] 간독성 검토에서 albumin -25%, ATP -18%가 관찰되었다.\n[영상용 가상자료] Fictional liver donor albumin values: 72%, 75%, 78% of vehicle; measured unbound exposure 3.0 uM for 14 days.\n[영상용 가상자료] Cell viability / ATP relative values were 80%, 82%, and 84% of vehicle in the same fictional 14-day liver scenario.\n[영상용 가상자료] 가상 독립 donor는 3명이며 donor당 기술반복 3 wells다. 9 wells를 독립 n=9로 세지 않는다.\n[영상용 가상자료] 가상 평균 albumin은 75% (대조 대비 -25%), ATP는 82% (대조 대비 -18%)다.\n[영상용 가상자료] 이 조건에서 후속 간 기능·회복성·대사체 관련 질문을 검토하는 서사이며 확정 간독성 판정이 아니다."
+        }
+      ],
+      "warnings": [
+        "SYNTHETIC DATA: fictional video material, not experimental evidence."
+      ],
+      "uploaded_at_utc": "2026-12-16T00:00:00+00:00",
+      "source_kind": "customer_evidence"
+    },
+    {
+      "document_id": "DOC-SIM-LY03-CARD-01",
+      "name": "영상용가상자료_SIM-LY03-CARD-01.txt",
+      "media_type": "text/plain",
+      "extension": ".txt",
+      "sha256": "07ae4048f80739c6f0949e583853d22074375f9f724ad46d3226a0c340ca4341",
+      "byte_size": 775,
+      "extracted_text": "[TXT 1-7행]\nSYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 심장 이온채널 관찰\n[영상용 가상자료] hERG 억제는 명목농도 10 uM에서 50% 미만으로 관찰되었다.\n[영상용 가상자료] Fictional hERG test duration: 10 minutes; maximum tested nominal concentration: 10 uM.\n[영상용 가상자료] hERG IC50 was not reached within the tested concentration range. Do not substitute 10 uM as an exact IC50.\n[영상용 가상자료] Measured unbound assay concentration was not provided; nominal 10 uM is not measured unbound 10 uM.\n[영상용 가상자료] 가상 시험 범위의 제한적 관찰이며 심장 안전 확인 또는 전체 심장독성 음성을 뜻하지 않는다.",
+      "segments": [
+        {
+          "segment_id": "SEG-SIM-LY03-CARD-01-1",
+          "location": "TXT 1-7행",
+          "text": "SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 심장 이온채널 관찰\n[영상용 가상자료] hERG 억제는 명목농도 10 uM에서 50% 미만으로 관찰되었다.\n[영상용 가상자료] Fictional hERG test duration: 10 minutes; maximum tested nominal concentration: 10 uM.\n[영상용 가상자료] hERG IC50 was not reached within the tested concentration range. Do not substitute 10 uM as an exact IC50.\n[영상용 가상자료] Measured unbound assay concentration was not provided; nominal 10 uM is not measured unbound 10 uM.\n[영상용 가상자료] 가상 시험 범위의 제한적 관찰이며 심장 안전 확인 또는 전체 심장독성 음성을 뜻하지 않는다."
+        }
+      ],
+      "warnings": [
+        "SYNTHETIC DATA: fictional video material, not experimental evidence."
+      ],
+      "uploaded_at_utc": "2026-12-16T00:00:00+00:00",
+      "source_kind": "customer_evidence"
+    },
+    {
+      "document_id": "DOC-SIM-LY03-KID-01",
+      "name": "영상용가상자료_SIM-LY03-KID-01.txt",
+      "media_type": "text/plain",
+      "extension": ".txt",
+      "sha256": "2dcbb235e8f0b6727864ce2d0c1f765915ebe4bf60de0c872158306e94e4564d",
+      "byte_size": 895,
+      "extracted_text": "[TXT 1-7행]\nSYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 신장 NAM 관찰\n[영상용 가상자료] 신독성 검토에서 상대 기능 100%, KIM-1 1.0배가 관찰되었다.\n[영상용 가상자료] Fictional proximal-tubule renal function donor values: 98%, 100%, 102% of vehicle; measured unbound exposure 3.0 uM for 7 days.\n[영상용 가상자료] Fictional KIM-1 relative values were 0.95-fold, 1.00-fold, and 1.05-fold; the donor mean was 1.00-fold.\n[영상용 가상자료] 가상 독립 donor 3명, donor당 기술반복 3 wells다. 관찰 기간은 7일이며 간 14일 시험과 동일한 기간·민감도라고 가정하지 않는다.\n[영상용 가상자료] 이 가상 조건에서 뚜렷한 기능 변화가 설정되지 않았다는 뜻이며, 신독성 0% 또는 장기 안전성을 뜻하지 않는다.",
+      "segments": [
+        {
+          "segment_id": "SEG-SIM-LY03-KID-01-1",
+          "location": "TXT 1-7행",
+          "text": "SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 신장 NAM 관찰\n[영상용 가상자료] 신독성 검토에서 상대 기능 100%, KIM-1 1.0배가 관찰되었다.\n[영상용 가상자료] Fictional proximal-tubule renal function donor values: 98%, 100%, 102% of vehicle; measured unbound exposure 3.0 uM for 7 days.\n[영상용 가상자료] Fictional KIM-1 relative values were 0.95-fold, 1.00-fold, and 1.05-fold; the donor mean was 1.00-fold.\n[영상용 가상자료] 가상 독립 donor 3명, donor당 기술반복 3 wells다. 관찰 기간은 7일이며 간 14일 시험과 동일한 기간·민감도라고 가정하지 않는다.\n[영상용 가상자료] 이 가상 조건에서 뚜렷한 기능 변화가 설정되지 않았다는 뜻이며, 신독성 0% 또는 장기 안전성을 뜻하지 않는다."
+        }
+      ],
+      "warnings": [
+        "SYNTHETIC DATA: fictional video material, not experimental evidence."
+      ],
+      "uploaded_at_utc": "2026-12-16T00:00:00+00:00",
+      "source_kind": "customer_evidence"
+    },
+    {
+      "document_id": "DOC-SIM-LY03-RAT28-01",
+      "name": "영상용가상자료_SIM-LY03-RAT28-01.txt",
+      "media_type": "text/plain",
+      "extension": ".txt",
+      "sha256": "298c24a7bdf1445994899d3fa94d4db6e2c7a52adebdd353371a2d8b6830e2ca",
+      "byte_size": 627,
+      "extracted_text": "[TXT 1-6행]\nSYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 기존 반복투여 보고서\n[영상용 가상자료] Fictional rat oral gavage, 28 days: NOAEL = 10 mg/kg/day.\n[영상용 가상자료] Fictional rat oral gavage, 28 days: LOAEL = 30 mg/kg/day.\n[영상용 가상자료] 위 값은 새 동물시험 제안이 아니라 고객이 이미 보유했다는 영상용 가상 기존 보고서 설정이다.\n[영상용 가상자료] NOAEL은 이 종·경로·기간·평가항목의 가상 해석값이며 사람 안전용량으로 변환하지 않는다.",
+      "segments": [
+        {
+          "segment_id": "SEG-SIM-LY03-RAT28-01-1",
+          "location": "TXT 1-6행",
+          "text": "SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 기존 반복투여 보고서\n[영상용 가상자료] Fictional rat oral gavage, 28 days: NOAEL = 10 mg/kg/day.\n[영상용 가상자료] Fictional rat oral gavage, 28 days: LOAEL = 30 mg/kg/day.\n[영상용 가상자료] 위 값은 새 동물시험 제안이 아니라 고객이 이미 보유했다는 영상용 가상 기존 보고서 설정이다.\n[영상용 가상자료] NOAEL은 이 종·경로·기간·평가항목의 가상 해석값이며 사람 안전용량으로 변환하지 않는다."
+        }
+      ],
+      "warnings": [
+        "SYNTHETIC DATA: fictional video material, not experimental evidence."
+      ],
+      "uploaded_at_utc": "2026-12-16T00:00:00+00:00",
+      "source_kind": "customer_evidence"
+    },
+    {
+      "document_id": "DOC-SIM-LY03-PROTO-01",
+      "name": "영상용가상자료_SIM-LY03-PROTO-01.txt",
+      "media_type": "text/plain",
+      "extension": ".txt",
+      "sha256": "c8e72223154563c6b22b88a378cf9a91c5cbfec4f0b9bba4f71d1578b6fdece8",
+      "byte_size": 908,
+      "extracted_text": "[TXT 1-7행]\nSYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 임상 계획과 선정 조건 · 미등록\n[영상용 가상자료] Planned protocol: 48 healthy adult participants; the fictional trial is UNREGISTERED and has not begun.\n[영상용 가상자료] Eligibility criterion: ALT <= 1.5 times ULN is a fictional inclusion threshold, not an observed liver injury result.\n[영상용 가상자료] Eligibility criterion: eGFR >= 90 mL/min/1.73m2 is a fictional inclusion threshold, not an observed kidney toxicity result.\n[영상용 가상자료] 등록번호 없음. 실제 임상등록 0건, 투여 0건, 결과 0건이다. 계획 48명을 이상사례 분석 분모로 쓰지 않는다.\n[영상용 가상자료] 본 문서는 가상 계획서이며 ClinicalTrials.gov 조회 결과·등록 완료 화면으로 제시하지 않는다.",
+      "segments": [
+        {
+          "segment_id": "SEG-SIM-LY03-PROTO-01-1",
+          "location": "TXT 1-7행",
+          "text": "SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 임상 계획과 선정 조건 · 미등록\n[영상용 가상자료] Planned protocol: 48 healthy adult participants; the fictional trial is UNREGISTERED and has not begun.\n[영상용 가상자료] Eligibility criterion: ALT <= 1.5 times ULN is a fictional inclusion threshold, not an observed liver injury result.\n[영상용 가상자료] Eligibility criterion: eGFR >= 90 mL/min/1.73m2 is a fictional inclusion threshold, not an observed kidney toxicity result.\n[영상용 가상자료] 등록번호 없음. 실제 임상등록 0건, 투여 0건, 결과 0건이다. 계획 48명을 이상사례 분석 분모로 쓰지 않는다.\n[영상용 가상자료] 본 문서는 가상 계획서이며 ClinicalTrials.gov 조회 결과·등록 완료 화면으로 제시하지 않는다."
+        }
+      ],
+      "warnings": [
+        "SYNTHETIC DATA: fictional video material, not experimental evidence."
+      ],
+      "uploaded_at_utc": "2026-12-16T00:00:00+00:00",
+      "source_kind": "customer_evidence"
+    },
+    {
+      "document_id": "DOC-SIM-LY03-PKGAP-01",
+      "name": "영상용가상자료_SIM-LY03-PKGAP-01.txt",
+      "media_type": "text/plain",
+      "extension": ".txt",
+      "sha256": "68e274adcfc38388d526a8ef2e1642f75d39b729a558772122822993f3b558f2",
+      "byte_size": 766,
+      "extracted_text": "[TXT 1-6행]\nSYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 노출·동일성 공백\n[영상용 가상자료] Human unbound Cmax is not available; no human dosing has taken place in this fictional preclinical project.\n[영상용 가상자료] 가상 후보의 검증된 SMILES, SDF, CID는 제공하지 않았다. 구조 예측은 실행하지 않는다.\n[영상용 가상자료] 기존 TK, 단백결합, 실제 유리농도, 대사체와 향후 projected human exposure를 요청하는 검토는 계속 가능하다.\n[영상용 가상자료] 현재 앱의 사람 실측 유리 Cmax 비교 작업대에서는 계산을 보류한다. 전임상 판단 전체가 불가능하다는 뜻이 아니다.",
+      "segments": [
+        {
+          "segment_id": "SEG-SIM-LY03-PKGAP-01-1",
+          "location": "TXT 1-6행",
+          "text": "SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE.\n[영상용 가상자료] LY-03 · 가상 시연 / 가상 노출·동일성 공백\n[영상용 가상자료] Human unbound Cmax is not available; no human dosing has taken place in this fictional preclinical project.\n[영상용 가상자료] 가상 후보의 검증된 SMILES, SDF, CID는 제공하지 않았다. 구조 예측은 실행하지 않는다.\n[영상용 가상자료] 기존 TK, 단백결합, 실제 유리농도, 대사체와 향후 projected human exposure를 요청하는 검토는 계속 가능하다.\n[영상용 가상자료] 현재 앱의 사람 실측 유리 Cmax 비교 작업대에서는 계산을 보류한다. 전임상 판단 전체가 불가능하다는 뜻이 아니다."
+        }
+      ],
+      "warnings": [
+        "SYNTHETIC DATA: fictional video material, not experimental evidence."
+      ],
+      "uploaded_at_utc": "2026-12-16T00:00:00+00:00",
+      "source_kind": "customer_evidence"
+    }
+  ],
+  "assertions": [],
+  "audit_events": [
+    {
+      "event_id": "AUD-SIM-LY03-CREATE",
+      "timestamp_utc": "2026-12-16T00:00:00+00:00",
+      "action": "영상용 가상 프로젝트 생성",
+      "actor": "가상 제작 계정",
+      "detail": "SYNTHETIC DATA — FICTIONAL VIDEO SCENARIO. NOT EXPERIMENTAL EVIDENCE."
+    }
+  ],
+  "last_result": null,
+  "assessment_history": [],
+  "endpoint_workspaces": {}
+}

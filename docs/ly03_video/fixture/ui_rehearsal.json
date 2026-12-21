@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "method": "Streamlit AppTest against streamlit_app.py",
+  "scope": "Fictional-video fixture UI compatibility, not experimental or browser recording validation",
+  "pages": [
+    "organs",
+    "summary",
+    "plan",
+    "review"
+  ],
+  "native_customer_pdf_preparation": true,
+  "native_png_json_csv_controls": true,
+  "native_explanatory_animation_control": true,
+  "assessment_readiness_and_exposure_tool": true,
+  "human_cmax_empty_no_ratio": true,
+  "no_predictions_or_approvals": true,
+  "registry_search_executed": false,
+  "production_changed": false
+}
