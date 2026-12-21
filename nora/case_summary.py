@@ -75,6 +75,7 @@ def build_case_summary(project: Any) -> dict:
             observations.append({"observation_id": f"OBS-{_digest([f.get('finding_id'), i, u['text']])[:20]}",
                                  "text": u["text"], "text_ko": local.get("display_text_ko") or u["text"],
                                  "text_en": local.get("display_text_en") or u["text"],
+                                 "reference_type": local.get("evidence_type", ""),
                                  "kind": u["kind"], "interpretation": u["interpretation"],
                                  "endpoint_keys": u["endpoint_keys"], "source_ids": ["RAW-"+f["finding_id"]],
                                  "finding_id": f["finding_id"], "scope_warning": u["source_context_warning"],

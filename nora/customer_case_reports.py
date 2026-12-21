@@ -13,6 +13,7 @@ import csv
 import io
 import json
 import math
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -163,6 +164,31 @@ def _facts(summary, field="observations"):
     return result
 
 
+def _display_order(fact):
+    """Prioritize source context for the short report, never score severity."""
+    kind = fact.get("reference_type") or fact.get("evidence_type")
+    if kind in {"clinical_label", "public_hazard_summary"}:
+        return 0
+    if kind == "official_nonclinical_table":
+        return 1
+    if fact.get("evidence_kind") == "predicted":
+        return 3
+    return 2
+
+
+def _featured_domains(endpoints):
+    """Use the same three domains and references on the graphic and PDF."""
+    by_key = {row["key"]: row for row in endpoints}
+    keys = list(dict.fromkeys(["cardiac", "liver", "kidney", *by_key]))
+    cards = []
+    for key in keys:
+        row = by_key.get(key, {"key": key, "status": "not_assessed"})
+        facts = [*row.get("observations", []), *row.get("numeric_values", [])]
+        fact = min(facts, key=_display_order, default=None)
+        cards.append((row, fact))
+    return sorted(cards, key=lambda pair: _display_order(pair[1]) if pair[1] else 4)[:3]
+
+
 @lru_cache(maxsize=1)
 def _font_records():
     """Use licensed, pinned TrueType assets rather than OS font presence.
@@ -225,12 +251,25 @@ def _raster_font(name,size):
 def _wrap(value, size, width, bold=False):
     value = _clean(value)
     lines, line = [], ""
-    for character in value:
-        attempt = line + character
-        if line and _text_width(attempt,size,bold) > width:
-            lines.append(line.rstrip()); line = character.lstrip()
-        else:
+    # Keep a number and its unit together. Only split a word or identifier
+    # character by character when it cannot fit on an otherwise empty line.
+    tokens = re.findall(r"\S*\d (?:[munµμk]?g|[munµμ]?M|ppm|%|IU)\S*|\S+", value)
+    for word in tokens:
+        attempt = f"{line} {word}" if line else word
+        if _text_width(attempt, size, bold) <= width:
             line = attempt
+            continue
+        if line:
+            lines.append(line)
+            line = ""
+        if _text_width(word, size, bold) <= width:
+            line = word
+            continue
+        for character in word:
+            if line and _text_width(line + character, size, bold) > width:
+                lines.append(line)
+                line = ""
+            line += character
     if line:
         lines.append(line)
     return lines or [""]
@@ -304,7 +343,7 @@ def _make_scenes(summary, language):
         s.text(_l(ko, en, language), x + 14, 130, 11, MUTED, width=225, max_lines=1)
         s.text(str(counts.get(key, 0)), x + 14, 149, 20, BLUE, bold=True, width=225, max_lines=1)
     s.text(_l("건수는 독성 강도나 독립 원자료의 수를 입증하지 않습니다.", "Counts establish neither toxicity severity nor source independence.", language), 30, 190, 10, MUTED, max_lines=1)
-    observations = _facts(summary)
+    observations = sorted(_facts(summary), key=lambda pair: _display_order(pair[1]))
     s.box(30, 218, 383, 195); s.box(429, 218, 383, 195)
     s.text(_l("출처가 보고한 관찰", "Source-reported observations", language), 45, 232, 15, BLUE, width=350, max_lines=1)
     if not observations:
@@ -315,12 +354,14 @@ def _make_scenes(summary, language):
         s.text(_localized(fact,"text",language), 45, yy + 18, 11, width=350, max_lines=3)
     s.text(_l("정량 독성값 · 시험 조건별", "Quantitative toxicity · study-specific", language), 445, 232, 15, AMBER, width=350, max_lines=1)
     values = [(e, f) for e, f in _facts(summary, "numeric_values") if f.get("numeric_role") == "toxicity"]
+    values.sort(key=lambda pair: _display_order(pair[1]))
     if not values:
         s.text(_l("확인된 정량 독성값 없음", "No confirmed quantitative toxicity value", language), 445, 269, 16, AMBER, width=350, max_lines=2)
         s.text(_l("NOAEL·안전용량·안전역을 임의로 만들지 않습니다.", "No imputed NOAEL, safe dose or exposure margin.", language), 445, 326, 12, MUTED, width=350, max_lines=3)
     for index, (endpoint, fact) in enumerate(values[:2]):
         yy = 268 + index * 70
-        s.text(_clean(fact.get("metric")) + " " + numeric_value_text(fact,language), 445, yy, 16, AMBER, width=350, max_lines=2)
+        estimate = _l("예측·추정 ", "Estimated ", language) if fact.get("evidence_kind") == "predicted" else ""
+        s.text(estimate + _clean(fact.get("metric")) + " " + numeric_value_text(fact,language), 445, yy, 16, AMBER, width=350, max_lines=2)
         s.text(source_reference_text(fact, summary, language) + " · " + " / ".join(_clean(fact.get(k)) for k in ("species", "route", "duration")), 445, yy + 43, 9, MUTED, width=350, max_lines=1)
     pharm = summary.get("pharmacology_values", [])
     s.box(30, 429, 782, 99, "#e5efee", "#e5efee")
@@ -337,21 +378,19 @@ def _make_scenes(summary, language):
     scenes.append(s)
 
     s = _base(summary, 1, _l("장기별: 관찰 · 공백 · 다음 행동", "Organs: observation · gap · next action", language), language)
-    by_key = {row["key"]: row for row in summary["endpoints"]}
-    for i, key in enumerate(("cardiac", "liver", "kidney")):
-        row = by_key.get(key, {"key": key, "status": "not_assessed"})
+    cards = _featured_domains(summary["endpoints"])
+    for i, (row, fact) in enumerate(cards):
+        key = row["key"]
         x = 30 + 264 * i; s.box(x, 121, 254, 306); s.icon(key, x + 80, 130, 94)
         s.text(_label(row, language), x + 15, 232, 20, width=224, max_lines=1)
         color = BLUE if row.get("observations") or row.get("numeric_values") else MUTED
         s.box(x + 15, 268, 224, 29, "#e7eef4", "#e7eef4", 7)
         s.text(_status(row, language), x + 24, 275, 11, color, width=206, max_lines=1)
-        observations = row.get("observations", [])
-        numeric = row.get("numeric_values", [])
-        fact = observations[0] if observations else numeric[0] if numeric else None
-        if observations:
+        if fact is not None and fact in row.get("observations", []):
             message=_localized(fact,"text",language)
-        elif numeric:
-            message=_clean(fact.get("metric"))+" "+numeric_value_text(fact,language)+" · "+" / ".join(_clean(fact.get(k)) for k in ("species","route","duration"))
+        elif fact is not None:
+            estimate = _l("예측·추정 ", "Estimated ", language) if fact.get("evidence_kind") == "predicted" else ""
+            message=estimate+_clean(fact.get("metric"))+" "+numeric_value_text(fact,language)+" · "+" / ".join(_clean(fact.get(k)) for k in ("species","route","duration"))
         else:
             message=_l("검토 가능한 관찰 원자료 미확보", "No reviewed source observation available", language)
         s.text(message, x + 15, 311, 10.5, width=224, max_lines=3)
@@ -361,7 +400,8 @@ def _make_scenes(summary, language):
         s.text(_l("공백: ", "Gap: ", language) + (gaps[0] if gaps else _l("조건·노출·원자료 검토 필요", "Review conditions, exposure and original data", language)), x + 15, 375, 9.5, AMBER, width=224, max_lines=2)
         actions = row.get("next_actions_en" if language=="en" else "next_actions_ko", row.get("next_actions", []))
         s.text(_l("다음: ", "Next: ", language) + (actions[0] if actions else _l("기존 자료의 충분성 검토", "Audit existing evidence coverage", language)), x + 15, 405, 8.5, TEAL, width=224, max_lines=2)
-    remaining = [row for row in summary["endpoints"] if row["key"] not in {"cardiac", "liver", "kidney"}]
+    featured = {row["key"] for row, _ in cards}
+    remaining = [row for row in summary["endpoints"] if row["key"] not in featured]
     for i, row in enumerate(remaining):
         x, y = 30 + (i % 3) * 264, 433 + (i // 3) * 35
         s.box(x, y, 254, 27, "#e7ecef", "#e7ecef", 7)
@@ -405,8 +445,8 @@ def _make_scenes(summary, language):
         s.text(_l("원자료·사용목적·시험 조건·전문가 검토의 준비상태를 확인하세요.", "Review original data, intended use, study conditions and expert review readiness.", language), 30, 132, 14, AMBER, width=782, max_lines=3)
     s.text(_l("출처 번호는 R0-R5 근거 역할과 다릅니다.", "Source numbers are separate from R0-R5 evidence roles.", language), 30, 342, 11, BLUE, max_lines=1)
     sources = summary.get("sources", [])
-    displayed_facts=[fact for _,fact in _facts(summary)[:2]]+[fact for _,fact in _facts(summary,"numeric_values")[:2]]+summary.get("pharmacology_values",[])[:3]
-    displayed_facts += [row["observations"][0] for row in summary["endpoints"] if row["key"] in {"cardiac","liver","kidney"} and row.get("observations")]
+    displayed_facts = [fact for _, fact in cards if fact]
+    displayed_facts += [fact for _, fact in observations[:2] + values[:2]] + pharm[:3]
     used={identifier for fact in displayed_facts for identifier in fact.get("source_ids",[])}
     source_numbers=_source_numbers(summary)
     selected_sources=sorted(sources,key=lambda x: str(x.get("source_id")) not in used)[:7]
@@ -520,7 +560,7 @@ def build_customer_case_csv(summary: dict, *, language="ko") -> bytes:
     digest=customer_case_digest(summary)
     for endpoint in summary["endpoints"]:
         for fact in endpoint.get("observations",[]):
-            row={"domain":endpoint["key"],"kind":fact.get("kind","source_observation"),"text":fact.get("text",""),"source_ids":";".join(fact.get("source_ids",[])),"source_refs":source_reference_text(fact,summary,language),"case_sha256":digest}
+            row={"domain":endpoint["key"],"kind":fact.get("kind","source_observation"),"text":_localized(fact,"text",language),"source_ids":";".join(fact.get("source_ids",[])),"source_refs":source_reference_text(fact,summary,language),"case_sha256":digest}
             writer.writerow({key:_spreadsheet(row.get(key)) for key in fields})
         for fact in endpoint.get("numeric_values",[]):
             row={**fact,"domain":endpoint["key"],"kind":fact.get("numeric_role","unresolved"),"source_ids":";".join(fact.get("source_ids",[])),"source_refs":source_reference_text(fact,summary,language),"case_sha256":digest}

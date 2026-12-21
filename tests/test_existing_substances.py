@@ -1,5 +1,6 @@
 """Public record routing and presentation regressions, not biological validation."""
 from pathlib import Path
+from io import BytesIO
 import os
 import ssl
 import subprocess
@@ -7,10 +8,13 @@ import sys
 import unittest
 from unittest.mock import Mock, patch
 
+from pypdf import PdfReader
+
 from nora.case_summary import build_case_summary
 from nora.compound_lookup import CompoundCandidate, LookupResult, ToxicityFinding
 from nora.compound_lookup_service import apply_lookup_result, save_lookup_summary
 from nora.compound_review import create_compound_project
+from nora.customer_case_reports import build_customer_case_csv, build_customer_case_pdf
 from nora.existing_substances import LIBRARY, SUBSTANCES, identify, library_result, search_existing, search_term
 from nora.public_https import public_ssl_context
 from nora.toxicology_review import build_toxicology_review
@@ -76,6 +80,20 @@ class ExistingSubstanceTests(unittest.TestCase):
             self.assertEqual((row["species"], row["route"], row["endpoint_keys"]), ("rat", "oral", ["reproductive"]))
             self.assertIn(author, row["source_records"][0]["source_location"])
         self.assertNotEqual(rows[0]["source_finding_ids"], rows[1]["source_finding_ids"])
+
+    def test_report_leads_with_matching_evidence_and_preserves_source_numbers(self):
+        project = create_compound_project("Aspirin")
+        apply_lookup_result(project, library_result("Aspirin"))
+        summary = build_case_summary(project)
+        for language, warning in (("ko", "위출혈"), ("en", "stomach bleeding")):
+            pdf = build_customer_case_pdf(summary, language=language)
+            pages = [" ".join(page.extract_text().split()) for page in PdfReader(BytesIO(pdf)).pages]
+            self.assertIn(warning, pages[0])
+            self.assertIn("125 mg/kg", pages[0])
+            self.assertIn(warning, pages[1])
+            self.assertIn("200 mg/kg", pages[1])
+            self.assertIn("DailyMed", pages[3])
+            self.assertIn(warning, build_customer_case_csv(summary, language=language).decode("utf-8-sig"))
 
     def test_offline_fallback_is_separate_from_failed_attempt_and_previous_edits(self):
         fetch = Mock(return_value=LookupResult(query="CID:2244", status="unavailable"))
