@@ -104,7 +104,7 @@ def _metrics(y, predicted, scores):
             "brier": float(np.mean((scores-y)**2))}
 
 
-def summarize(rows):
+def summarize(rows, *, policies=POLICIES):
     """Re-sample whole scaffolds, using identical weights in each arm."""
     if not rows:
         return {"n": 0}
@@ -119,7 +119,7 @@ def summarize(rows):
     result = {"n": len(y), "positive": int(y.sum()), "n_scaffolds": n, "valid_resamples": int(good.sum()),
               "majority_accuracy": float(np.mean(y == [r["training_majority"] for r in rows])),
               "inside": sum(r["inside"] for r in rows)}
-    for policy in POLICIES:
+    for policy in policies:
         p = np.array([r[policy] for r in rows], dtype=bool)
         score = np.array([r["baseline_score" if policy == "baseline" else "stack_score"] for r in rows])
         metrics = _metrics(y, p, score)

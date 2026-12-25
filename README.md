@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+**External liver comparison** in the known-drug validation view compares 43 non-overlapping LiverTox structures to both frozen models. Select **Metabolite and NAM cases** for the separate Simvastatin and Celecoxib walkthroughs. Structure runs include an optional session-only review for target, metabolite, NAM response and human exposure. [Protocol](docs/LIVERTOX_PROTOCOL_KR.md) · [Results and limitations](docs/LINKED_REVIEW_KR.md)
+
 **Validate on known drugs** compares structure-only predictions against three FDA public concern datasets. Scaffold-disjoint cross-validation and the historical holdout are reported separately. The descriptor stack is a secondary comparison with no automatic change to the original decision. [Methods and results](docs/NME_REPLAY_KR.md)
 
 **Existing substance review** accepts names, synonyms, CAS numbers and explicit PubChem identifiers such as `CID:2244`. Five [source-linked examples](README_KR.md#기존-물질-독성-검토) also open without a network search. Each opens a separate review. Public references remain distinct from reviewer notes, measured NAM inputs and evidence approvals.

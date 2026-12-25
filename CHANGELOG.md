@@ -2,6 +2,11 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.23.0] - 2026-12-25
+
+- Added a LiverTox comparison of 43 structures across 42 non-overlapping scaffolds, with cohort filters, outcome files and source checks. Kept existing model decisions unchanged.
+- Added two public examples and session-only linking of parent and metabolite screens, pharmacology and assay-to-exposure evidence. Mixed-analyte comparisons are blocked.
+
 ## [0.22.0] - 2026-12-21
 
 - Added reproducible five-fold structure-only evaluation across 1,044 parent structures and 1,774 organ labels, with the original test partitions reported separately.

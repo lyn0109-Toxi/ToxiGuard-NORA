@@ -105,6 +105,18 @@ def _case_view(rows, policy, language):
 def render_nme_validation(language="ko"):
     t = _local(language)
     st.markdown("### "+t("기존 약물을 신약처럼 검증", "Held-out drug validation"))
+    modes={"cv":t("내부 교차검증","Internal validation"),
+           "livertox":t("간독성 외부 비교","External liver comparison"),
+           "sources":t("대사체·NAMs 사례","Metabolite and NAM cases")}
+    page=st.radio(t("검토 자료","Review data"),list(modes),format_func=modes.get,
+                  horizontal=True,key="nme_section")
+    if page!="cv":
+        from .linked_workbench import render_examples, render_external
+        if page=="livertox":
+            render_external(language)
+        else:
+            render_examples(language)
+        return
     st.caption(t("이름과 공개 분류를 입력에서 제외하고 SMILES로 예측했습니다. 한 구조가 장기별로 여러 번 집계될 수 있습니다.",
                  "Only structure features were used. One structure can contribute to several organs."))
     try:

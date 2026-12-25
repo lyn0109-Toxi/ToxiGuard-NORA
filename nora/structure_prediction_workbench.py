@@ -179,6 +179,11 @@ def _render_run(run, language, key):
     st.warning(_l("로컬 모델의 분류 점수입니다. 환자 발생률·실측 독성값·허가 적격성을 뜻하지 않으며 R0–R5에 자동 반영하지 않습니다.",
                   "Local model classification scores are not patient incidence, measured toxicity or regulatory qualification. No automatic R0–R5 adoption.", language))
     report = run.get("report", {})
+    if any(r.get("key")=="liver" and r.get("status")=="predicted" for r in report.get("endpoints",[])):
+        st.caption(_l("LiverTox 외부 비교에서 간 모델은 음성 30개 중 28개를 양성으로 분류했습니다. 범위 밖의 양성 점수는 판단을 보류하세요.",
+                      "In a LiverTox comparison, 28 of 30 negatives were classified positive. Defer interpretation outside the liver model domain.",language))
+    from .linked_workbench import render_linked_run
+    render_linked_run(run, language, key+"_linked")
     if report.get("nme_comparison"):
         from .nme_workbench import render_companion
         render_companion(report, language, key)
