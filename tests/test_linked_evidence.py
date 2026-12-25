@@ -153,7 +153,9 @@ with tempfile.TemporaryDirectory() as tmp:
     before=deepcopy(app.session_state.qa_project.to_dict())
     def select(items,suffix):
         return next(x for x in items if x.key and x.key.endswith(suffix))
+    assert not any("Metabolites, targets" in panel.label for panel in app.expander)
     select(app.checkbox,"_linked_enable").check().run()
+    assert select(app.checkbox,"_liver_met").label=="Screen a metabolite SMILES"
     select(app.checkbox,"_liver_met").check().run()
     for field,v in [("name","Test M"),("source","Test source"),("smiles","CC=O")]:
         select(app.text_input,"_10_"+field).input(v)

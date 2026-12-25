@@ -120,7 +120,10 @@ def render_examples(language):
 
 def render_linked_run(run, language, key):
     t=_lang(language)
-    with st.expander(t("대사체·표적·노출·NAMs 통합 검토","Metabolites, targets, exposure and NAMs")):
+    # An expander inside the prediction expander loses its open state when
+    # the transient save confirmation above it disappears on the first rerun.
+    with st.container(border=True):
+        st.markdown("**"+t("대사체·표적·노출·NAMs 통합 검토","Metabolites, targets, exposure and NAMs")+"**")
         st.caption(t("현재 저장한 구조에 연결합니다. 원자료는 이 세션과 다운로드에만 보관됩니다. 공개 데모에는 공개 자료만 사용하세요.",
                      "Linked to this saved structure. Session and download only. Use only public data in the demo."))
         if not st.checkbox(t("추가 근거 입력","Enter supporting evidence"),key=key+"_enable"):
