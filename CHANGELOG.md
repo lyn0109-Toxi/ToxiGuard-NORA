@@ -2,6 +2,11 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.24.0] - 2026-12-25
+
+- Added local assay matching, measured NAM contributions to SMILES predictions, four paired evaluation arms, a separate additional review cohort and per-structure visual exports.
+- Preserved original decisions after mixed holdout performance. No automatic R0–R5 changes.
+
 ## [0.23.0] - 2026-12-25
 
 - Added a LiverTox comparison of 43 structures across 42 non-overlapping scaffolds, with cohort filters, outcome files and source checks. Kept existing model decisions unchanged.

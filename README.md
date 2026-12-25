@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+**Validate on known drugs → NAM fusion ML** compares 987 paired organ predictions with Tox21 and DILImap measurements. Structure runs can compare local public profiles or a documented manual panel. Misses increased on the fixed holdout. The comparison preserves original alerts and R0–R5. [Protocol and limitations](docs/NAM_FUSION_PROTOCOL_KR.md)
+
 **External liver comparison** in the known-drug validation view compares 43 non-overlapping LiverTox structures to both frozen models. Select **Metabolite and NAM cases** for the separate Simvastatin and Celecoxib walkthroughs. Structure runs include an optional session-only review for target, metabolite, NAM response and human exposure. [Protocol](docs/LIVERTOX_PROTOCOL_KR.md) · [Results and limitations](docs/LINKED_REVIEW_KR.md)
 
 **Validate on known drugs** compares structure-only predictions against three FDA public concern datasets. Scaffold-disjoint cross-validation and the historical holdout are reported separately. The descriptor stack is a secondary comparison with no automatic change to the original decision. [Methods and results](docs/NME_REPLAY_KR.md)

@@ -104,7 +104,7 @@ def _metrics(y, predicted, scores):
             "brier": float(np.mean((scores-y)**2))}
 
 
-def summarize(rows, *, policies=POLICIES):
+def summarize(rows, *, policies=POLICIES, score_fields=None):
     """Re-sample whole scaffolds, using identical weights in each arm."""
     if not rows:
         return {"n": 0}
@@ -117,11 +117,13 @@ def summarize(rows, *, policies=POLICIES):
     pos, neg = resample(y), resample(~y)
     good = (pos > 0) & (neg > 0)
     result = {"n": len(y), "positive": int(y.sum()), "n_scaffolds": n, "valid_resamples": int(good.sum()),
-              "majority_accuracy": float(np.mean(y == [r["training_majority"] for r in rows])),
               "inside": sum(r["inside"] for r in rows)}
+    if "training_majority" in rows[0]:
+        result["majority_accuracy"] = float(np.mean(y == [r["training_majority"] for r in rows]))
     for policy in policies:
         p = np.array([r[policy] for r in rows], dtype=bool)
-        score = np.array([r["baseline_score" if policy == "baseline" else "stack_score"] for r in rows])
+        field = score_fields[policy] if score_fields else ("baseline_score" if policy == "baseline" else "stack_score")
+        score = np.array([r[field] for r in rows])
         metrics = _metrics(y, p, score)
         tp, tn = resample(y & p)[good], resample(~y & ~p)[good]
         estimates = {"accuracy": (tp+tn)/(pos[good]+neg[good]),
