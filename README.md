@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+**Held-out drug validation → Ensemble and uncertainty** compares three models and their average with and without measured assays. Inspect prediction sets, group reviews by structure and open fragment maps after structure prediction. The existing alert rules remain in use. [Protocol and results](docs/ORGAN_ENSEMBLE_KR.md)
+
 **Held-out drug validation → Misses and deferrals** compares missed reference positives with the cost of additional review flags. It also includes a separately screened renal drug table and two additional proximal tubule panels. [Protocol and results](docs/ORGAN_REVIEW_KR.md)
 
 **Held-out drug validation → Liver & kidney calibration** compares structure, measured NAMs, optional human free Cmax and calibration. Fixed holdout accuracy decreased in both organs. This comparison leaves alerts and R0–R5 unchanged. [Methods and limitations](docs/ORGAN_CALIBRATION_KR.md)

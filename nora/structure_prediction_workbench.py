@@ -183,6 +183,8 @@ def _render_run(run, language, key):
         st.caption(_l("LiverTox 외부 비교에서 간 모델은 음성 30개 중 28개를 양성으로 분류했습니다. 범위 밖의 양성 점수는 판단을 보류하세요.",
                       "In a LiverTox comparison, 28 of 30 negatives were classified positive. Defer interpretation outside the liver model domain.",language))
     from .linked_workbench import render_linked_run
+    from .ensemble_workbench import render_screen as render_ensemble
+    render_ensemble(run,language,key+"_ensemble_"+run["run_id"])
     from .nam_workbench import render_screen
     from .organ_workbench import render_screen as render_organ_screen
     render_organ_screen(run,language,key+"_organ_panel_"+run["run_id"])

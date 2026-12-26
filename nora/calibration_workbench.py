@@ -149,6 +149,9 @@ def render_screen(run,language,key):
                               "NTR_scores.json","application/json",key=key+"_json")
         elif result["public"] and organ_review.for_structure(run["structure"]["canonical_smiles"]):
             render_case(result,run,language)
+        if manual is not None and result["results"]:
+            from .ensemble_workbench import render_screen as manual_ensemble
+            manual_ensemble(run,language,key+"_manual_ensemble",manual=manual)
         reasons = {"unavailable":("기존 모델 미평가","Model unavailable"),
                    "insufficient":("연결 실측 부족","Insufficient measurements"),
                    "related_or_outside":("유사 참조 구조 또는 적용 범위 밖","Related reference or outside domain"),

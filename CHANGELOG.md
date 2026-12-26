@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.30.0] - 2026-12-26
+
+- Compare Random Forest, XGBoost and MLP on held-out scaffolds, including a paired analysis of assay inputs.
+- Show class-conditional prediction sets, missed positives, false alerts and deferrals for liver and kidney.
+- Add local fragment maps and follow-up assay suggestions. Group existing reviews by structure without suppressing any organ flags or changing R0–R5.
+
 ## [0.29.0] - 2026-12-26
 
 - Retain either liver or renal model's positive flag in research comparisons, defer uncertain interpretations and report all additional false positives.
