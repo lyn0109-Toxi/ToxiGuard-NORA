@@ -2,6 +2,11 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.25.0] - 2026-12-26
+
+- Added cardiomyocyte and human proximal tubule assay comparisons with scaffold exclusion, plus an hERG flux analysis against DICTrank.
+- Included per-structure measurement review, input checks and paired exports. Original alerts remain unchanged.
+
 ## [0.24.0] - 2026-12-25
 
 - Added local assay matching, measured NAM contributions to SMILES predictions, four paired evaluation arms, a separate additional review cohort and per-structure visual exports.

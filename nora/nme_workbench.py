@@ -107,10 +107,15 @@ def render_nme_validation(language="ko"):
     st.markdown("### "+t("기존 약물을 신약처럼 검증", "Held-out drug validation"))
     modes={"cv":t("내부 교차검증","Internal validation"),
            "fusion":t("NAMs 결합 ML","NAM fusion ML"),
+           "organs":t("심장·신장 실측","Heart and kidney assays"),
            "livertox":t("간독성 외부 비교","External liver comparison"),
            "sources":t("대사체·NAMs 사례","Metabolite and NAM cases")}
     page=st.radio(t("검토 자료","Review data"),list(modes),format_func=modes.get,
                   horizontal=True,key="nme_section")
+    if page=="organs":
+        from .organ_workbench import render_validation
+        render_validation(language)
+        return
     if page=="fusion":
         from .nam_workbench import render_validation
         render_validation(language)

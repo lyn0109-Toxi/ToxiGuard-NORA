@@ -184,6 +184,8 @@ def _render_run(run, language, key):
                       "In a LiverTox comparison, 28 of 30 negatives were classified positive. Defer interpretation outside the liver model domain.",language))
     from .linked_workbench import render_linked_run
     from .nam_workbench import render_screen
+    from .organ_workbench import render_screen as render_organ_screen
+    render_organ_screen(run,language,key+"_organ_panel_"+run["run_id"])
     render_screen(run,language,key+"_nam_"+run["run_id"])
     render_linked_run(run, language, key+"_linked")
     if report.get("nme_comparison"):
