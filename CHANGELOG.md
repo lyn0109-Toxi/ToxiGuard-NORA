@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.28.0] - 2026-12-26
+
+- Link HepG2, HEK293 viability, BSEP inhibition and optional human free Cmax to the liver and renal research models.
+- Compare paired held-out predictions, error transitions and calibration. Preserve the original alerts and R0–R5.
+- Add a bilingual dashboard, session-only assay entry, reproducible source audit and PNG, CSV and JSON exports.
+
 ## [0.27.0] - 2026-12-26
 
 - Fit cardiac proxies with structure, hERG binding and optional exposure. Audit 255 QT labeling records separately from development.

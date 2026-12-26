@@ -188,6 +188,8 @@ def _render_run(run, language, key):
     render_organ_screen(run,language,key+"_organ_panel_"+run["run_id"])
     from .exposure_validation_workbench import render_screen as render_exposure_screen
     render_exposure_screen(run,language,key+"_human_exposure_"+run["run_id"])
+    from .calibration_workbench import render_screen as render_calibration
+    render_calibration(run,language,key+"_calibration_"+run["run_id"])
     render_screen(run,language,key+"_nam_"+run["run_id"])
     render_linked_run(run, language, key+"_linked")
     if report.get("nme_comparison"):
