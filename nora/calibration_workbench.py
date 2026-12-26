@@ -124,14 +124,17 @@ def render_screen(run,language,key):
             if not manual:
                 return
         try:
-            result = oc.screen(run,manual)
+            from . import organ_review
+            result = organ_review.screen(run,manual)
         except ERRORS:
             st.warning(t("단일 구조, 모델 버전, 양수 농도와 단위를 확인하세요. BSEP 하한은 100 µM 이상만 허용합니다.",
                          "Check single structure, model release and positive concentrations. BSEP lower bounds must be ≥100 µM."))
             return
+        from .review_workbench import render_case
         if result["results"]:
             chart = scores_png(result,language)
             st.image(chart,width="stretch")
+            render_case(result,run,language)
             st.caption(t("기존 약물은 해당 골격을 뺀 교차검증 점수입니다. 연구용으로만 비교하며 기존 경보는 유지합니다.",
                          "Known drugs use scaffold-excluded scores. Research comparison only. Alerts stay active."))
             if any(r["free_extrapolation"] for r in result["results"]):
@@ -144,6 +147,8 @@ def render_screen(run,language,key):
             a.download_button(t("점수 그래프 PNG","Score PNG"),chart,"NTR_scores.png","image/png",key=key+"_png")
             b.download_button(t("간·신장 연구 점수 JSON","Liver and kidney scores JSON"),_bytes(result),
                               "NTR_scores.json","application/json",key=key+"_json")
+        elif result["public"] and organ_review.for_structure(run["structure"]["canonical_smiles"]):
+            render_case(result,run,language)
         reasons = {"unavailable":("기존 모델 미평가","Model unavailable"),
                    "insufficient":("연결 실측 부족","Insufficient measurements"),
                    "related_or_outside":("유사 참조 구조 또는 적용 범위 밖","Related reference or outside domain"),

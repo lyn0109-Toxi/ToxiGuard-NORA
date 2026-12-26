@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.29.0] - 2026-12-26
+
+- Retain either liver or renal model's positive flag in research comparisons, defer uncertain interpretations and report all additional false positives.
+- Audit a separate renal drug table against reference chemistry and PubChem identity. Add HPTC-B and HK-2 comparisons on common held-out scaffolds.
+- Show review status for public or manually entered assays, without changing scores, project evidence or R0–R5.
+
 ## [0.28.0] - 2026-12-26
 
 - Link HepG2, HEK293 viability, BSEP inhibition and optional human free Cmax to the liver and renal research models.

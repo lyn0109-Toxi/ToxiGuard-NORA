@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+**Held-out drug validation → Misses and deferrals** compares missed reference positives with the cost of additional review flags. It also includes a separately screened renal drug table and two additional proximal tubule panels. [Protocol and results](docs/ORGAN_REVIEW_KR.md)
+
 **Held-out drug validation → Liver & kidney calibration** compares structure, measured NAMs, optional human free Cmax and calibration. Fixed holdout accuracy decreased in both organs. This comparison leaves alerts and R0–R5 unchanged. [Methods and limitations](docs/ORGAN_CALIBRATION_KR.md)
 
 **Exposure and external data → QT fusion ML** compares structure, hERG binding and human free Cmax against a separate QT concern dataset. The research view shows new misses, corrected errors and excluded rows. Free Cmax is optional for manual binding records. [Methods, data and limitations](docs/QT_EXPOSURE_ML_KR.md)
