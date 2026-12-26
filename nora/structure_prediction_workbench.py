@@ -13,7 +13,7 @@ from .structure_prediction_service import (
 )
 from .structure_prediction_visuals import (
     applicability_text, endpoint_label, reference_text,
-    render_structure_endpoint_png, render_structure_prediction_png, unassessed_reason,
+    render_structure_endpoint_png, render_structure_prediction_png, score_text, unassessed_reason,
 )
 from .model_diagnostics import (
     build_model_diagnostics, diagnostic_table, model_diagnostics_csv,
@@ -80,6 +80,22 @@ def _notice(value, language):
     if isinstance(value, str) and value.endswith("_model_unavailable"):
         return _l("해당 장기의 모델을 불러오지 못해 미평가입니다.", "An organ model could not be loaded; that endpoint is not assessed.", language)
     return _l(*NOTICES[value], language) if isinstance(value, str) and value in NOTICES else _short_reason(value)
+
+
+def _model_result_rows(rows, language):
+    """Text alternative to the organ cards, using the saved model outputs."""
+    labels = {
+        "positive_model_class": _l("양성 모델 분류", "Positive model class", language),
+        "negative_model_class": _l("음성 모델 분류", "Negative model class", language),
+    }
+    unknown = _l("미확인", "Not reported", language)
+    return [{
+        _l("영역", "Endpoint", language): endpoint_label(row, language),
+        _l("모델 점수 (0–1)", "Model score (0–1)", language): score_text(row),
+        _l("모델 분류", "Model class", language): labels.get(row.get("classification"), unknown),
+        _l("분류 임계값", "Classification threshold", language): str(row["threshold"]) if row.get("threshold") is not None else "—",
+        _l("학습구조 유사범위", "Training-similarity range", language): applicability_text(row, language),
+    } for row in rows if row.get("status") == "predicted"]
 
 
 def _render_model_details(report, language):
@@ -208,6 +224,9 @@ def _render_run(run, language, key):
         for index, row in enumerate(modeled):
             with columns[index % len(columns)]:
                 st.image(render_structure_endpoint_png(row, language), width="stretch")
+        st.caption(_l("아래는 카드의 텍스트 대안입니다. 점수는 소수 셋째 자리로 표시하며 환자 발생확률이 아닙니다. 음성 분류나 낮은 점수는 안전성을 입증하지 않습니다.",
+                      "The table is a text alternative to the cards. Scores are shown to three decimals and are not patient event probabilities. A negative class or low score does not establish safety.", language))
+        st.dataframe(_model_result_rows(modeled, language), hide_index=True, width="stretch")
     unsupported = [row for row in rows if row.get("status") != "predicted"]
     if unsupported:
         st.caption(_l("미평가 항목 · 사유 확인 (독성 0을 뜻하지 않음)", "Not assessed · review the reason (does not mean zero toxicity)", language))
@@ -360,3 +379,4 @@ def render_structure_prediction_workbench(project, language="ko", *, on_saved=No
                         st.success(_l("구조 예측을 앱 서버의 프로젝트 저장소에 저장했습니다. 실측 근거·평가 입력·R0–R5는 변경하지 않았습니다.",
                                       "Structure prediction saved to the app-server project store. Measured evidence, assessment inputs and R0–R5 are unchanged.", language))
         _render_saved(project, language, "input")
+
