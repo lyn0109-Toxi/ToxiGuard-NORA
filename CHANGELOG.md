@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.27.0] - 2026-12-26
+
+- Fit cardiac proxies with structure, hERG binding and optional exposure. Audit 255 QT labeling records separately from development.
+- Display four model comparisons, individual misses, paired uncertainty and source links. Keep candidate scores outside decisions and R0-R5.
+- Allow confirmed binding data without human Cmax. Withhold exposure-dependent scores when Cmax is absent.
+
 ## [0.26.0] - 2026-12-26
 
 - Compare a frozen cardiac structure classifier to two external references, with scaffold exclusions, uncertainty and matched exposure analyses.

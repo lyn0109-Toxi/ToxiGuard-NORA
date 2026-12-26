@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+**Exposure and external data → QT fusion ML** compares structure, hERG binding and human free Cmax against a separate QT concern dataset. The research view shows new misses, corrected errors and excluded rows. Free Cmax is optional for manual binding records. [Methods, data and limitations](docs/QT_EXPOSURE_ML_KR.md)
+
 **Validate on known drugs → Exposure and external data** links public binding and hepatocyte measurements with human exposure. It separately audits a frozen structure comparator against two external references. Published ratios are descriptive and leave R0–R5 unchanged. [Sources and protocol](docs/EXPOSURE_VALIDATION_KR.md)
 
 **Validate on known drugs → Heart and kidney assays** compares small, separate TdP and proximal tubular injury models and adds hERG flux to the existing cardiac screen. Structure runs support public and manual measurements. [Study definitions, data attribution and limitations](docs/ORGAN_NAMS_KR.md)

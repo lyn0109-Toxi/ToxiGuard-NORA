@@ -45,6 +45,8 @@ def render_screen(run,language,key):
                      "Review the single structure and model version, then run prediction again."))
         return
     _case(report,language,key)
+    from .qt_workbench import render_candidate
+    render_candidate(run,language,key+"_qt")
 
 
 def choices():
@@ -61,6 +63,13 @@ def choices():
 
 def render_validation(language):
     t = _local(language)
+    section = st.radio(t("노출 분석","Exposure analysis"),["lookup","ml"],horizontal=True,
+                       format_func=lambda x:t("실측 조회","Measurements") if x=="lookup" else
+                       t("QT 결합 ML","QT fusion ML"),key="exposure_view")
+    if section=="ml":
+        from .qt_workbench import render_validation as render_qt
+        render_qt(language)
+        return
     items = {name:s for s,name in choices().items()}
     names = sorted(items,key=lambda n:(n!="Amiodarone",n.casefold()))
     st.caption(t("심장 결합시험 718건 중 문헌 배수 219건 검산  ·  간세포 IC10과 총 Cmax 142쌍",
