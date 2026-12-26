@@ -169,6 +169,10 @@ def compare_exposure_concentrations(payload: Any) -> dict:
     if not isinstance(assay, dict) or not isinstance(human, dict):
         issue("two_contexts_required", "시험 반응과 사람 노출의 두 입력·출처가 필요합니다.", "Assay response and human exposure inputs and sources are required.")
         assay, human = {}, {}
+    if "analyte" in assay or "analyte" in human:
+        if not _provided(assay.get("analyte")) or assay.get("analyte") != human.get("analyte"):
+            issue("analyte_mismatch", "시험 물질과 사람 노출 자료의 분석 대상이 일치해야 합니다.",
+                  "The assay and human exposure must refer to the same analyte.")
     for label, row in [("assay", assay),("human", human)]:
         required = ["source_reference","source_location","source_excerpt"] + (["readout","system","duration","unbound_basis_reference"] if label=="assay" else ["population","regimen","unbound_basis_reference"])
         for field in required:

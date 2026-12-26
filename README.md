@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+**Validate on known drugs → Exposure and external data** links public binding and hepatocyte measurements with human exposure. It separately audits a frozen structure comparator against two external references. Published ratios are descriptive and leave R0–R5 unchanged. [Sources and protocol](docs/EXPOSURE_VALIDATION_KR.md)
+
 **Validate on known drugs → Heart and kidney assays** compares small, separate TdP and proximal tubular injury models and adds hERG flux to the existing cardiac screen. Structure runs support public and manual measurements. [Study definitions, data attribution and limitations](docs/ORGAN_NAMS_KR.md)
 
 **Validate on known drugs → NAM fusion ML** compares 987 paired organ predictions with Tox21 and DILImap measurements. Structure runs can compare local public profiles or a documented manual panel. Misses increased on the fixed holdout. The comparison preserves original alerts and R0–R5. [Protocol and limitations](docs/NAM_FUSION_PROTOCOL_KR.md)

@@ -31,6 +31,15 @@ class ExposureComparisonTests(unittest.TestCase):
         if code:self.assertIn(code,[x['code'] for x in report['issues']])
         return report
 
+    def test_mismatched_analytes_are_never_divided(self):
+        p=example()
+        p["assay"]["analyte"]="parent"
+        self.blocked(p,"analyte_mismatch")
+        p["human"]["analyte"]="metabolite"
+        self.blocked(p,"analyte_mismatch")
+        p["human"]["analyte"]="parent"
+        self.assertEqual(compare_exposure_concentrations(p)["ratio"],100)
+
     def test_unbound_herg_to_human_cmax_molar_units(self):
         r=compare_exposure_concentrations(example())
         self.assertEqual(r['status'],'calculated_conditional')

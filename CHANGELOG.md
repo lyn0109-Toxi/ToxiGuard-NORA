@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.26.0] - 2026-12-26
+
+- Compare a frozen cardiac structure classifier to two external references, with scaffold exclusions, uncertainty and matched exposure analyses.
+- Link exact structures to SPD binding and human exposure data and to DILImap hepatocyte measurements. Withhold ratios for bounds and conflicting identities.
+- Add bilingual figures, source rows and case audits. Preserve existing decisions and prevent manual comparisons across analytes.
+
 ## [0.25.0] - 2026-12-26
 
 - Added cardiomyocyte and human proximal tubule assay comparisons with scaffold exclusion, plus an hERG flux analysis against DICTrank.

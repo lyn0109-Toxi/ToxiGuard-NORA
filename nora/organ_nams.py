@@ -5,6 +5,7 @@ import math
 
 import numpy as np
 from . import nam_fusion as nam
+from . import __version__
 from .nme_screen import descriptors
 
 KEYS=("cardiac","kidney")
@@ -172,7 +173,7 @@ def screen(run,manual=None):
     data,calls=release()
     results={}
     info=dict(structure_sha256=public["structure_sha256"],run_id=public["run_id"],smiles=s,
-              software="NTR 0.25.0",model_sha256=SHA,source_urls=SOURCES,manual=manual is not None,
+              software="NTR "+__version__,model_sha256=SHA,source_urls=SOURCES,manual=manual is not None,
               purpose="research_only",authorizes_decision=False,results=results)
     if not supported(s):
         raise ValueError("Unsupported structure")
