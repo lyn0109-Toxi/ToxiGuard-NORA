@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+In **Sensitivity and false alarms**, compare held-out drug classifications and a separate 3,348-structure hERG patch-clamp sample. Use **Prioritize NAM evidence** after local structure prediction. Experimental cutoffs do not modify alerts or R0–R5. [Design and results (KO)](docs/SENSITIVE_KR.md)
+
 **Validate on known drugs → Graph and assay evaluation** compares four molecular graph outputs with eight public assays. A separate FDA comparison keeps the existing alerts in place. Open **Graph model and eight public assays** after a structure prediction to check actual measurements and mismatches. [Method and results](docs/GRAPH_NAMS_KR.md)
 
 **Held-out drug validation → Ensemble and uncertainty** compares three models and their average with and without measured assays. Inspect prediction sets, group reviews by structure and open fragment maps after structure prediction. The existing alert rules remain in use. [Protocol and results](docs/ORGAN_ENSEMBLE_KR.md)

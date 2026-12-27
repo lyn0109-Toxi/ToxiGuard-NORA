@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.32.0] - 2026-12-27
+
+- Added paired error comparisons with fold-specific calibration, asymmetric loss and an exploratory specificity floor.
+- Audited the direction of signed hERG measurements against the authors' blocker lists and assessed 3,348 distinct structures on held-out scaffolds.
+- Added bilingual per-structure NAM review priorities and exports. Existing alerts and R0–R5 remain unchanged.
+
 ## [0.31.0] - 2026-12-27
 
 - Link eight public BioAssays by structure, retaining assay and substance identifiers. Compare independent scaffold groups and alternate readouts for membranes, hERG and AChE.
