@@ -31,7 +31,8 @@ def scope(app):
 
 def complete(app):
     s=scope(app)
-    text={'assay_value':'10','readout':'hERG current','system':'Recombinant human hERG cell system',
+    text={'assay_analyte':'Synthetic candidate','human_analyte':'Synthetic candidate',
+          'assay_value':'10','readout':'hERG current','system':'Recombinant human hERG cell system',
           'duration':'Acute equilibrium','assay_basis_ref':'Measured free concentration in medium',
           'assay_source':'Synthetic assay fixture','assay_location':'Table2','human_value':'100',
           'population':'Healthy adults','regimen':'Steady state, studied regimen',
@@ -86,6 +87,15 @@ class UiTests(unittest.TestCase):
         self.assertIsNone(app.session_state[s+'_report']['ratio'])
         self.assertTrue(app.warning)
 
+    def test_missing_analyte_after_valid_run_withholds_ratio(self):
+        app=self.start();s=complete(app);submit(app)
+        self.assertTrue(app.metric)
+        app.text_input(key=s+'_human_analyte').input('')
+        submit(app)
+        self.assertFalse(app.metric)
+        self.assertIsNone(app.session_state[s+'_report']['ratio'])
+        self.assertIn('analyte_mismatch',[item['code'] for item in app.session_state[s+'_report']['issues']])
+
     def test_project_compound_and_endpoint_switch_do_not_show_another_ratio(self):
         from nora.compound_review import create_compound_project
         from nora.endpoint_profiles import PROFILE_BY_KEY
@@ -112,7 +122,8 @@ class ExposureWorkbenchUiTests(unittest.TestCase):
         r=subprocess.run([sys.executable,'-B','-c',CHILD],cwd=ROOT,
                          env={**os.environ,'PYTHONDONTWRITEBYTECODE':'1'},capture_output=True,text=True,timeout=120)
         self.assertEqual(r.returncode,0,r.stdout+r.stderr)
-        self.assertIn('Ran 4 tests',r.stderr)
+        self.assertIn('Ran 5 tests',r.stderr)
 
 
 if __name__=='__main__':unittest.main()
+

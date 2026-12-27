@@ -28,6 +28,8 @@ def render_exposure_comparison_workbench(project, language="ko", *, key="exposur
     endpoint=profile.key;scope=_scope(project,endpoint,key)
     st.caption(l("조건부 농도비입니다. 안전역·안전용량·환자 독성확률이 아니며 R0-R5를 변경하지 않습니다. 입력은 세션과 다운로드에만 보관합니다.",
                  "Conditional concentration ratio, not a safety margin, safe dose or patient toxicity probability. No R0-R5 changes; session and download only."))
+    st.caption(l("두 출처의 분석 대상과 물질 형태를 각각 확인하고 같은 대상을 입력하세요. 입력 문구 일치만으로 동일성이 검증되지는 않습니다.",
+                 "Check the analyte and chemical form in each source and enter the same analyte. Matching text alone does not verify identity."))
     with st.form(scope+"_form"):
         st.write(l("현재 영역: ","Active endpoint: ")+(profile.en if language=="en" else profile.ko))
         payload=concentration_fields(scope, endpoint, language)
@@ -43,6 +45,18 @@ def render_exposure_comparison_workbench(project, language="ko", *, key="exposur
         context=report.get('input_context',{})
         if context.get('project_id')!=project.project_id or context.get('endpoint_key')!=endpoint:
             return None
+        assay = context.get("assay")
+        human = context.get("human")
+        if (report.get("status") == "calculated_conditional"
+                and (not isinstance(assay, dict) or not isinstance(human, dict)
+                     or not assay.get("analyte") or not human.get("analyte"))):
+            previous_time = report.get("created_at_utc")
+            report = compare_exposure_concentrations(context)
+            if isinstance(previous_time, str):
+                report["created_at_utc"] = previous_time
+            st.session_state[scope+"_report"] = report
+            st.warning(l("이전에 제출한 결과의 분석 대상이 누락되어 비교를 보류했습니다. 두 출처를 확인하고 다시 제출하세요.",
+                         "The previous result lacks analyte information and is now withheld. Verify both sources and resubmit."))
         st.caption(l("아래는 최근 제출한 입력의 결과입니다. 폼을 바꿨다면 다시 계산하세요.",
                      "Below is the last submitted input result. Recalculate after changing the form."))
         if report.get('status')=='calculated_conditional':
@@ -78,6 +92,8 @@ def concentration_fields(scope, endpoint, language, *, analytes=()):
         st.markdown(l("**시험 반응 농도**","**Assay response concentration**"))
         if analytes:
             assay_id=choose_analyte(l("시험 분석물","Assay analyte"),"assay_analyte")
+        else:
+            assay_id=t("시험 원문의 분석 대상 명칭","Assay source analyte name","assay_analyte")
         av=t("확인된 반응 농도값","Reported response concentration","assay_value")
         au=choice("시험 농도 단위","Assay concentration unit",list(UNITS),"assay_unit")
         am=choice("원문의 반응 지표","Source response metric",list(METRICS),"assay_metric")
@@ -96,6 +112,8 @@ def concentration_fields(scope, endpoint, language, *, analytes=()):
         st.markdown(l("**사람 유리 Cmax**","**Human unbound Cmax**"))
         if analytes:
             human_id=choose_analyte(l("사람 노출 분석물","Human PK analyte"),"human_analyte")
+        else:
+            human_id=t("사람 노출 원문의 분석 대상 명칭","Human exposure source analyte name","human_analyte")
         hv=t("확인된 사람 유리 Cmax값","Reported human unbound Cmax","human_value")
         hu=choice("사람 농도 단위","Human concentration unit",list(UNITS),"human_unit")
         population=t("대상집단·노출 시나리오","Population / exposure scenario","population")
@@ -115,7 +133,7 @@ def concentration_fields(scope, endpoint, language, *, analytes=()):
              "human":{"value":hv,"unit":hu,"metric":"Cmax","species":"human","qualifier":"exact_point",
                       "population":population,"regimen":regimen,"concentration_basis":hb,"unbound_basis_reference":hbref,
                       "source_reference":hsrc,"source_location":hloc,"source_excerpt":hexcerpt}}
-    if analytes:
-        payload["assay"]["analyte"]=assay_id
-        payload["human"]["analyte"]=human_id
+    payload["assay"]["analyte"]=assay_id
+    payload["human"]["analyte"]=human_id
     return payload
+

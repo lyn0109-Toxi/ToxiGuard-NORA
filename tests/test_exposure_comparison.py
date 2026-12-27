@@ -8,14 +8,14 @@ from nora.exposure_comparison import compare_exposure_concentrations, exposure_c
 def example():
     # Deliberately synthetic arithmetic fixture, not CKD-508 measurements.
     return {'project_id':'SYNTHETIC-PROJECT','compound_name':'Synthetic candidate','endpoint_key':'cardiac',
-        'assay':{'value':'10','unit':'uM','metric':'IC50','numeric_role':'toxicity_response',
+        'assay':{'analyte':'parent','value':'10','unit':'uM','metric':'IC50','numeric_role':'toxicity_response',
                  'endpoint_key':'cardiac','readout_id':'cardiac_ion_current','readout':'hERG current',
                  'system':'Recombinant human hERG cell system','duration':'acute equilibrium',
                  'concentration_basis':'unbound_measured','qualifier':'exact_point',
                  'unbound_basis_reference':'Measured free concentration in assay medium',
                  'source_reference':'Synthetic assay fixture','source_location':'Table 2',
                  'source_excerpt':'Unbound hERG IC50 was 10 uM.'},
-        'human':{'value':'100','unit':'nM','metric':'Cmax','species':'human','population':'Healthy adults',
+        'human':{'analyte':'parent','value':'100','unit':'nM','metric':'Cmax','species':'human','population':'Healthy adults',
                  'regimen':'Steady state at the studied regimen','concentration_basis':'unbound_reported',
                  'qualifier':'exact_point','unbound_basis_reference':'Reported free plasma concentration',
                  'source_reference':'Synthetic human PK fixture','source_location':'Table 3',
@@ -34,6 +34,7 @@ class ExposureComparisonTests(unittest.TestCase):
     def test_mismatched_analytes_are_never_divided(self):
         p=example()
         p["assay"]["analyte"]="parent"
+        del p["human"]["analyte"]
         self.blocked(p,"analyte_mismatch")
         p["human"]["analyte"]="metabolite"
         self.blocked(p,"analyte_mismatch")
@@ -234,3 +235,4 @@ class ExposureComparisonTests(unittest.TestCase):
 
 
 if __name__=='__main__':unittest.main()
+
