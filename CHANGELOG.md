@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.34.0] - 2026-12-27
+
+- Linked rat proximal tubule viability and human OCT2 measurements to exact structures.
+- Compared additional renal reviews with and without the renal panel in three cohorts. No automatic alert changes.
+- Added Korean and English evidence cards and a review of the 25 new misses from the previous experiment.
+
 ## [0.33.0] - 2026-12-27
 
 - Added 24 h cell viability, sodium and calcium channel data and a separate 110-drug human liver microtissue comparison.

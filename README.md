@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+Open **Renal misses** to compare extra reviews with and without renal measurements. **Renal evidence and reasons for holding** shows available assay values after structure prediction. [Methods and limitations (KO)](docs/RENAL_KR.md)
+
 Open **Exposure and false alarms** to compare assay and exposure models against paired baseline errors. After structure prediction, open **Exposure review and meeting brief** for an offline PDF, concentrations and hold reasons. [Methods and limitations (KO)](docs/MARGIN_KR.md)
 
 In **Sensitivity and false alarms**, compare held-out drug classifications and a separate 3,348-structure hERG patch-clamp sample. Use **Prioritize NAM evidence** after local structure prediction. Experimental cutoffs do not modify alerts or R0–R5. [Design and results (KO)](docs/SENSITIVE_KR.md)
