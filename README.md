@@ -6,6 +6,8 @@
 ![Ontology](https://img.shields.io/badge/Ontology-TG--PTO--ET-138A82)
 ![License](https://img.shields.io/badge/License-Proprietary-10243F)
 
+Switch languages while keeping case filters and review selections. Under **Held-out drug validation → Renal analogues**, inspect three public structures and paired errors. The graph model missed more positives and leaves alerts unchanged. [Methods and results in Korean](docs/ANALOGUES_KR.md)
+
 **NTR** stands for **Nonclinical Toxicity Review**.
 
 Open **Renal misses** to compare extra reviews with and without renal measurements. **Renal evidence and reasons for holding** shows available assay values after structure prediction. [Methods and limitations (KO)](docs/RENAL_KR.md)

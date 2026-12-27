@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.35.0] - 2026-12-27
+
+- Completed English rule translations and localized assessment presets. Retain searches, saved project selection and case filters across languages.
+- Added a renal graph and three distinct reference scaffolds per query with bilingual visual exports.
+- Retained existing decisions after more missed positives in scaffold validation.
+
 ## [0.34.0] - 2026-12-27
 
 - Linked rat proximal tubule viability and human OCT2 measurements to exact structures.

@@ -108,17 +108,20 @@ def verify_sidebar_transitions():
     store.save(project_a)
     store.save(project_b)
     app = start(project_a, demo_session_id=session_id)
-    selector = app.selectbox(key="saved_project_selector_en")
+    selector = app.selectbox(key="saved_project_selector")
     assert any(project_a.project_id[-6:] in option for option in selector.options)
     assert any(project_b.project_id[-6:] in option for option in selector.options)
     question_key = f"{project_a.project_id}_liver_cou_question"
     app.text_area(key=question_key).input("A question saved before loading another project")
     save_inputs(app)
-    app.selectbox(key="saved_project_selector_en").set_value(project_b.project_id).run()
+    app.selectbox(key="saved_project_selector").set_value(project_b.project_id).run()
+    for locale in ("한국어", "English"):
+        app.radio(key="nora_language").set_value(locale).run()
+        assert app.selectbox(key="saved_project_selector").value == project_b.project_id
     app.button(key=f"load_saved_{project_a.project_id}").click().run()
     assert not app.exception, [item.message for item in app.exception]
     assert app.session_state["nora_project"].project_id == project_b.project_id
-    app.selectbox(key="saved_project_selector_en").set_value(project_a.project_id).run()
+    app.selectbox(key="saved_project_selector").set_value(project_a.project_id).run()
     app.button(key=f"load_saved_{project_b.project_id}").click().run()
     assert app.session_state["nora_project"].assessment_input.context_of_use.question_of_interest == "A question saved before loading another project"
     app.radio(key="nav_page").set_value("assessment").run()
@@ -135,7 +138,7 @@ def verify_sidebar_transitions():
     # Loading the same project remains an explicit restore of its saved state.
     restored.assessment_input.context_of_use.question_of_interest = "Unsaved session-only edit"
     app.run()
-    app.selectbox(key="saved_project_selector_en").set_value(project_a.project_id).run()
+    app.selectbox(key="saved_project_selector").set_value(project_a.project_id).run()
     app.button(key=f"load_saved_{project_a.project_id}").click().run()
     assert not app.exception, [item.message for item in app.exception]
     assert app.session_state["nora_project"].assessment_input.context_of_use.question_of_interest == expected
@@ -170,14 +173,14 @@ def verify_replacements_and_deletion():
     other = create_compound_project("Synthetic deleted other review")
     store.save(other)
     app.run()
-    app.selectbox(key="saved_project_selector_en").set_value(other.project_id).run()
+    app.selectbox(key="saved_project_selector").set_value(other.project_id).run()
     app.button(key=f"delete_saved_{project.project_id}").click().run()
     assert not app.exception, [item.message for item in app.exception]
     assert app.session_state["nora_project"].project_id == project.project_id
     assert store.load(other.project_id) is None
     # Deleting the active record clears its editor. Later autosave transitions
     # must not recreate the explicitly deleted record from an old live object.
-    app.selectbox(key="saved_project_selector_en").set_value(project.project_id).run()
+    app.selectbox(key="saved_project_selector").set_value(project.project_id).run()
     app.button(key=f"delete_saved_{project.project_id}").click().run()
     assert not app.exception, [item.message for item in app.exception]
     blank = app.session_state["nora_project"]

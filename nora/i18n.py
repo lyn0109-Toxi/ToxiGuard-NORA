@@ -193,6 +193,10 @@ PAGE_KEYS = {
 }
 
 VALUE_EN: dict[str, str] = {
+    "미보고": "Not reported",
+    "미확인": "Unconfirmed",
+    "ADME / PK·TK 시험": "ADME / PK·TK study",
+    "간 성상세포": "Hepatic stellate cells",
     # Context of Use
     "AI 독성예측 결과 검증": "Validate AI toxicity prediction",
     "NAM 결과의 사람 관련성 평가": "Assess human relevance of NAM results",
@@ -905,6 +909,7 @@ def internalize_assertion_row(row: dict[str, Any], lang: str = "ko") -> dict[str
 
 AUDIT_ACTION_EN = {
     "프로젝트 생성": "Project created",
+    "성분별 전임상 검토 시작": "Ingredient review started",
     "프로젝트 메타데이터 수정": "Project metadata updated",
     "로컬 프로젝트 저장": "Project saved locally",
     "로컬 프로젝트 불러오기": "Local project loaded",

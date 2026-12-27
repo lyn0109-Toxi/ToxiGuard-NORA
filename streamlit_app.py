@@ -334,6 +334,25 @@ def get_store(
     return _factory(_source_generation, store_schema, workspace)
 
 
+def _generated_title(p: ProjectBundle) -> str | None:
+    """Translate app templates only, leaving source data and names intact."""
+    if not p.audit_events or any(e.action == "프로젝트 메타데이터 수정" for e in p.audit_events):
+        return None
+    if p.compound_name and any(e.action == "성분별 전임상 검토 시작" for e in p.audit_events):
+        if p.project_name == f"성분 검토 · {p.compound_name}":
+            return L("성분 검토", "Ingredient review") + " · " + p.compound_name
+        if p.case_evidence and p.project_name == f"{p.compound_name} · 공개 근거 검토":
+            return p.compound_name + " · " + L("공개 근거 검토", "Public evidence review")
+    if (p.audit_events[0].action == "프로젝트 생성" and p.audit_events[0].detail == p.project_name
+            and p.project_name in {"새 NTR 프로젝트", "New NTR Project"}):
+        return L("새 NTR 프로젝트", "New NTR Project")
+    return None
+
+
+def _display_title(p: ProjectBundle) -> str:
+    return _generated_title(p) or p.project_name
+
+
 def project() -> ProjectBundle:
     if "nora_project" not in st.session_state:
         st.session_state.nora_project = ProjectBundle.new(name=L("새 NTR 프로젝트", "New NTR Project"))
@@ -732,7 +751,7 @@ def header() -> None:
             ontology_version=__ontology_version__,
             rule_version=__rule_set_version__,
             eyebrow=__app_full_name__,
-            project_name=project().project_name,
+            project_name=_display_title(project()),
             compact=True,
             )
     with right:
@@ -839,7 +858,7 @@ def sidebar() -> str:
     <div class="nora-side-mark">N</div>
     <div><strong>{safe_html(__app_name__)}</strong><span>v{safe_html(__version__)} · {safe_html(__ontology_version__)}</span></div>
   </div>
-  <div class="nora-side-project"><span>{safe_html(T('project'))}</span><strong>{safe_html(p.project_name)}</strong></div>
+  <div class="nora-side-project"><span>{safe_html(T('project'))}</span><strong>{safe_html(_display_title(p))}</strong></div>
 </div>
 <div class="nora-side-section">{safe_html(T('workspace'))}</div>
 """,
@@ -859,7 +878,8 @@ def sidebar() -> str:
 
         st.markdown(f'<div class="nora-side-section">{safe_html(T("project_management"))}</div>', unsafe_allow_html=True)
         with st.expander(T("project_management"), expanded=False):
-            name = st.text_input(T("project_name"), value=p.project_name, key=f"project_name_{p.project_id}")
+            name = st.text_input(T("project_name"), value="" if _generated_title(p) else p.project_name,
+                                 placeholder=_display_title(p), key=f"project_name_{p.project_id}")
             owner = st.text_input(T("project_owner"), value=p.owner, key=f"project_owner_{p.project_id}")
             description = st.text_area(T("project_description"), value=p.description, height=75, key=f"project_desc_{p.project_id}")
             if st.button(T("apply_metadata"), use_container_width=True, key=f"meta_apply_{p.project_id}"):
@@ -887,7 +907,7 @@ def sidebar() -> str:
                 T("saved_projects"),
                 [none_option] + list(saved_map),
                 format_func=lambda value, lang=language(): i18n_text("none_selected", lang) if value == none_option else saved_map[value],
-                key=f"saved_project_selector_{language()}",
+                key="saved_project_selector",
             )
             c3, c4 = st.columns(2)
             if c3.button(T("load"), use_container_width=True, disabled=selected_saved == none_option, key=f"load_saved_{p.project_id}"):
@@ -1013,57 +1033,43 @@ def page_consulting_studio() -> None:
     search_term = st.text_input(
         L("사례·물질·질문 검색", "Search cases, assets, or decision questions"),
         placeholder=L("예: Tacrolimus, Tirzepatide, Survivin, License-in", "e.g., Tacrolimus, Tirzepatide, survivin, license-in"),
-        key=f"studio_search_{lang}",
+        key="studio_search",
     ).strip().lower()
 
     f1, f2, f3, f4 = st.columns(4)
-    segment_options = ["__all__"] + sorted({case.customer_segment(lang) for case in CONSULTING_CASES.values()})
-    selected_segment = f1.selectbox(
-        L("고객 유형", "Customer Segment"),
-        segment_options,
-        format_func=lambda value: L("전체 고객", "All Clients") if value == "__all__" else value,
-        key=f"studio_segment_{lang}",
-    )
-    objective_options = ["__all__"] + sorted({case.primary_objective(lang) for case in CONSULTING_CASES.values()})
-    selected_objective = f2.selectbox(
-        L("고객 목적", "Client Objective"),
-        objective_options,
-        format_func=lambda value: L("전체 목적", "All Objectives") if value == "__all__" else value,
-        key=f"studio_objective_{lang}",
-    )
-    asset_options = ["__all__"] + sorted({case.asset(lang) for case in CONSULTING_CASES.values() if case.asset(lang)})
-    selected_asset = f3.selectbox(
-        L("대표 물질·자산", "Flagship Asset"),
-        asset_options,
-        format_func=lambda value: L("전체 물질", "All Assets") if value == "__all__" else value,
-        key=f"studio_asset_{lang}",
-    )
-    scope_options = ["__all__", "engine", "expert"]
-    selected_scope = f4.selectbox(
-        L("자문 범위", "Advisory Scope"),
-        scope_options,
-        format_func=lambda value: {
-            "__all__": L("전체", "All"),
-            "engine": L("현재 엔진 지원", "Engine-supported"),
-            "expert": L("전문가 주도", "Expert-led"),
-        }[value],
-        key=f"studio_scope_{lang}",
-    )
+    # Keep stable internal values and option order across both locales.
+    def case_filter(column, label, all_label, field, key):
+        labels = {"__all__": all_label}
+        for item in CONSULTING_CASES.values():
+            get_value = getattr(item, field)
+            if get_value("ko"):
+                labels[get_value("ko")] = get_value(lang)
+        return column.selectbox(label, list(labels), format_func=labels.__getitem__, key=key)
+
+    selected_segment = case_filter(f1, L("고객 유형", "Customer Segment"), L("전체 고객", "All Clients"),
+                                   "customer_segment", "studio_segment")
+    selected_objective = case_filter(f2, L("고객 목적", "Client Objective"), L("전체 목적", "All Objectives"),
+                                     "primary_objective", "studio_objective")
+    selected_asset = case_filter(f3, L("대표 물질·자산", "Flagship Asset"), L("전체 물질", "All Assets"),
+                                 "asset", "studio_asset")
+    scopes = {"__all__": L("전체", "All"), "engine": L("현재 엔진 지원", "Engine-supported"),
+              "expert": L("전문가 주도", "Expert-led")}
+    selected_scope = f4.selectbox(L("자문 범위", "Advisory Scope"), list(scopes),
+                                  format_func=scopes.__getitem__, key="studio_scope")
 
     filtered_cases = []
     for case in CONSULTING_CASES.values():
         searchable = " ".join(
-            [
-                case.case_id, case.title(lang), case.customer_segment(lang),
-                case.primary_objective(lang), case.decision_question(lang),
-                case.asset(lang), case.trigger(lang), case.case_basis(lang),
-            ]
+            text for locale in ("ko", "en") for text in (
+                case.case_id, case.title(locale), case.customer_segment(locale), case.primary_objective(locale),
+                case.decision_question(locale), case.asset(locale), case.trigger(locale), case.case_basis(locale),
+            )
         ).lower()
-        if selected_segment != "__all__" and case.customer_segment(lang) != selected_segment:
+        if selected_segment != "__all__" and case.customer_segment("ko") != selected_segment:
             continue
-        if selected_objective != "__all__" and case.primary_objective(lang) != selected_objective:
+        if selected_objective != "__all__" and case.primary_objective("ko") != selected_objective:
             continue
-        if selected_asset != "__all__" and case.asset(lang) != selected_asset:
+        if selected_asset != "__all__" and case.asset("ko") != selected_asset:
             continue
         if selected_scope == "engine" and not case.is_engine_supported:
             continue
@@ -1080,7 +1086,7 @@ def page_consulting_studio() -> None:
         L("사례 선택", "Select Case"),
         [case.case_id for case in filtered_cases],
         format_func=lambda value: f"{value} · {CONSULTING_CASES[value].title(lang)}",
-        key=f"studio_case_{lang}",
+        key="studio_case",
     )
     case = CONSULTING_CASES[case_id]
     render_consulting_case_card(
@@ -1740,13 +1746,15 @@ def _assessment_form() -> AssessmentInput | None:
             key=f"{prefix}_{key}",
         )
 
+    st.caption(L("언어를 바꾸기 전에 작성 중인 평가 입력을 저장하세요.",
+                 "Save assessment edits before switching languages."))
     with st.form(f"assessment_form_{prefix}"):
         tabs = st.tabs(
             [
-                "Context of Use",
+                L("사용 맥락", "Context of Use"),
                 L("제품·노출", "Product & Exposure"),
-                "AI Model Card",
-                "NAM Assay Card",
+                L("AI 모델 정보", "AI Model Card"),
+                L("NAM 시험 정보", "NAM Assay Card"),
                 L("보조근거·Governance", "Supporting Evidence & Governance"),
             ]
         )
@@ -1826,7 +1834,18 @@ def _assessment_form() -> AssessmentInput | None:
             p10, p11, p12 = st.columns(3)
             frequency = p10.text_input(L("투여빈도", "Dosing Frequency"), value=current.product.frequency, key=f"{prefix}_product_frequency")
             treatment_duration = p11.text_input(L("투여기간", "Treatment Duration"), value=current.product.treatment_duration, key=f"{prefix}_product_duration")
-            target_organs = p12.text_input(L("예상 표적장기", "Expected Target Organs"), value=current.product.target_organs, key=f"{prefix}_product_organs")
+            organs_key = f"{prefix}_product_organs"
+            organs = current.product.target_organs
+            # Translate the initial preset only, retaining the stored evidence verbatim.
+            presets = {"미확인": value_label("미확인", "en"), "간, 비장": "Liver, spleen"}
+            displayed = presets.get(organs, organs) if language() == "en" else organs
+            previous = st.session_state.get("_organs_preset")
+            if (organs in presets and previous and previous[:2] == (organs_key, organs)
+                    and previous[2] != displayed and st.session_state.get(organs_key) == previous[2]):
+                st.session_state[organs_key] = displayed
+            st.session_state["_organs_preset"] = (organs_key, organs, displayed)
+            entry = p12.text_input(L("예상 표적장기", "Expected Target Organs"), value=displayed, key=organs_key)
+            target_organs = organs if entry == displayed else entry
             p13, p14 = st.columns(2)
             human_cmax = p13.text_input(L("예상 Cmax", "Expected Cmax"), value=current.product.human_cmax, key=f"{prefix}_product_cmax")
             human_auc = p14.text_input(L("예상 AUC", "Expected AUC"), value=current.product.human_auc, key=f"{prefix}_product_auc")
@@ -2540,11 +2559,11 @@ def page_results() -> None:
             st.json(localized["audit"])
 
     accepted = [item for item in p.assertions if item.review_status in {"승인", "수정"}]
-    markdown = build_markdown_report(p.assessment_input, assessed, accepted, p.documents, p.project_name, language=lang)
+    markdown = build_markdown_report(p.assessment_input, assessed, accepted, p.documents, _display_title(p), language=lang)
     jsonld = build_jsonld(p.assessment_input, assessed, p.assertions, p.documents, p.project_id, p.project_name)
     turtle = build_turtle(p.assessment_input, assessed, p.assertions, p.documents, p.project_id, p.project_name)
     try:
-        pdf = build_pdf_report(p.assessment_input, assessed, accepted, p.documents, p.project_name, language=lang)
+        pdf = build_pdf_report(p.assessment_input, assessed, accepted, p.documents, _display_title(p), language=lang)
         pdf_error = None
     except Exception as exc:
         pdf = b""
@@ -2554,15 +2573,15 @@ def page_results() -> None:
     with st.expander(T("downloads"), expanded=False):
         st.caption(L("고객·전문가 공유용 보고서와 온톨로지 교환파일을 내려받습니다.", "Download reviewer-facing reports and ontology exchange files."))
         d1, d2, d3 = st.columns(3)
-        d1.download_button(T("advisory_md"), markdown.encode("utf-8"), file_name=f"{p.project_name}_NTR_Report_{language_suffix}.md", mime="text/markdown", use_container_width=True)
+        d1.download_button(T("advisory_md"), markdown.encode("utf-8"), file_name=f"{_display_title(p)}_NTR_Report_{language_suffix}.md", mime="text/markdown", use_container_width=True)
         d2.download_button("Ontology JSON-LD", json.dumps(jsonld, ensure_ascii=False, indent=2).encode("utf-8"), file_name=f"{p.project_name}_NTR.jsonld", mime="application/ld+json", use_container_width=True)
         d3.download_button("Ontology Turtle", turtle.encode("utf-8"), file_name=f"{p.project_name}_NTR.ttl", mime="text/turtle", use_container_width=True)
         st.download_button("SHACL Validation JSON", json.dumps(assessed.ontology_validation, ensure_ascii=False, indent=2).encode("utf-8"),
                            file_name=f"{p.project_name}_SHACL.json", mime="application/json", use_container_width=True)
         d4, d5, d6 = st.columns(3)
-        d4.download_button(T("gap_csv"), build_gap_csv(assessed, p.assessment_input, language=lang), file_name=f"{p.project_name}_Data_Gaps_{language_suffix}.csv", mime="text/csv", use_container_width=True)
+        d4.download_button(T("gap_csv"), build_gap_csv(assessed, p.assessment_input, language=lang), file_name=f"{_display_title(p)}_Data_Gaps_{language_suffix}.csv", mime="text/csv", use_container_width=True)
         d5.download_button(T("project_json"), project_json_bytes(p), file_name=f"{p.project_name}.nora.json", mime="application/json", use_container_width=True)
-        d6.download_button(T("advisory_pdf"), pdf, file_name=f"{p.project_name}_NTR_Report_{language_suffix}.pdf", mime="application/pdf", use_container_width=True, disabled=not bool(pdf))
+        d6.download_button(T("advisory_pdf"), pdf, file_name=f"{_display_title(p)}_NTR_Report_{language_suffix}.pdf", mime="application/pdf", use_container_width=True, disabled=not bool(pdf))
         if pdf_error:
             st.warning(T("pdf_disabled", error=pdf_error))
 
@@ -2600,13 +2619,13 @@ def page_rules() -> None:
         T("items_count", count=len(rules)),
     )
     f1, f2 = st.columns([2, 1])
-    search = f1.text_input(L("규칙 검색", "Search Rules"), placeholder=L("Rule ID, 이름, 조건, 결론", "Rule ID, name, condition, or conclusion"), key=f"rule_search_{lang}")
+    search = f1.text_input(L("규칙 검색", "Search Rules"), placeholder=L("Rule ID, 이름, 조건, 결론", "Rule ID, name, condition, or conclusion"), key="rule_search")
     role_options = ["__all__"] + sorted({item.get("maximum_role", "") for item in rules if item.get("maximum_role")})
     selected_role = f2.selectbox(
         L("최대 Evidence Role", "Maximum Evidence Role"),
         role_options,
-        format_func=lambda value: L("전체", "All") if value == "__all__" else value,
-        key=f"rule_role_{lang}",
+        format_func=lambda value, all_label=L("전체", "All"): all_label if value == "__all__" else value,
+        key="rule_role",
     )
     filtered_rules = []
     for item in rules:
