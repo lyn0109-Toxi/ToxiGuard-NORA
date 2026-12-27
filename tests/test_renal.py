@@ -128,16 +128,25 @@ with tempfile.TemporaryDirectory() as tmp:
     def check():
         assert not app.error and not app.exception,[e.message for e in app.exception]
     check()
-    assert any(b.label=="신장 사례 CSV" for b in app.get("download_button"))
+    def exports(n):
+        labels=[b.label for b in app.get("download_button") if b.label.startswith(("신장 ","Renal "))]
+        assert len(labels)==3 and all(label.endswith(" · "+str(n)) for label in labels),labels
+    exports(301)
     app.radio(key="renal_filter").set_value("extra").run()
     check()
     app.selectbox(key="renal_scope").set_value("linked").run()
+    exports(70)
     for mode in ("frozen","external"):
         app.selectbox(key="renal_mode").set_value(mode).run()
         check()
+        exports(14 if mode=="frozen" else 3)
+    app.selectbox(key="renal_scope").set_value("all").run()
+    exports(31)
+    app.selectbox(key="renal_mode").set_value("oof").run()
+    exports(301)
     app.radio(key="nora_language").set_value("English").run()
     check()
-    assert any(b.label=="Renal metrics JSON" for b in app.get("download_button"))
+    assert any(b.label=="Renal metrics JSON · 301" for b in app.get("download_button"))
     app=_app()
     _button(app,"Load known structure example").click().run()
     _button(app,"Run local structure prediction").click().run()
