@@ -1,0 +1,88 @@
+{
+  "version": "graph-nams-1",
+  "source": {
+    "1224879": "fa4e69648ab5505f28f96175c1b236adb241b253d5eb9a521b70a3d8450290b7",
+    "1224871": "b8662a4beb3939bb0269b857f182c42701d4c0afd85523c60229ea6011f7fd9b",
+    "588834": "a051aa1dcb33a160895bf70133beea6f51de9562be5f0ef156780e27fded7707",
+    "1347398": "bfe993a4ccf4c5b062a149200b15c7d124bff0d547bc7f4c21575ef3b39e9180",
+    "433": "019a6438d9966e7df52796cd52d0d50f0507a99a6694a7be5af1e1ba4a41ca47",
+    "427": "6e9d852a5b4843df73892cf41684c11d614092ebb350890593d986625d9a5483",
+    "376": "af056d2875f944b4fafe95f8d3c5bbe232cbd431625ed1a5dbdfab7b9f3c19e1",
+    "1347395": "0b5eec05be65ae4885208b3a3a5ca2a005854d1a3d59b0ea8d5ee15ddbddc86c"
+  },
+  "audit": {
+    "1224879": {
+      "input": 9667,
+      "unusable_structure": 1909,
+      "unresolved": 807,
+      "negative": 5051,
+      "duplicate_rows": 1238,
+      "positive": 496,
+      "conflicting_rows": 166
+    },
+    "1224871": {
+      "input": 9667,
+      "unresolved": 734,
+      "unusable_structure": 1909,
+      "negative": 5147,
+      "duplicate_rows": 1294,
+      "positive": 394,
+      "conflicting_rows": 189
+    },
+    "588834": {
+      "input": 5381,
+      "unusable_structure": 1615,
+      "unresolved": 435,
+      "negative": 2654,
+      "duplicate_rows": 387,
+      "positive": 273,
+      "conflicting_rows": 17
+    },
+    "1347398": {
+      "input": 9667,
+      "unusable_structure": 1909,
+      "unresolved": 463,
+      "negative": 5595,
+      "duplicate_rows": 1475,
+      "positive": 160,
+      "conflicting_rows": 65
+    },
+    "433": {
+      "input": 1408,
+      "unusable_structure": 142,
+      "unresolved": 51,
+      "positive": 27,
+      "duplicate_rows": 49,
+      "negative": 1139
+    },
+    "427": {
+      "input": 1408,
+      "unusable_structure": 142,
+      "unresolved": 92,
+      "positive": 49,
+      "duplicate_rows": 43,
+      "negative": 1082
+    },
+    "376": {
+      "input": 1960,
+      "unresolved": 53,
+      "unusable_structure": 245,
+      "negative": 1501,
+      "duplicate_rows": 1,
+      "positive": 160
+    },
+    "1347395": {
+      "input": 9667,
+      "unusable_structure": 1909,
+      "unresolved": 833,
+      "negative": 5457,
+      "duplicate_rows": 1251,
+      "positive": 197,
+      "conflicting_rows": 20
+    }
+  },
+  "rdkit": "2026.09.3",
+  "blocked_scaffolds": 1268,
+  "table": "a8595238f4cfd2a6805aa4108648cd2a3d0386ce0d9378a71839158b9ab4a434",
+  "structures": 8561
+}

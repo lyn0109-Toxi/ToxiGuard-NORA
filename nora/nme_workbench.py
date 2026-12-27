@@ -106,6 +106,7 @@ def render_nme_validation(language="ko"):
     t = _local(language)
     st.markdown("### "+t("기존 약물을 신약처럼 검증", "Held-out drug validation"))
     modes={"cv":t("내부 교차검증","Internal validation"),
+           "graph":t("그래프·시험 대조","Graph and assay evaluation"),
            "ensemble":t("앙상블·불확실성","Ensemble and uncertainty"),
            "review":t("미탐·보류 검토","Misses and deferrals"),
            "fusion":t("NAMs 결합 ML","NAM fusion ML"),
@@ -116,6 +117,10 @@ def render_nme_validation(language="ko"):
            "sources":t("대사체·NAMs 사례","Metabolite and NAM cases")}
     page=st.radio(t("검토 자료","Review data"),list(modes),format_func=modes.get,
                   horizontal=True,key="nme_section")
+    if page=="graph":
+        from .graph_workbench import render_validation
+        render_validation(language)
+        return
     if page=="ensemble":
         from .ensemble_workbench import render_validation
         render_validation(language)

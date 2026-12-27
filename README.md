@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+**Validate on known drugs → Graph and assay evaluation** compares four molecular graph outputs with eight public assays. A separate FDA comparison keeps the existing alerts in place. Open **Graph model and eight public assays** after a structure prediction to check actual measurements and mismatches. [Method and results](docs/GRAPH_NAMS_KR.md)
+
 **Held-out drug validation → Ensemble and uncertainty** compares three models and their average with and without measured assays. Inspect prediction sets, group reviews by structure and open fragment maps after structure prediction. The existing alert rules remain in use. [Protocol and results](docs/ORGAN_ENSEMBLE_KR.md)
 
 **Held-out drug validation → Misses and deferrals** compares missed reference positives with the cost of additional review flags. It also includes a separately screened renal drug table and two additional proximal tubule panels. [Protocol and results](docs/ORGAN_REVIEW_KR.md)

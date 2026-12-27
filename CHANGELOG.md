@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.31.0] - 2026-12-27
+
+- Link eight public BioAssays by structure, retaining assay and substance identifiers. Compare independent scaffold groups and alternate readouts for membranes, hERG and AChE.
+- Compare a two-layer molecular graph network with fingerprint and ensemble models. Keep FDA concern-class validation separate from assay responses.
+- Flag conflicts between measured calls and predictions. Withhold scores for training scaffolds and keep the existing alerts and R0–R5.
+
 ## [0.30.0] - 2026-12-26
 
 - Compare Random Forest, XGBoost and MLP on held-out scaffolds, including a paired analysis of assay inputs.
