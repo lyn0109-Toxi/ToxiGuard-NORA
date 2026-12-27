@@ -8,6 +8,8 @@
 
 **NTR** stands for **Nonclinical Toxicity Review**.
 
+Open **Exposure and false alarms** to compare assay and exposure models against paired baseline errors. After structure prediction, open **Exposure review and meeting brief** for an offline PDF, concentrations and hold reasons. [Methods and limitations (KO)](docs/MARGIN_KR.md)
+
 In **Sensitivity and false alarms**, compare held-out drug classifications and a separate 3,348-structure hERG patch-clamp sample. Use **Prioritize NAM evidence** after local structure prediction. Experimental cutoffs do not modify alerts or R0–R5. [Design and results (KO)](docs/SENSITIVE_KR.md)
 
 **Validate on known drugs → Graph and assay evaluation** compares four molecular graph outputs with eight public assays. A separate FDA comparison keeps the existing alerts in place. Open **Graph model and eight public assays** after a structure prediction to check actual measurements and mismatches. [Method and results](docs/GRAPH_NAMS_KR.md)

@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.33.0] - 2026-12-27
+
+- Added 24 h cell viability, sodium and calcium channel data and a separate 110-drug human liver microtissue comparison.
+- Evaluated paired false alarms and missed positives under a calibration constraint. Existing alerts and R0–R5 are unchanged.
+- Added bilingual, structure-specific meeting PDFs and local, confirmation-bound assay inputs.
+
 ## [0.32.0] - 2026-12-27
 
 - Added paired error comparisons with fold-specific calibration, asymmetric loss and an exploratory specificity floor.
