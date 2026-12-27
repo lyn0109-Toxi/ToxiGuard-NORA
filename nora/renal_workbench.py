@@ -9,13 +9,19 @@ from .nme_workbench import _local, _interval
 
 def render_validation(language):
     t=_local(language)
+    # Streamlit can retain the previous cohort's DOM while the next run streams.
+    # Hide only this export block during reruns, including keyboard navigation.
+    st.markdown("""<style>
+    [data-testid="stApp"][data-test-script-state]:not([data-test-script-state="notRunning"]) .st-key-renal_exports,
+    .st-key-renal_exports [data-stale="true"] {
+        visibility: hidden !important;
+        pointer-events: none !important;
+    }
+    </style>""",unsafe_allow_html=True)
     a,b=st.columns(2)
     mode=a.selectbox(t("신장 평가군","Renal cohort"),list(MODES),format_func=lambda k:t(*MODES[k]),key="renal_mode")
     scope=b.selectbox(t("신장 비교 범위","Renal subset"),list(SCOPES),format_func=lambda k:t(*SCOPES[k]),key="renal_scope")
-    # Remove the previous cohort before computing the next one. Streamlit otherwise
-    # keeps stale buttons clickable until the replacement script finishes.
-    slot=st.empty()
-    with slot.container():
+    with st.container(key=f"renal_result_{mode}_{scope}"):
         _cohort(mode,scope,language,t)
 
 
@@ -34,6 +40,13 @@ def _cohort(mode,scope,language,t):
     context=f"{t(*MODES[mode])} · {t(*SCOPES[scope])} · n={len(rows)}"
     downloads=(png,r.m.nam.export(rows),_bytes(rep))
     m,c=rep["metrics"],rep["counts"]
+    with st.container(key="renal_exports"):
+        st.caption(t("내려받을 자료","Download cohort")+"  ·  "+context)
+        labels=[t("신장 비교 PNG","Renal PNG"),t("신장 사례 CSV","Renal cases CSV"),t("신장 지표 JSON","Renal metrics JSON")]
+        for col,label,data,ext,mime in zip(st.columns(3),labels,downloads,("png","csv","json"),
+                                           ("image/png","text/csv","application/json"),strict=True):
+            col.download_button(f"{label} · {len(rows)}",data,prefix+"."+ext,mime,
+                                key=f"{prefix}_{language}_{ext}",help=context,on_click="ignore")
     st.image(png,width="stretch")
     if mode=="external":
         st.caption(t("Shi 표 S1은 DIRIL과 분류 기준이 다릅니다. 전체 31건 중 양성은 2건뿐입니다.",
@@ -71,12 +84,6 @@ def _cohort(mode,scope,language,t):
                      "Retain alerts and review scores above the 80th percentile among unflagged calibration cases. Test workload may differ. Differences use 1,000 paired scaffold draws."))
         st.caption(t("CSV는 위 사례 유형 필터와 관계없이 선택한 평가군과 비교 범위 전체를 포함합니다.",
                      "The CSV contains the whole selected cohort and subset regardless of the case filter."))
-    st.caption(t("내려받을 자료","Download cohort")+"  ·  "+context)
-    labels=[t("신장 비교 PNG","Renal PNG"),t("신장 사례 CSV","Renal cases CSV"),t("신장 지표 JSON","Renal metrics JSON")]
-    for col,label,data,ext,mime in zip(st.columns(3),labels,downloads,("png","csv","json"),
-                                       ("image/png","text/csv","application/json"),strict=True):
-        col.download_button(f"{label} · {len(rows)}",data,prefix+"."+ext,mime,
-                            key=f"{prefix}_{language}_{ext}",help=context,on_click="ignore")
 
 
 def render_screen(run,language,key):
