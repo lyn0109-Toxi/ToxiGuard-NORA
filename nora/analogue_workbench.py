@@ -1,6 +1,7 @@
 """Bilingual validation and evidence explorer for the kidney graph."""
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import renal_analogues as a
 from .analogue_visuals import ARMS, MODES, SCOPES, NOTES, chart, card, pct
 from .nam_workbench import ERRORS, _bytes
@@ -10,8 +11,8 @@ from .nme_workbench import _local, _interval
 def render_validation(language):
     t = _local(language)
     left, right = st.columns(2)
-    mode = left.selectbox(t("평가군", "Cohort"), list(MODES), format_func=lambda k: t(*MODES[k]), key="analog_mode")
-    scope = right.selectbox(t("적용 범위", "Subset"), list(SCOPES), format_func=lambda k: t(*SCOPES[k]), key="analog_scope")
+    mode = translated_choice(left.selectbox, t("평가군", "Cohort"), list(MODES), format_func=lambda k: t(*MODES[k]), key="analog_mode")
+    scope = translated_choice(right.selectbox, t("적용 범위", "Subset"), list(SCOPES), format_func=lambda k: t(*SCOPES[k]), key="analog_scope")
     st.markdown("""<style>
     [data-testid="stApp"][data-test-script-state]:not([data-test-script-state="notRunning"]) .st-key-analog_exports,
     .st-key-analog_exports [data-stale="true"] {visibility:hidden!important;pointer-events:none!important}
@@ -49,7 +50,7 @@ def render_validation(language):
     items = sorted(rows, key=lambda x: (not x["additional"], not x["supported"], x["name"]))
     labels = [r["name"]+" · "+str(r["source_ids"])+("   + "+t("추가 검토", "Additional review") if r["additional"] else "")
               for r in items]
-    pos = st.selectbox(t("약물별 구조와 공개 분류", "Structures and reference labels"), range(len(items)),
+    pos = translated_choice(st.selectbox, t("약물별 구조와 공개 분류", "Structures and reference labels"), range(len(items)),
                        format_func=labels.__getitem__, key=f"analogue_drug_{mode}_{scope}")
     row = items[pos]
     st.image(card(row, language), width="stretch")

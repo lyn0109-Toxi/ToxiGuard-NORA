@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from .simulation import (CASE_PATH, FICTION_LABEL, SCENE_IDS, build_simulation_csv,
                          build_simulation_json, load_simulation_snapshot)
 from .simulation_visuals import (build_simulation_animation_html, build_simulation_pdf,
@@ -40,9 +41,9 @@ def render_simulation_workbench(*, language: str = "ko", key: str = "ly03_simula
             st.session_state[reduced_key] = st.session_state[reduced_key]
     st.session_state[presentation_language] = language
     scene_column, view_column, motion_column = st.columns([2, 2, 1])
-    scene = scene_column.selectbox(l("시연 장면", "Simulation scene"), SCENE_IDS,
+    scene = translated_choice(scene_column.selectbox, l("시연 장면", "Simulation scene"), SCENE_IDS,
                          format_func=lambda item: scene_title(item, language), key=key + "_scene")
-    view = view_column.radio(l("표시 방식", "Display mode"), ["animation", "static"],
+    view = translated_choice(view_column.radio, l("표시 방식", "Display mode"), ["animation", "static"],
                          format_func=lambda item: l("애니메이션 설명", "Animated explanation") if item == "animation" else l("정적 보기", "Static view"),
                          horizontal=True, key=key + "_view")
     reduced = motion_column.checkbox(l("동작 줄이기", "Reduce motion"), key=key + "_reduced")

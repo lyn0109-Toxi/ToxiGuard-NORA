@@ -5,6 +5,7 @@ All notable changes to ToxiGuard NORA are documented here.
 ## [0.35.0] - 2026-12-27
 
 - Completed English rule translations and localized assessment presets. Retain searches, saved project selection and case filters across languages.
+- Refresh the displayed choice and radio check mark on language changes, including non-default filters.
 - Added a renal graph and three distinct reference scaffolds per query with bilingual visual exports.
 - Retained existing decisions after more missed positives in scaffold validation.
 

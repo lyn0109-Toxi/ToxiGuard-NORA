@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from .case_summary import build_case_summary
 from .customer_case_reports import (
     PAGES, build_customer_case_csv, build_customer_case_json,
@@ -43,7 +44,7 @@ def render_customer_case_workbench(project, *, language="ko", key="customer_case
     counts=summary.get("counts",{})
     labels={"organs":_l("장기별 결과","Organ evidence",language),"summary":_l("관찰과 수치","Observations and values",language),
             "plan":_l("추가 근거·시험계획","Evidence and study plan",language),"review":_l("준비상태·출처","Readiness and sources",language)}
-    page=st.radio(_l("미팅 화면","Meeting view",language),["organs","summary","plan","review"],
+    page=translated_choice(st.radio, _l("미팅 화면","Meeting view",language),["organs","summary","plan","review"],
                   format_func=lambda x:labels[x],horizontal=True,key=prefix+"_page")
     try:
         primary_png=build_customer_case_png(summary,language=language,page=page)
@@ -68,7 +69,7 @@ def render_customer_case_workbench(project, *, language="ko", key="customer_case
         domains={row["key"]:row for row in summary["endpoints"]}
         if domains:
             name=lambda k: domains[k].get("label_en" if language=="en" else "label_ko",k)
-            selected=st.selectbox(_l("확인할 영역","Domain to inspect",language),list(domains),format_func=name,key=prefix+"_domain")
+            selected=translated_choice(st.selectbox, _l("확인할 영역","Domain to inspect",language),list(domains),format_func=name,key=prefix+"_domain")
             row=domains[selected]
             observations=row.get("observations",[])
             if not observations:

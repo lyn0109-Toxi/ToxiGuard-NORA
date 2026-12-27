@@ -85,6 +85,12 @@ app.selectbox(key="analogue_drug_frozen_supported").select_index(2).run()
 before = deepcopy(app.session_state.nora_project.to_dict())
 for locale in ("한국어","English"):
     lang(locale)
+    # AppTest values can be correct even if the browser still displays the
+    # previous translation. Check the explicit update sent over the wire.
+    for item in (app.radio(key="nme_section"), app.selectbox(key="analog_mode"),
+                 app.selectbox(key="analog_scope"), app.selectbox(key="analogue_drug_frozen_supported")):
+        assert item.proto.set_value, item.key
+    assert app.selectbox(key="analog_mode").proto.raw_value == ("고정 시험군" if locale=="한국어" else "Fixed holdout")
     assert app.selectbox(key="analogue_drug_frozen_supported").value == 2
     expected = ("유사물질" if locale=="한국어" else "Analogues")+" PNG · 12"
     assert expected in [x.label for x in app.get("download_button")]

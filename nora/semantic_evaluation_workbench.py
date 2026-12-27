@@ -7,6 +7,7 @@ import json
 import pandas as pd
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from .semantic_evaluation import (
     MAX_CORPUS_BYTES, DEFAULT_CORPUS_PATH, evaluate_semantic_corpus,
     parse_semantic_corpus, semantic_report_csv_bytes, semantic_report_json_bytes,
@@ -144,7 +145,7 @@ def render_semantic_evaluation_workbench(*, language="ko", key_prefix="semantic_
                  "Passage → routing/numeric extraction → reference comparison. The starter corpus is synthetic draft regression data."))
     options = list(SOURCE_LABELS)
     _sync_localized_choice(key_prefix + "_source", options, SOURCE_LABELS, language_changed=language_changed)
-    source = st.radio(l("평가 자료", "Corpus input"), options, horizontal=True,
+    source = translated_choice(st.radio, l("평가 자료", "Corpus input"), options, horizontal=True,
                       format_func=lambda x: _l(*SOURCE_LABELS[x], language), key=key_prefix + "_source")
     raw = None
     if source == "draft":
@@ -173,7 +174,7 @@ def render_semantic_evaluation_workbench(*, language="ko", key_prefix="semantic_
         return
     partitions = [p for p in ("development", "evaluation") if any(c["partition"] == p for c in corpus["cases"])]
     _sync_localized_choice(key_prefix + "_partition", partitions, PARTITION_LABELS, language_changed=language_changed)
-    partition = st.selectbox(l("분리된 평가 집합", "Separate partition"), partitions,
+    partition = translated_choice(st.selectbox, l("분리된 평가 집합", "Separate partition"), partitions,
                              format_func=lambda p: _l(*PARTITION_LABELS[p], language), key=key_prefix + "_partition")
     fingerprint = sha256(raw + partition.encode()).hexdigest()
     if st.session_state.get(key_prefix + "_fingerprint") != fingerprint:

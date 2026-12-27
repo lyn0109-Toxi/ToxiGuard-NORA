@@ -54,6 +54,7 @@ _nora_import_lock = vars(st).setdefault("_nora_runtime_import_lock", threading.R
 with _nora_import_lock:
     _NORA_SOURCE_GENERATION = _refresh_nora_runtime()
     from nora import __ontology_version__, __rule_set_version__, __version__
+    from nora.translated_widgets import begin_language_render, translated_choice
     from nora.branding import __app_full_name__, __app_name__
     from nora.brand_header import render_brand_header
     from nora.sidebar_icons import sidebar_navigation_css
@@ -565,7 +566,7 @@ def _render_compound_lookup(endpoint_key: str | None = None) -> None:
             + (f"{counts[key]} {L('건', 'finding(s)')}" if identity else L("미조회", "not retrieved"))
             for key in keys
         }
-        endpoint_key = st.selectbox(
+        endpoint_key = translated_choice(st.selectbox,
             L("공개 자료를 검토할 항목", "Domain references to review"), keys,
             format_func=lambda key, labels=labels: labels[key],
             key=f"{p.project_id}_lookup_domain",
@@ -672,7 +673,7 @@ def _compound_entry_form() -> bool:
         repeated = {label for label in labels.values() if list(labels.values()).count(label) > 1}
         labels = {identifier: label + (f" · {identifier[-6:]}" if label in repeated else "") for identifier, label in labels.items()}
         placeholder = L("저장된 성분 검토 선택", "Choose a saved compound review")
-        selected = st.selectbox(
+        selected = translated_choice(st.selectbox,
             L("저장된 성분 검토", "Saved compound reviews"), ["__choose__", *labels],
             format_func=lambda value, labels=labels, placeholder=placeholder: labels.get(value, placeholder),
             key=f"compound_saved_{p.project_id}_{st.session_state.get('endpoint_navigation_revision', 0)}",
@@ -903,7 +904,7 @@ def sidebar() -> str:
             saved = get_store().list_projects()
             saved_map = {item["project_id"]: f"{item['project_name']} · {item['updated_at_utc'][:16]} · {item['project_id'][-6:]}" for item in saved}
             none_option = "__none__"
-            selected_saved = st.selectbox(
+            selected_saved = translated_choice(st.selectbox,
                 T("saved_projects"),
                 [none_option] + list(saved_map),
                 format_func=lambda value, lang=language(): i18n_text("none_selected", lang) if value == none_option else saved_map[value],
@@ -949,7 +950,7 @@ def sidebar() -> str:
         )
 
         with st.expander(T("golden_case"), expanded=False):
-            assurance_demo_endpoint = st.selectbox(
+            assurance_demo_endpoint = translated_choice(st.selectbox,
                 L("온톨로지 연동 사례 영역", "Source-linked example domain"), list(PROFILE_BY_KEY),
                 format_func=lambda key, lang=language(): PROFILE_BY_KEY[key].en if lang == "en" else PROFILE_BY_KEY[key].ko,
                 key="assurance_demo_endpoint",
@@ -958,7 +959,7 @@ def sidebar() -> str:
                 set_project(build_demo_project(assurance_demo_endpoint), "results")
                 st.rerun()
             st.caption(L("모든 자료와 검토자가 가상인 소프트웨어 검증 사례입니다.", "Software validation example with entirely fictional evidence and reviewers."))
-            demo = st.selectbox(
+            demo = translated_choice(st.selectbox,
                 T("synthetic_case"),
                 list(CASE_BUILDERS),
                 format_func=lambda value, lang=language(): case_label(value, lang),
@@ -1044,7 +1045,7 @@ def page_consulting_studio() -> None:
             get_value = getattr(item, field)
             if get_value("ko"):
                 labels[get_value("ko")] = get_value(lang)
-        return column.selectbox(label, list(labels), format_func=labels.__getitem__, key=key)
+        return translated_choice(column.selectbox, label, list(labels), format_func=labels.__getitem__, key=key)
 
     selected_segment = case_filter(f1, L("고객 유형", "Customer Segment"), L("전체 고객", "All Clients"),
                                    "customer_segment", "studio_segment")
@@ -1054,7 +1055,7 @@ def page_consulting_studio() -> None:
                                  "asset", "studio_asset")
     scopes = {"__all__": L("전체", "All"), "engine": L("현재 엔진 지원", "Engine-supported"),
               "expert": L("전문가 주도", "Expert-led")}
-    selected_scope = f4.selectbox(L("자문 범위", "Advisory Scope"), list(scopes),
+    selected_scope = translated_choice(f4.selectbox, L("자문 범위", "Advisory Scope"), list(scopes),
                                   format_func=scopes.__getitem__, key="studio_scope")
 
     filtered_cases = []
@@ -1082,7 +1083,7 @@ def page_consulting_studio() -> None:
         st.info(L("현재 필터에 해당하는 사례가 없습니다.", "No cases match the current filters."))
         return
 
-    case_id = st.selectbox(
+    case_id = translated_choice(st.selectbox,
         L("사례 선택", "Select Case"),
         [case.case_id for case in filtered_cases],
         format_func=lambda value: f"{value} · {CONSULTING_CASES[value].title(lang)}",
@@ -1483,7 +1484,7 @@ def page_documents() -> None:
         "external_reference": L("외부 참고자료", "External reference"),
     }
     public_lookup_source = selected.document_id.startswith("LOOKUP-")
-    source_kind = st.selectbox(L("자료 구분", "Source category"), ["external_reference"] if public_lookup_source else SOURCE_KINDS,
+    source_kind = translated_choice(st.selectbox, L("자료 구분", "Source category"), ["external_reference"] if public_lookup_source else SOURCE_KINDS,
         index=0 if public_lookup_source else (SOURCE_KINDS.index(selected.source_kind) if selected.source_kind in SOURCE_KINDS else 0),
         format_func=lambda value: source_labels[value], key=f"source_kind_{selected.document_id}", disabled=public_lookup_source)
     if public_lookup_source:
@@ -1599,19 +1600,19 @@ def page_assertion_review() -> None:
         f1, f2, f3 = st.columns(3)
         categories = sorted({item.category for item in p.assertions})
         documents = sorted({item.source_document_name for item in p.assertions})
-        selected_category = f1.selectbox(
+        selected_category = translated_choice(f1.selectbox,
             T("category"),
             [all_value] + categories,
             format_func=lambda value: i18n_text("total", lang) if value == all_value else category_label(value, lang),
             key=f"assert_cat_{p.project_id}",
         )
-        selected_status = f2.selectbox(
+        selected_status = translated_choice(f2.selectbox,
             T("review_status"),
             [all_value] + REVIEW_STATUS_OPTIONS,
             format_func=lambda value: i18n_text("total", lang) if value == all_value else review_status_label(value, lang),
             key=f"assert_status_{p.project_id}",
         )
-        selected_document = f3.selectbox(
+        selected_document = translated_choice(f3.selectbox,
             T("source_document"),
             [all_value] + documents,
             format_func=lambda value: i18n_text("total", lang) if value == all_value else value,
@@ -1738,7 +1739,7 @@ def _assessment_form() -> AssessmentInput | None:
         # the first, potentially affirmative, choice merely by opening a form.
         if current_value not in options:
             options = [current_value, *options]
-        return target.selectbox(
+        return translated_choice(target.selectbox,
             L(label_ko, label_en),
             options,
             index=idx(options, current_value),
@@ -1938,7 +1939,7 @@ def _assessment_form() -> AssessmentInput | None:
                 duplicate_options = ["평가 완료 — 문제 없음", "중복 제거 / 관리", "일부 확인", "중복 확인", "미평가"]
                 duplicate_assessment = sb(d8, "중복·Scaffold overlap", "Duplicate / Scaffold Overlap", duplicate_options, current.ai_model.duplicate_assessment, "ai_duplicates")
                 domain_values = list(dict.fromkeys(["저분자", "올리고뉴클레오타이드", "나노의약품", "바이오의약품", *current.ai_model.domain_modalities]))
-                domain_modalities = st.multiselect(
+                domain_modalities = translated_choice(st.multiselect,
                     L("학습·검증자료 Modality", "Modalities in Training / Validation Data"),
                     domain_values,
                     default=current.ai_model.domain_modalities,
@@ -2029,7 +2030,7 @@ def _assessment_form() -> AssessmentInput | None:
             nam_assessed_endpoint = sb(st, "NAM이 실제 평가한 Endpoint", "Endpoint actually assessed by the NAM", endpoint_options,
                                        current.nam_assay.assessed_endpoint, "nam_assessed_endpoint")
             cell_values = list(dict.fromkeys([*(profile.cells if profile else ()), *current.nam_assay.cell_types]))
-            cell_types = st.multiselect(L("포함 세포", "Included Cell Types"), cell_values, default=current.nam_assay.cell_types, format_func=lambda value, lang=language(): value_label(value, lang), key=f"{prefix}_nam_cells")
+            cell_types = translated_choice(st.multiselect, L("포함 세포", "Included Cell Types"), cell_values, default=current.nam_assay.cell_types, format_func=lambda value, lang=language(): value_label(value, lang), key=f"{prefix}_nam_cells")
             n4, n5, n6 = st.columns(3)
             metabolic_options = ["충분히 확인", "부분 확인", "확인되지 않음"]
             metabolic = sb(n4, "대사능", "Metabolic Competence", metabolic_options, current.nam_assay.metabolic_competence, "nam_metabolic")
@@ -2057,7 +2058,7 @@ def _assessment_form() -> AssessmentInput | None:
             reproducibility = sb(n14, "재현성", "Reproducibility", repro_options, current.nam_assay.reproducibility, "nam_repro")
             nominal_exposure = st.text_input(L("명목 농도", "Nominal Concentration"), value=current.nam_assay.nominal_exposure, key=f"{prefix}_nam_nominal")
             endpoint_values = list(dict.fromkeys([*(profile.readouts if profile else ()), *current.nam_assay.endpoints]))
-            nam_endpoints = st.multiselect("NAM Endpoint", endpoint_values, default=current.nam_assay.endpoints, format_func=lambda value, lang=language(): value_label(value, lang), key=f"{prefix}_nam_endpoints")
+            nam_endpoints = translated_choice(st.multiselect, "NAM Endpoint", endpoint_values, default=current.nam_assay.endpoints, format_func=lambda value, lang=language(): value_label(value, lang), key=f"{prefix}_nam_endpoints")
 
         with tabs[4]:
             render_section_band(
@@ -2267,7 +2268,7 @@ def page_assessment_input() -> None:
     active = profile_for_endpoint(project().assessment_input.context_of_use.target_endpoint)
     domain_keys = list(PROFILE_BY_KEY)
     active_key = active.key if active else domain_keys[0]
-    selected_key = st.selectbox(
+    selected_key = translated_choice(st.selectbox,
         L("평가할 전임상 영역", "Nonclinical domain to assess"), domain_keys, index=domain_keys.index(active_key),
         format_func=lambda key, lang=language(): PROFILE_BY_KEY[key].en if lang == "en" else PROFILE_BY_KEY[key].ko,
         key=f"assessment_domain_{project().project_id}_{active_key}_{st.session_state.get('endpoint_navigation_revision', 0)}",
@@ -2621,7 +2622,7 @@ def page_rules() -> None:
     f1, f2 = st.columns([2, 1])
     search = f1.text_input(L("규칙 검색", "Search Rules"), placeholder=L("Rule ID, 이름, 조건, 결론", "Rule ID, name, condition, or conclusion"), key="rule_search")
     role_options = ["__all__"] + sorted({item.get("maximum_role", "") for item in rules if item.get("maximum_role")})
-    selected_role = f2.selectbox(
+    selected_role = translated_choice(f2.selectbox,
         L("최대 Evidence Role", "Maximum Evidence Role"),
         role_options,
         format_func=lambda value, all_label=L("전체", "All"): all_label if value == "__all__" else value,
@@ -2728,13 +2729,14 @@ def _manual_assertion_form(p: ProjectBundle) -> None:
                 if item.name.startswith("expert_") or item.name == "independence_groups":
                     continue
                 field_paths.append(f"{section}.{item.name}")
-        path = st.selectbox(L("적용할 평가 항목", "Assessment field"), field_paths,
+        path = translated_choice(st.selectbox, L("적용할 평가 항목", "Assessment field"), field_paths,
                             format_func=lambda value, lang=language(): ("Required conditions for this domain" if lang == "en" else "이 영역의 필수 조건") if value == "review_metadata.endpoint_criteria" else value,
                             key=f"manual_path_{prefix}_{document_id}_{segment_index}")
         with st.form(f"manual_claim_{prefix}_{document_id}_{segment_index}_{path}"):
             if path == "review_metadata.endpoint_criteria":
                 criteria = {item.key: item for item in profile.criteria} if profile else {}
-                confirmed = st.multiselect(L("원문이 뒷받침하는 조건", "Conditions supported by this source"), list(criteria),
+                confirmed = translated_choice(st.multiselect, L("원문이 뒷받침하는 조건", "Conditions supported by this source"), list(criteria),
+                                           key=f"manual_criteria_{prefix}_{document_id}_{segment_index}",
                                            format_func=lambda key, lang=language(): (criteria[key].label_en if lang == "en" else criteria[key].label_ko))
                 value = " | ".join(confirmed)
                 value_type = "list"
@@ -2797,7 +2799,7 @@ def _review_metadata_form(p: ProjectBundle) -> None:
             if criteria:
                 st.caption(L("이 영역의 필수 조건은 원문으로 확인한 항목만 선택하십시오. 선택 후에도 근거 검토에서 출처 연결과 승인 기록이 필요합니다.",
                              "Select only domain conditions verified in the source. Source links and approval records in Evidence review are still required."))
-                values["endpoint_criteria"] = st.multiselect(
+                values["endpoint_criteria"] = translated_choice(st.multiselect,
                     L("원문 검토로 확인한 필수 조건", "Required conditions verified from source review"), list(criteria),
                     default=[key for key in metadata.endpoint_criteria if key in criteria],
                     format_func=lambda key, lang=language(): f"R{criteria[key].required_role} · " + (criteria[key].label_en if lang == "en" else criteria[key].label_ko),
@@ -2821,6 +2823,7 @@ def _review_metadata_form(p: ProjectBundle) -> None:
 
 
 _NTR_ACCESS = enforce_workspace_access(Path(os.environ.get("NORA_DATA_DIR", APP_ROOT / ".nora_data")), language=language())
+begin_language_render(language())
 header()
 page = sidebar()
 if page != "overview" and st.session_state.get("ntr_workspace_view", "project") != "project":

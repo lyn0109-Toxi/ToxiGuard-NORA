@@ -1,6 +1,7 @@
 """Streamlit UI for the external QT challenge. Read-only and session-scoped."""
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import qt_exposure as qt
 from .nme_workbench import _local
 from .nam_workbench import ERRORS,_bytes
@@ -79,7 +80,7 @@ def _case(t,rows,language,mode):
     groups = {"added":t("새 미탐","New misses"),"missed":t("모든 미탐","All misses"),
               "fp":t("오탐","False positives"),"all":t("전체","All")}
     a,b = st.columns(2)
-    kind = a.selectbox(t("세 입력 결합 결과","All-input result"),list(groups),format_func=groups.get,
+    kind = translated_choice(a.selectbox, t("세 입력 결합 결과","All-input result"),list(groups),format_func=groups.get,
                        key="qt_filter_"+mode)
     subset = [r for r in rows if kind=="all" or (
               kind=="fp" and not r["reference"] and r["combined"]) or (
@@ -100,7 +101,7 @@ def _case(t,rows,language,mode):
 
 def render_validation(language):
     t = _local(language)
-    mode = st.radio(t("시험값 사용 기준","Assay interpretation"),qt.MODES,horizontal=True,
+    mode = translated_choice(st.radio, t("시험값 사용 기준","Assay interpretation"),qt.MODES,horizontal=True,
                     format_func=lambda x:t("결합 활성 구분","Binding category") if x=="category" else
                     t("IC50 점추정치만","IC50 points only"),key="qt_analysis")
     report = qt.receipt(mode)

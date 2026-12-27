@@ -11,6 +11,7 @@ from typing import Callable
 
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from .i18n import localize_result
 from .models import AssessmentInput, AssessmentResult
 from .endpoint_profiles import PROFILE_BY_KEY, profile_for_endpoint
@@ -208,7 +209,7 @@ def render_preclinical_explorer(inp: AssessmentInput, result: AssessmentResult |
       <h2>{_label('그림으로 보는 전임상 검토', 'Explore nonclinical evidence visually', language)}</h2>
       <p>{_label('항목을 골라 검토 범위와 근거를 확인하세요.', 'Choose a domain to inspect its scope and evidence.', language)}</p></div>
       <div class="pc-count">12 {_label('영역', 'domains', language)}</div></div>""", unsafe_allow_html=True)
-    group = st.radio(_label("검토 영역", "Review domains", language), list(GROUPS), horizontal=True,
+    group = translated_choice(st.radio, _label("검토 영역", "Review domains", language), list(GROUPS), horizontal=True,
                      format_func=lambda value: GROUPS[value][1 if language == "en" else 0], key=f"pc_group_{key}")
     selected_key = st.session_state.get("preclinical_focus", "liver")
     domains = [item for item in DOMAINS if group == "all" or item.group == group]

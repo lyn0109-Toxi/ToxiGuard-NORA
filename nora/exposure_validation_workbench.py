@@ -3,6 +3,7 @@ import json
 from collections import Counter
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import exposure_validation as ev
 from .exposure_visuals import comparison_png,case_png,title
 from .nme_workbench import _local
@@ -63,7 +64,7 @@ def choices():
 
 def render_validation(language):
     t = _local(language)
-    section = st.radio(t("노출 분석","Exposure analysis"),["lookup","ml"],horizontal=True,
+    section = translated_choice(st.radio, t("노출 분석","Exposure analysis"),["lookup","ml"],horizontal=True,
                        format_func=lambda x:t("실측 조회","Measurements") if x=="lookup" else
                        t("QT 결합 ML","QT fusion ML"),key="exposure_view")
     if section=="ml":
@@ -84,7 +85,7 @@ def render_validation(language):
                    "SPD 3081 measures hERG binding inhibition. Ion current and clinical events require separate evidence. "
                    "DILImap provides hepatocyte viability and total exposure. Dosing and populations may differ."))
     st.divider()
-    strict = st.radio(t("중복 골격 제외 범위","Scaffold exclusions"),[False,True],
+    strict = translated_choice(st.radio, t("중복 골격 제외 범위","Scaffold exclusions"),[False,True],
                       format_func=lambda x:t("기존 검증 전체","Prior validation panels") if x else
                       t("심장 모델 학습군","Cardiac training set"),horizontal=True,key="exposure_strict")
     report = ev.receipt(strict)

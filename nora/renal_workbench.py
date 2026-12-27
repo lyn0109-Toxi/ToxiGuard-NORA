@@ -1,6 +1,7 @@
 """Interactive renal evidence review without project writes or external calls."""
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import renal as r
 from .renal_visuals import ARMS, MODES, SCOPES, comparison, candidate, pct
 from .nam_workbench import ERRORS, _bytes
@@ -19,8 +20,8 @@ def render_validation(language):
     }
     </style>""",unsafe_allow_html=True)
     a,b=st.columns(2)
-    mode=a.selectbox(t("신장 평가군","Renal cohort"),list(MODES),format_func=lambda k:t(*MODES[k]),key="renal_mode")
-    scope=b.selectbox(t("신장 비교 범위","Renal subset"),list(SCOPES),format_func=lambda k:t(*SCOPES[k]),key="renal_scope")
+    mode=translated_choice(a.selectbox, t("신장 평가군","Renal cohort"),list(MODES),format_func=lambda k:t(*MODES[k]),key="renal_mode")
+    scope=translated_choice(b.selectbox, t("신장 비교 범위","Renal subset"),list(SCOPES),format_func=lambda k:t(*SCOPES[k]),key="renal_scope")
     with st.container(key=f"renal_result_{mode}_{scope}"):
         _cohort(mode,scope,language,t)
 
@@ -60,7 +61,7 @@ def _cohort(mode,scope,language,t):
         options={"prior":t("이전 노출 모델에서 새로 놓친 양성","New misses with the previous strategy"),
                  "miss":t("기존 구조 모델의 미탐","Original misses"),
                  "extra":t("추가 검토 대상","Added reviews"),"all":t("전체","All")}
-        kind=st.radio(t("사례 유형","Cases"),list(options),format_func=options.get,key="renal_filter",horizontal=True)
+        kind=translated_choice(st.radio, t("사례 유형","Cases"),list(options),format_func=options.get,key="renal_filter",horizontal=True)
         table=[]
         for v in rows:
             if not {"prior":v["prior_miss"],"miss":v["reference"] and not v["baseline"],"extra":v["extra_review"],"all":True}[kind]:

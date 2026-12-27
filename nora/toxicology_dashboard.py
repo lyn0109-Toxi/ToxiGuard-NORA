@@ -10,6 +10,7 @@ import json
 
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from .endpoint_profiles import PROFILE_BY_KEY
 from .existing_substances import BY_CID, LIBRARY
 from .toxicology_data import measurement_display_value
@@ -165,7 +166,7 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
                       disabled=st.session_state.get(f"tox_focus_{key}", preferred) == numeric_domain)
     labels = {name: (PROFILE_BY_KEY[name].en if language == "en" else PROFILE_BY_KEY[name].ko)
               + f" · {sum(name in item.get('endpoint_keys', []) for item in review['findings'])}" for name in keys}
-    selected = st.radio(_l("자료를 보는 영역", "Source preview domain", language), keys, index=keys.index(preferred),
+    selected = translated_choice(st.radio, _l("자료를 보는 영역", "Source preview domain", language), keys, index=keys.index(preferred),
                         format_func=lambda name, labels=labels: labels[name], horizontal=True, key=f"tox_focus_{key}")
     render_endpoint_data(review, selected, language, f"overview_{key}", animate_default=available["has_sources"])
     st.caption(_l("이 선택은 원문 미리보기입니다. 실제 평가 영역은 아래 R0-R5 검토 버튼으로 전환합니다.",
@@ -177,7 +178,7 @@ def render_review_summary(review: dict, language: str = "ko", *, key: str = "ove
     with st.expander(_l("독성 수치·원문 출처", "Toxicity values and original sources", language), expanded=False):
         if review["measurements"]:
             labels = {i: f"{row.get('metric_label') or row['metric']} {measurement_display_value(row)} · {row['species']} / {row['duration']}" for i, row in enumerate(review["measurements"])}
-            choice = st.selectbox(_l("확인할 수치", "Value to inspect", language), list(labels),
+            choice = translated_choice(st.selectbox, _l("확인할 수치", "Value to inspect", language), list(labels),
                                   format_func=lambda i, labels=labels: labels[i], key=f"tox_study_{key}")
             row = review["measurements"][choice]
             kind = _l("예측·추정", "Predicted / estimated", language) if row["evidence_kind"] == "predicted" else _l("원문 보고", "Source-reported", language)
@@ -246,7 +247,7 @@ def render_endpoint_data(review: dict, endpoint_key: str, language: str, widget_
         st.caption(_l(f"원문 구간 {len(sources)}개 · 중복 표시 정리 후 {len(unique)}개 · 독립 연구 수 아님", f"{len(sources)} source passages · {len(unique)} distinct displays · not independent studies", language))
         if unique:
             labels = {i: (item.get('source_name', '') + ' · ' + (item.get('source_location') or item.get('heading', '').rsplit('>', 1)[-1])) for i, item in enumerate(unique)}
-            index = st.selectbox(_l("확인할 발췌", "Excerpt to inspect", language), list(labels),
+            index = translated_choice(st.selectbox, _l("확인할 발췌", "Excerpt to inspect", language), list(labels),
                                  format_func=lambda i, labels=labels: labels[i], key=f"tox_source_choice_{widget_key}_{endpoint_key}")
             source = unique[index]
             st.caption(source.get("source_name", ""))

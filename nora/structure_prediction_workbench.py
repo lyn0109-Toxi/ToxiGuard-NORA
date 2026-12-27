@@ -7,6 +7,7 @@ import sqlite3
 
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from .structure_prediction_service import (
     matching_structure_runs, save_structure_prediction,
     structure_prediction_csv, structure_prediction_json,
@@ -258,7 +259,7 @@ def _render_saved(project, language, page):
     scope = _scope(project)
     options = [run["run_id"] for run in reversed(previous)]
     by_id = {run["run_id"]: run for run in previous}
-    chosen = st.selectbox(_l("저장된 구조 예측", "Saved structure prediction", language), options,
+    chosen = translated_choice(st.selectbox, _l("저장된 구조 예측", "Saved structure prediction", language), options,
                           format_func=lambda value: (by_id[value].get("candidate_label") or value) + " · " + by_id[value].get("structure", {}).get("structure_id", ""),
                           key=scope + "_saved_" + page)
     run = by_id[chosen]
@@ -282,7 +283,7 @@ def render_structure_prediction_workbench(project, language="ko", *, on_saved=No
                      expanded=bool(st.session_state.get("structure_prediction_open", False))):
         st.caption(_l("앱 서버에서 계산하며 외부 예측 API로 전송하지 않습니다. 공개 데모에 비공개 구조를 입력하지 마세요. 비공개 로그인은 별도 배포 설정이 필요합니다. 실측 근거·정답 CSV 분석과 별도입니다.",
                       "Computed on the app server, without external prediction APIs. Do not enter confidential structures in the public demo. Private sign-in requires separate deployment configuration. Separate from measured evidence and labeled-CSV validation.", language))
-        method = st.radio(_l("구조 입력 방식", "Structure input method", language), ["smiles", "sdf_paste", "sdf_upload"],
+        method = translated_choice(st.radio, _l("구조 입력 방식", "Structure input method", language), ["smiles", "sdf_paste", "sdf_upload"],
                           format_func=lambda value: {"smiles": "SMILES", "sdf_paste": _l("SDF 텍스트", "SDF text", language),
                                                      "sdf_upload": _l("SDF 파일", "SDF file", language)}[value],
                           key=scope + "_method", horizontal=True)
@@ -323,7 +324,7 @@ def render_structure_prediction_workbench(project, language="ko", *, on_saved=No
                     if len(records) > 1:
                         options = [None, *[record["index"] for record in records]]
                         names = {record["index"]: record.get("name", "") for record in records}
-                        record_index = st.selectbox(_l("분석할 SDF 레코드 선택(필수)", "Select SDF record to analyze (required)", language), options,
+                        record_index = translated_choice(st.selectbox, _l("분석할 SDF 레코드 선택(필수)", "Select SDF record to analyze (required)", language), options,
                                                     format_func=lambda index: _l("레코드를 선택하세요", "Select a record", language) if index is None else f"{index+1} · {names[index]}",
                                                     key=scope + "_record_" + sha256(data).hexdigest()[:12])
                         st.caption(_l("복수 구조는 하나를 명시적으로 선택해야 합니다. 나머지 구조는 이번 실행에 포함하지 않습니다.",

@@ -1,6 +1,7 @@
 """Read-only model evaluation and per-structure review. No project writes or network calls."""
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import organ_ensemble as ens
 from .ensemble_visuals import ALGS,METHODS,MODES,LABELS,NAMES,pct,candidate_png,validation_png
 from .nam_workbench import _bytes, ERRORS
@@ -19,7 +20,7 @@ TESTS = {
 
 
 def _level(t,key):
-    return st.radio(t("목표 포함률","Target coverage"),ens.LEVELS,format_func=lambda v:f"{v}%",
+    return translated_choice(st.radio, t("목표 포함률","Target coverage"),ens.LEVELS,format_func=lambda v:f"{v}%",
                     horizontal=True,key=key+"_level")
 
 
@@ -60,8 +61,8 @@ def _compare(report,t):
 def render_validation(language):
     t = _local(language)
     a,b,c = st.columns([4,3,3])
-    mode = a.selectbox(t("평가 자료","Evaluation set"),list(MODES),format_func=lambda k:t(*MODES[k]),key="ens_mode")
-    method = b.selectbox(t("모델 입력","Features"),list(METHODS),format_func=lambda k:t(*METHODS[k]),key="ens_method")
+    mode = translated_choice(a.selectbox, t("평가 자료","Evaluation set"),list(MODES),format_func=lambda k:t(*MODES[k]),key="ens_mode")
+    method = translated_choice(b.selectbox, t("모델 입력","Features"),list(METHODS),format_func=lambda k:t(*METHODS[k]),key="ens_method")
     with c:
         level = _level(t,"ens")
     try:
@@ -88,7 +89,7 @@ def render_validation(language):
     with st.expander(t("경보 변화와 약물별 점수","Alert changes and drug scores")):
         options = {"new":("새 미탐","New misses"),"fn":("미탐 전체","All misses"),"fp":("추가 오탐","Added FP"),
                    "both":("두 분류 포함","Both classes"),"all":("전체","All")}
-        choice = st.radio(t("사례 선택","Select cases"),list(options),format_func=lambda k:t(*options[k]),
+        choice = translated_choice(st.radio, t("사례 선택","Select cases"),list(options),format_func=lambda k:t(*options[k]),
                           horizontal=True,key="ens_filter")
         subset = [r for r in cases if choice=="all" or (choice=="both" and r["labels"]=="both")
                   or (choice in ("fn","new") and r["reference"] and not r["alert"] and (choice=="fn" or r["prior"]))

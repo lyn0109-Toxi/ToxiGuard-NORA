@@ -3,6 +3,7 @@ from hashlib import sha256
 
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import organ_calibration as oc
 from .calibration_visuals import ARMS, MODES, NAMES, SCOPES, pct, scores_png, validation_png
 from .nam_workbench import _bytes, ERRORS
@@ -41,9 +42,9 @@ def _metrics(report,t):
 def render_validation(language):
     t = _local(language)
     a,b = st.columns([4,3])
-    mode = a.radio(t("검증 자료","Validation data"),list(MODES),format_func=lambda k:t(*MODES[k]),
+    mode = translated_choice(a.radio, t("검증 자료","Validation data"),list(MODES),format_func=lambda k:t(*MODES[k]),
                    horizontal=True,key="cal_mode")
-    scope = b.selectbox(t("비교 범위","Population"),list(SCOPES),format_func=lambda k:t(*SCOPES[k]),key="cal_scope")
+    scope = translated_choice(b.selectbox, t("비교 범위","Population"),list(SCOPES),format_func=lambda k:t(*SCOPES[k]),key="cal_scope")
     try:
         report = oc.report(mode,scope)
         selected = oc.selected(mode,scope)
@@ -60,7 +61,7 @@ def render_validation(language):
     if selected:
         options = {"miss":("새 미탐","New misses"),"fp":("새 오탐","New false positives"),
                    "resolved":("오류 해소","Corrected errors"),"all":("전체","All")}
-        choice = st.radio(t("구조 대비 판정 변화","Changes vs structure"),list(options),
+        choice = translated_choice(st.radio, t("구조 대비 판정 변화","Changes vs structure"),list(options),
                           format_func=lambda k:t(*options[k]),horizontal=True,key="cal_error")
         changed = [r for r in selected if choice=="all" or (r["baseline"]!=r["calibrated"] and
                    (r["reference"]==r["calibrated"] if choice=="resolved" else
@@ -92,7 +93,7 @@ def _manual(run,key,t):
     a,b = st.columns(2)
     labels = [t("미측정","Unknown"),t("비활성","Inactive"),t("세포독성","Cytotoxic")]
     def call(col,name):
-        return col.selectbox(name+" · 40 h",[None,0,1],format_func=lambda x:labels[0 if x is None else x+1],
+        return translated_choice(col.selectbox, name+" · 40 h",[None,0,1],format_func=lambda x:labels[0 if x is None else x+1],
                              key=key+name)
     hep,hek = call(a,"HepG2"),call(b,"HEK293")
     a,b,c = st.columns([1,2,2])

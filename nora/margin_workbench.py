@@ -3,6 +3,7 @@ from hashlib import sha256
 
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import margin as m
 from .margin_pdf import candidate_pdf
 from .margin_visuals import (ARMS, MODES, NAMES, SCOPES, HOLDS, TASKS, num, candidate_png, comparison_png, pct)
@@ -42,12 +43,12 @@ def _comparison(rep,rows,t):
 def render_validation(language):
     t = _local(language)
     a,b = st.columns([3,2])
-    mode = a.selectbox(t("자료 선택","Study design"),list(MODES),format_func=lambda k:t(*MODES[k]),key="mr_mode")
+    mode = translated_choice(a.selectbox, t("자료 선택","Study design"),list(MODES),format_func=lambda k:t(*MODES[k]),key="mr_mode")
     scope,cut = "all",10
     if mode=="tissue":
         cut = b.radio(t("IC50 / 총 Cmax 미만","IC50 / total Cmax below"),m.CUTS,horizontal=True,key="mr_cut")
     elif mode!="livertox":
-        scope = b.selectbox(t("비교 범위","Cohort"),m.SCOPES,format_func=lambda k:t(*SCOPES[k]),key="mr_scope")
+        scope = translated_choice(b.selectbox, t("비교 범위","Cohort"),m.SCOPES,format_func=lambda k:t(*SCOPES[k]),key="mr_scope")
     try:
         png = comparison_png(mode,scope,language,cut)
         if mode=="tissue":
@@ -96,7 +97,7 @@ def render_validation(language):
 def _manual(run,t,key):
     methods = {"liver":("1224867","HepG2 · 24 h AC50"),"kidney":("1224886","HEK293 · 24 h AC50"),
                "cardiac":("3081",t("hERG 결합 IC50","hERG binding IC50"))}
-    k = st.selectbox(t("직접 입력할 시험","Submitted assay"),list(methods),format_func=lambda j:methods[j][1],key=key+"_k")
+    k = translated_choice(st.selectbox, t("직접 입력할 시험","Submitted assay"),list(methods),format_func=lambda j:methods[j][1],key=key+"_k")
     method,label = methods[k]
     key += "_"+k
     qualifier = st.radio(t("시험값 표시","Qualifier"),["=",">"],horizontal=True,key=key+"_q") if k=="cardiac" else "="

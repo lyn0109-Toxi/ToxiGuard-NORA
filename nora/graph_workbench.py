@@ -1,6 +1,7 @@
 """Read-only molecular graph validation and structure-specific assay views."""
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import graph_nams as g
 from .graph_visuals import ARMS, MODES, NAMES, READOUTS, comparison_png, candidate_png, pct
 from .nam_workbench import ERRORS, _bytes
@@ -47,13 +48,13 @@ def _cases(t,rep,arm,rows):
     mode = rep["mode"]
     clinical = g.is_fda(mode)
     a,b = st.columns(2)
-    area = a.selectbox(t("검토 분야","Review area"),list(rep["metrics"]),
+    area = translated_choice(a.selectbox, t("검토 분야","Review area"),list(rep["metrics"]),
                        format_func=lambda k:t(*NAMES[k]),key="gn_area")
     filters = {"new":("새 미탐","New misses"),"fp":("오탐","False positives"),
                "fn":("미탐","Misses"),"recovered":("회복한 양성","Recovered positives"),"all":("전체","All")}
     if mode in ("alternate","unseen"):
         filters["discordant"] = ("시험법 간 불일치","Discordant assays")
-    selected = b.selectbox(t("사례 유형","Case type"),list(filters),format_func=lambda k:t(*filters[k]),key="gn_filter")
+    selected = translated_choice(b.selectbox, t("사례 유형","Case type"),list(filters),format_func=lambda k:t(*filters[k]),key="gn_filter")
     subset = []
     for r in rows:
         if r["organ"]!=area:
@@ -79,10 +80,10 @@ def _cases(t,rep,arm,rows):
 def render_validation(language):
     t = _local(language)
     a,b = st.columns([3,2])
-    mode = a.selectbox(t("평가 기준","Reference set"),list(MODES),format_func=lambda k:t(*MODES[k]),key="gn_mode")
+    mode = translated_choice(a.selectbox, t("평가 기준","Reference set"),list(MODES),format_func=lambda k:t(*MODES[k]),key="gn_mode")
     clinical = g.is_fda(mode)
     arms = ["ensemble","graph"]+(["fused"] if clinical else [])
-    arm = b.radio(t("비교할 모델","Candidate model"),arms,format_func=lambda k:t(*ARMS[k]),horizontal=True,key="gn_arm")
+    arm = translated_choice(b.radio, t("비교할 모델","Candidate model"),arms,format_func=lambda k:t(*ARMS[k]),horizontal=True,key="gn_arm")
     try:
         rep = g.report(mode)
         rows = g.assessed(mode)

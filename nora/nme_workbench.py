@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from .nme_validation import DIGEST, ORGANS, SOURCES, records, summary, export_cases
 from .nme_visuals import NAMES, graphic, pct
 from .structure_prediction import draw_structure_png, parse_structure
@@ -71,7 +72,7 @@ def _case_view(rows, policy, language):
         labels[smiles] = f"{title}  ·  {len(items)}/3  ·  #{i+1}"
     ordered = sorted(grouped, key=lambda s: (not labels[s].lower().startswith("tacrolimus"),
                                              -len(grouped[s]),labels[s].lower()))
-    selected = st.selectbox(t("약물명으로 사례 선택", "Choose a drug by name"), ordered,
+    selected = translated_choice(st.selectbox, t("약물명으로 사례 선택", "Choose a drug by name"), ordered,
                             format_func=labels.get, key="nme_drug")
     if not selected:
         return
@@ -119,7 +120,7 @@ def render_nme_validation(language="ko"):
            "exposure":t("노출·외부 비교","Exposure and external data"),
            "livertox":t("간독성 외부 비교","External liver comparison"),
            "sources":t("대사체·NAMs 사례","Metabolite and NAM cases")}
-    page=st.radio(t("검토 자료","Review data"),list(modes),format_func=modes.get,
+    page=translated_choice(st.radio, t("검토 자료","Review data"),list(modes),format_func=modes.get,
                   horizontal=True,key="nme_section")
     if page=="analogues":
         from .analogue_workbench import render_validation
@@ -180,9 +181,9 @@ def render_nme_validation(language="ko"):
         st.error(t("검증 파일과 모델 버전이 일치하는지 확인하세요.", "Check the replay data and model version."))
         return
     a,b = st.columns(2)
-    mode = a.radio(t("평가 집합","Evaluation"), ["oof","frozen"], horizontal=True, key="nme_mode",
+    mode = translated_choice(a.radio, t("평가 집합","Evaluation"), ["oof","frozen"], horizontal=True, key="nme_mode",
                    format_func=lambda v: t("골격 교차검증","Scaffold CV") if v=="oof" else t("기존 고정 평가","Original holdout"))
-    policy = b.radio(t("기존 0.5와 비교","Compare with baseline 0.5"), ["stack","balanced"], horizontal=True,
+    policy = translated_choice(b.radio, t("기존 0.5와 비교","Compare with baseline 0.5"), ["stack","balanced"], horizontal=True,
                      key="nme_policy",format_func=lambda v: t("결합 모델 0.5","Stack 0.5") if v=="stack" else t("균형 기준","Balanced cut"))
     inside = st.checkbox(t("기존 모델 적용 범위 안에서만 집계", "Summarize inside the baseline domain only"),key="nme_inside")
     rows = [r for r in data[mode] if not inside or r["inside"]]
@@ -232,7 +233,7 @@ def render_nme_validation(language="ko"):
     with st.expander(t("오탐·미탐과 모델 불일치", "Errors and model disagreements")):
         options = {"miss": t("두 모델 모두 미탐","Missed by both"), "diff": t("모델 불일치","Disagreements"),
                    "candidate": t("후보 오류","Candidate errors"), "base": t("기존 오류","Baseline errors")}
-        kind = st.radio(t("검토할 사례","Cases to review"), list(options), format_func=options.get,
+        kind = translated_choice(st.radio, t("검토할 사례","Cases to review"), list(options), format_func=options.get,
                         horizontal=True, key="nme_error_kind")
         errors = {"miss":[r for r in double_neg if r["reference"]], "diff":discordant,
                   "candidate":[r for r in rows if r[policy]!=r["reference"]],

@@ -3,6 +3,7 @@ import json
 
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import nam_fusion as nam
 from .nam_visuals import ARMS, MODES, SCOPES, NAMES, candidate_png, comparison_png, pct
 from .nme_workbench import _interval, _local
@@ -37,11 +38,11 @@ def _summary(stats,t):
 def render_validation(language):
     t=_local(language)
     a,b=st.columns(2)
-    mode=a.radio(t("검증 자료","Validation set"),list(MODES),format_func=lambda x:t(*MODES[x]),
+    mode=translated_choice(a.radio, t("검증 자료","Validation set"),list(MODES),format_func=lambda x:t(*MODES[x]),
                  horizontal=True,key="nme_nam_mode")
-    scope=b.radio(t("비교 범위","Population"),list(SCOPES),format_func=lambda x:t(*SCOPES[x]),
+    scope=translated_choice(b.radio, t("비교 범위","Population"),list(SCOPES),format_func=lambda x:t(*SCOPES[x]),
                   horizontal=True,key="nme_nam_scope")
-    arm=st.radio(t("기존 0.5와 비교","Compare with baseline 0.5"),list(ARMS)[:-1],
+    arm=translated_choice(st.radio, t("기존 0.5와 비교","Compare with baseline 0.5"),list(ARMS)[:-1],
                  format_func=lambda x:t(*ARMS[x]),horizontal=True,key="nme_nam_arm")
     try:
         rows=nam.cases(mode)
@@ -74,7 +75,7 @@ def render_validation(language):
                       f"**{len(diff)} disagreements**　Candidate FP {fp} · FN {fn}"))
         with st.expander(t("약물별 점수와 실측값","Drug scores and measurements")):
             options=[t("판정 불일치","Disagreement"),t("오탐","False positive"),t("미탐","False negative"),t("전체","All")]
-            choice=st.radio(t("사례","Cases"),[0,1,2,3],format_func=options.__getitem__,horizontal=True,
+            choice=translated_choice(st.radio, t("사례","Cases"),[0,1,2,3],format_func=options.__getitem__,horizontal=True,
                             key="nme_nam_review")
             shown=[diff,[r for r in selected if r[arm] and not r["reference"]],
                    [r for r in selected if not r[arm] and r["reference"]],selected][choice]

@@ -2,6 +2,7 @@
 from hashlib import sha256
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import livertox_challenge as lv
 from .linked_evidence import CASES, encode, public_review, saved_review
 from .linked_visuals import challenge_png, review_png
@@ -22,7 +23,7 @@ def render_external(language):
         st.error(t("자료 또는 배포 모델의 버전을 확인하세요.","Check benchmark and model versions."))
         return
     choices={"all":t("전체","All"),"inside":t("적용 범위 안","In domain"),"recent":t("2022년 이후 승인","Approved since 2022")}
-    scope=st.radio(t("LiverTox 간독성 비교","LiverTox liver comparison"),list(choices),
+    scope=translated_choice(st.radio, t("LiverTox 간독성 비교","LiverTox liver comparison"),list(choices),
                    format_func=choices.get,horizontal=True,key="nme_external_scope")
     s=lv.performance(scope)
     selected=lv.subset(rows,scope)
@@ -132,7 +133,7 @@ def render_linked_run(run, language, key):
             st.warning(t("여러 조각을 포함한 구조입니다. 단일 분석물 구조를 확인하세요.",
                          "Multiple fragments. Confirm a single analyte structure."))
             return
-        endpoint=st.radio(t("시험 대상 장기","Assay organ"),list(NAMES),format_func=lambda k:t(*NAMES[k]),
+        endpoint=translated_choice(st.radio, t("시험 대상 장기","Assay organ"),list(NAMES),format_func=lambda k:t(*NAMES[k]),
                           key=key+"_organ",horizontal=True)
         base=key+"_"+endpoint
         use_met=st.checkbox(t("대사체 SMILES 함께 평가","Screen a metabolite SMILES"),key=base+"_met")
@@ -148,7 +149,7 @@ def render_linked_run(run, language, key):
                      "smiles":st.text_input(t("대사체 SMILES","Metabolite SMILES"),key=scope+"_smiles"),
                      "source":st.text_input(t("대사체 확인 근거와 위치","Metabolite source and location"),key=scope+"_source")}
             target=st.text_input(t("약리 표적 또는 작용 기전 (선택)","Pharmacological target or mechanism (optional)"),key=scope+"_target")
-            owner=st.selectbox(t("표적에 작용하는 물질","Target-active analyte"),list(analytes),format_func=analytes.get,key=scope+"_owner")
+            owner=translated_choice(st.selectbox, t("표적에 작용하는 물질","Target-active analyte"),list(analytes),format_func=analytes.get,key=scope+"_owner")
             origin=st.text_input(t("표적 근거와 위치","Target source and location"),key=scope+"_origin")
             if use_pk:
                 st.caption(t("양쪽에 같은 분석물을 지정하세요. 유리농도와 출처가 확인된 경우만 비율을 계산합니다.",

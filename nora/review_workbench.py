@@ -1,6 +1,7 @@
 """Matched comparisons, separate tubule study and single-structure review."""
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import organ_review as rev
 from .review_visuals import ARMS, MODES, NAMES, PANELS, pct, review_png, tubule_png
 from .nam_workbench import _bytes, ERRORS
@@ -120,7 +121,7 @@ def _main(language,t,mode):
                 "cost":("추가 오탐","Added FP vs calibrated"),"miss":("남은 미탐","Remaining misses"),
                 "silent":("보류도 없는 미탐","Misses without deferral"),
                 "hold":("해석 보류","Deferred"),"all":("전체","All")}
-        choice = st.radio(t("사례 필터","Case filter"),list(opts),format_func=lambda k:t(*opts[k]),
+        choice = translated_choice(st.radio, t("사례 필터","Case filter"),list(opts),format_func=lambda k:t(*opts[k]),
                           horizontal=True,key="review_filter")
         shown = [r for r in rows if choice=="all" or (choice=="hold" and r["hold"]) or
                  (choice=="miss" and not r["flag"] and r["reference"]) or
@@ -147,7 +148,7 @@ def _main(language,t,mode):
 def render_validation(language):
     t = _local(language)
     options = dict(MODES,tubule=("근위세뇨관 실측","Proximal tubule"))
-    mode = st.radio(t("검토 자료 선택","Choose comparison"),list(options),
+    mode = translated_choice(st.radio, t("검토 자료 선택","Choose comparison"),list(options),
                     format_func=lambda k:t(*options[k]),horizontal=True,key="review_mode")
     try:
         if mode=="tubule":

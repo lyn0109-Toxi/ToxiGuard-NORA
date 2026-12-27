@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from .endpoint_profiles import profile_for_endpoint
 from .exposure_comparison import (READOUTS, READOUT_LABELS, METRICS, UNITS,
     compare_exposure_concentrations, exposure_comparison_json)
@@ -65,11 +66,11 @@ def concentration_fields(scope, endpoint, language, *, analytes=()):
         fn=st.text_area if area else st.text_input
         return fn(l(ko,en),value="",key=scope+"_"+suffix)
     def choice(ko,en,options,suffix):
-        return st.selectbox(l(ko,en),[None,*options],index=0,format_func=lambda x:l("선택 필요","Select") if x is None else x,key=scope+"_"+suffix)
+        return translated_choice(st.selectbox, l(ko,en),[None,*options],index=0,format_func=lambda x:l("선택 필요","Select") if x is None else x,key=scope+"_"+suffix)
     basis_options={"unbound_measured":l("유리농도 실측","Measured unbound"),"unbound_reported":l("원문에 유리농도로 보고","Reported as unbound")}
     names = {"parent":l("모물질","Parent"),"metabolite":l("대사체","Metabolite")}
     def choose_analyte(label, suffix):
-        return st.selectbox(label,[None,*analytes],index=0,key=scope+"_"+suffix,
+        return translated_choice(st.selectbox, label,[None,*analytes],index=0,key=scope+"_"+suffix,
                             format_func=lambda x:names.get(x,l("선택 필요","Select")))
     left,right=st.columns(2)
     if analytes:
@@ -81,12 +82,12 @@ def concentration_fields(scope, endpoint, language, *, analytes=()):
         av=t("확인된 반응 농도값","Reported response concentration","assay_value")
         au=choice("시험 농도 단위","Assay concentration unit",list(UNITS),"assay_unit")
         am=choice("원문의 반응 지표","Source response metric",list(METRICS),"assay_metric")
-        rid=st.selectbox(l("장기 관련 readout","Endpoint-related readout"),[None,*READOUTS[endpoint]],index=0,
+        rid=translated_choice(st.selectbox, l("장기 관련 readout","Endpoint-related readout"),[None,*READOUTS[endpoint]],index=0,
             format_func=lambda x:l("선택 필요","Select") if x is None else READOUT_LABELS[x][1 if language=="en" else 0],key=scope+"_readout_id")
         ar=t("원문 readout·표적 설명","Source readout / target description","readout")
         system=t("시험계·세포·종","Assay system / cells / species","system")
         duration=t("시험 노출기간","Assay exposure duration","duration")
-        ab=st.selectbox(l("시험 농도 기준","Assay concentration basis"),[None,*basis_options],index=0,
+        ab=translated_choice(st.selectbox, l("시험 농도 기준","Assay concentration basis"),[None,*basis_options],index=0,
             format_func=lambda x:l("선택 필요","Select") if x is None else basis_options[x],key=scope+"_assay_basis")
         abref=t("시험 유리농도 기준의 근거","Basis for assay unbound concentration","assay_basis_ref")
         asrc=t("시험 원문·보고서 식별자/URL","Assay source reference / URL","assay_source")
@@ -100,7 +101,7 @@ def concentration_fields(scope, endpoint, language, *, analytes=()):
         hu=choice("사람 농도 단위","Human concentration unit",list(UNITS),"human_unit")
         population=t("대상집단·노출 시나리오","Population / exposure scenario","population")
         regimen=t("투여조건·정상상태/단회 등","Dosing context / steady state or single dose","regimen")
-        hb=st.selectbox(l("사람 Cmax 기준","Human Cmax basis"),[None,*basis_options],index=0,
+        hb=translated_choice(st.selectbox, l("사람 Cmax 기준","Human Cmax basis"),[None,*basis_options],index=0,
             format_func=lambda x:l("선택 필요","Select") if x is None else basis_options[x],key=scope+"_human_basis")
         hbref=t("사람 유리 Cmax 근거","Basis for human unbound Cmax","human_basis_ref")
         hsrc=t("노출 원문·보고서 식별자/URL","Exposure source reference / URL","human_source")

@@ -13,6 +13,7 @@ import uuid
 import pandas as pd
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from .projects import (MAX_VALIDATION_RUNS, validation_input_fingerprint,
                        validation_json_hash, validate_validation_runs)
 
@@ -155,7 +156,7 @@ def _selected_report(run, language, key):
     choices = {item["model_id"]: item for item in models}
     selected = report.get("selected_model")
     options = list(choices)
-    selected = st.selectbox(_l("확인할 모델·PNG", "Model and PNG to inspect", language), options,
+    selected = translated_choice(st.selectbox, _l("확인할 모델·PNG", "Model and PNG to inspect", language), options,
                             index=options.index(selected) if selected in options else 0,
                             format_func=lambda value: choices[value].get("model_name", value), key=key + "_model")
     item = choices[selected]
@@ -236,7 +237,7 @@ def _render_saved(project, endpoint_key, language, location):
     scope = _scope(project, endpoint_key)
     key = scope + "_" + location
     choices = {run["run_id"]: run for run in reversed(runs)}
-    chosen = st.selectbox(_l("저장된 분류 분석", "Saved classification analysis", language), list(choices),
+    chosen = translated_choice(st.selectbox, _l("저장된 분류 분석", "Saved classification analysis", language), list(choices),
                           format_func=lambda value: f"{value} · {choices[value]['dataset_metadata']['dataset_version']} · {choices[value]['created_at_utc'][:19]}", key=key + "_saved")
     run = choices[chosen]
     if run["source"] == "synthetic_demo":
@@ -266,13 +267,13 @@ def render_validation_workbench(project, endpoint_key, language="ko"):
     with st.expander(_l("통계·ML 검증", "Statistics & ML validation", language), expanded=False):
         st.caption(_l("양성=1, 음성=0. 물질명에서 구조·descriptor를 자동 생성하지 않습니다. 분석은 평가 근거로 자동 반영되지 않습니다.",
                       "Positive=1, negative=0. Structures/descriptors are not generated from names. Analyses are not automatically adopted as assessment evidence.", language))
-        mode = st.radio(_l("분석 방식", "Analysis mode", language), ["predictions", "training"],
+        mode = translated_choice(st.radio, _l("분석 방식", "Analysis mode", language), ["predictions", "training"],
                         format_func=lambda value: _l("확률 예측값 검증", "Validate probability predictions", language) if value == "predictions" else _l("ML 모델 비교", "ML model comparison", language), key=scope + "_mode")
         st.button(_l("가상 CSV 예제 불러오기", "Load fictional CSV example", language), key=scope + "_demo",
                   on_click=_load_demo, args=(scope, mode))
         st.button(_l("빈 입력으로 시작", "Start with empty input", language), key=scope + "_clear",
                   on_click=_clear_input, args=(scope,))
-        method = st.radio(_l("CSV 입력", "CSV input", language), ["paste", "upload"], horizontal=True,
+        method = translated_choice(st.radio, _l("CSV 입력", "CSV input", language), ["paste", "upload"], horizontal=True,
                           format_func=lambda value: _l("텍스트 붙여넣기", "Paste text", language) if value == "paste" else _l("파일 업로드", "Upload file", language), key=scope + "_input_method")
         st.caption("sample_id, group_id, y_true, probability" if mode == "predictions" else "sample_id, group_id, y_true, partition (train/test), x_*")
         if method == "paste":
@@ -291,7 +292,7 @@ def render_validation_workbench(project, endpoint_key, language="ko"):
         st.caption(_l("scaffold 그룹도 입력한 ID를 사용합니다. SMILES나 구조로 자동 검증하지 않습니다.",
                       "Scaffold grouping also uses supplied IDs; no automatic SMILES or structural verification.", language))
         threshold = st.number_input(_l("양성 판정 threshold", "Positive classification threshold", language), min_value=0.0, max_value=1.0, value=0.5, step=0.05, key=scope + "_threshold")
-        models = st.multiselect(_l("비교할 모델", "Models to compare", language), list(MODELS), default=list(MODELS),
+        models = translated_choice(st.multiselect, _l("비교할 모델", "Models to compare", language), list(MODELS), default=list(MODELS),
                                format_func=lambda value: MODELS[value], key=scope + "_models") if mode == "training" else []
         if mode == "training":
             st.caption(_l("Dummy 기준모델을 항상 포함합니다. 모델 선택은 train 내부 그룹 교차검증 AP로만 수행합니다.",

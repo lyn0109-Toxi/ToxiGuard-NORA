@@ -1,6 +1,7 @@
 """Streamlit views for benchmark comparisons and local assay review."""
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import sensitive as sc
 from .graph_visuals import READOUTS
 from .nam_workbench import ERRORS, _bytes
@@ -34,7 +35,7 @@ def _details(report, rows, t):
                  "Δ compares balanced accuracy with baseline across 1,000 paired scaffold resamples. The 80% calibration specificity floor is post hoc."))
     st.dataframe(thresholds,hide_index=True,width="stretch")
     options = [k for k in ARMS if k in next(iter(report["metrics"].values()))]
-    arm = st.selectbox(t("오류 검토 모델","Inspect errors"),options, index=options.index("candidate"),
+    arm = translated_choice(st.selectbox, t("오류 검토 모델","Inspect errors"),options, index=options.index("candidate"),
                        format_func=lambda a:t(*ARMS[a]),key="sc_arm_"+report["mode"])
     cases = [{t("분야","Target"):"hERG" if r["organ"]=="herg" else t(*NAMES[r["organ"]]),
               t("물질 또는 SID","Drug or SID"):r.get("name",r.get("sid")),
@@ -48,8 +49,8 @@ def _details(report, rows, t):
 def render_validation(language):
     t = _local(language)
     a,b = st.columns([3,2])
-    mode = a.selectbox(t("검증 자료","Evaluation data"),list(MODES),format_func=lambda k:t(*MODES[k]),key="sc_mode")
-    target = b.radio(t("보정군 민감도 목표","Calibration sensitivity target"),sc.TARGETS,index=1,
+    mode = translated_choice(a.selectbox, t("검증 자료","Evaluation data"),list(MODES),format_func=lambda k:t(*MODES[k]),key="sc_mode")
+    target = translated_choice(b.radio, t("보정군 민감도 목표","Calibration sensitivity target"),sc.TARGETS,index=1,
                      format_func=lambda v:f"{v}%",horizontal=True,key="sc_target")
     try:
         report = sc.report(mode,target)

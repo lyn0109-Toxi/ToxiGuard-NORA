@@ -1,6 +1,7 @@
 """Streamlit views for organ-specific, session-only research screens."""
 import streamlit as st
 
+from .translated_widgets import translated_choice
 from . import organ_nams as org
 from .nme_workbench import _local, _interval
 from .nam_workbench import ERRORS, _bytes
@@ -32,7 +33,7 @@ def _compare(t,report):
 
 
 def _cases(t,hold):
-    k=st.radio(t("시험별 자료","Study"),list(NAMES),format_func=lambda key:t(*NAMES[key]),
+    k=translated_choice(st.radio, t("시험별 자료","Study"),list(NAMES),format_func=lambda key:t(*NAMES[key]),
                key="nme_organ_study",horizontal=True)
     rows=org.channel(hold) if k=="herg" else org.specific(k,hold)
     arm="previous" if k=="herg" else "structure"
@@ -64,7 +65,7 @@ def _cases(t,hold):
 
 def render_validation(language):
     t=_local(language)
-    hold=st.radio(t("심장·신장 평가 집합","Cardiac and renal evaluation"),[False,True],horizontal=True,key="nme_organ_hold",
+    hold=translated_choice(st.radio, t("심장·신장 평가 집합","Cardiac and renal evaluation"),[False,True],horizontal=True,key="nme_organ_hold",
                   format_func=lambda b:t("신규 골격·고정 시험","Unseen scaffolds and holdout") if b else t("골격별 교차검증","By-scaffold validation"))
     try:
         report=org.receipt(hold)
@@ -91,7 +92,7 @@ def render_validation(language):
 
 
 def _input(key,t):
-    k=st.radio(t("직접 입력 시험","Manual panel"),list(NAMES),horizontal=True,key=key+"_study",
+    k=translated_choice(st.radio, t("직접 입력 시험","Manual panel"),list(NAMES),horizontal=True,key=key+"_study",
                format_func=lambda i:t(*NAMES[i]))
     scope=key+"_"+k
     if k=="cardiac":
@@ -103,7 +104,7 @@ def _input(key,t):
         values=[c.number_input(t(*label)+" Δmax",value=None,format="%.6f",key=scope+str(i))
                 for i,(c,label) in enumerate(zip(st.columns(3),[("세포 면적","Cell area"),("핵 면적","Nuclear area"),("세포 수","Cell count")]))]
     else:
-        values=[st.selectbox(t("AID 588834와 같은 시험 결과","Matched AID 588834 flux result"),[1,0],index=None,
+        values=[translated_choice(st.selectbox, t("AID 588834와 같은 시험 결과","Matched AID 588834 flux result"),[1,0],index=None,
                              format_func=lambda x:t("억제 활성","Inhibitor") if x else t("비활성","Inactive"),key=scope+"_call")]
     source=st.text_input(t("실측 출처와 기록 위치","Assay source and location"),key=scope+"_origin",max_chars=300)
     confirmed=st.checkbox(t("분석물, 시험법, 단위가 일치함을 확인했습니다.","I verified the analyte, method and units."),key=scope+"_verified")
