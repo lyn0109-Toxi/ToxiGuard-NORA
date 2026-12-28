@@ -59,6 +59,7 @@ with _nora_import_lock:
     from nora.brand_header import render_brand_header
     from nora.sidebar_icons import sidebar_navigation_css
     from nora.evidence_review import SOURCE_KINDS, application_blockers, evidence_gap_rows
+    from nora.public_literature_workbench import render_public_literature
     from nora.assertions import (
         REVIEW_STATUS_OPTIONS,
         apply_reviewed_assertions,
@@ -1537,6 +1538,7 @@ def page_assertion_review() -> None:
         ref for ref in load_guideline_references() if "reporting" in ref["tags"]
     ])
 
+    render_public_literature(lang, p.project_id)
     source_blockers = application_blockers(p.assertions, p.documents)
     with st.expander(L("근거 연결 및 검토 갭", "Source linkage and review gaps"), expanded=True):
         st.caption(L(

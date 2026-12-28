@@ -1,0 +1,21 @@
+{
+  "schema": "tg.source.v1",
+  "records": [
+    {
+      "evidence_id": "SYN-A.001",
+      "text": "A participant experienced grade 1 CRS and grade three ICANS.",
+      "metadata": {
+        "source_url": "https://example.org/synthetic/a",
+        "locator": "p.2 §1",
+        "published_on": "2025-03-01",
+        "event_on": null,
+        "program": "TG-DEMO",
+        "study_id": "SYN-01",
+        "indication": "Demo",
+        "cohort": "A",
+        "numerator": null,
+        "denominator": null
+      }
+    }
+  ]
+}
