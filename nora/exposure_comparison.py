@@ -15,6 +15,7 @@ import re
 from typing import Any
 
 SCHEMA = "ntr-conditional-concentration-ratio-1"
+CALCULATION_POLICY = "ntr-unbound-analyte-required-1"
 METRICS = ("BMC", "BMC10", "BMC20", "BMC50", "IC10", "IC20", "IC50", "EC10", "EC20", "EC50", "LC10", "LC50", "TC50")
 READOUTS = {
     "liver": ("hepatocyte_injury", "hepatocyte_function"),
@@ -61,12 +62,14 @@ _FREE = re.compile(r"unbound|\bfree\b|유리\s*(?:농도|Cmax|최고|약물)|비
 
 CAVEATS_KO = [
     "조건부 농도비 = 입력한 시험 반응 유리농도 / 입력한 사람 유리 Cmax. 안전역·안전용량·독성 발생확률이 아닙니다.",
+    "양쪽에 같은 분석 대상을 입력해도 물질 동일성이 독립 검증되는 것은 아닙니다. 각 출처에서 분석 대상과 형태를 확인하세요.",
     "출처 발췌와 숫자의 일관성만 확인합니다. 원자료의 진위, 시험 타당성, 보정·불확실성 및 전문가 승인을 독립 검증하지 않습니다.",
     "시험계·기간·대사체·조직 내 노출·집단 차이는 이 비율로 해결되지 않습니다. 분류·보편적 합격선·규제 수용을 제시하지 않습니다.",
     "R0-R5, 근거 승인과 프로젝트 입력값을 자동 변경하지 않습니다. NOAEL 및 용량 단위와 농도 단위를 서로 바꾸지 않습니다.",
 ]
 CAVEATS_EN = [
     "Conditional concentration ratio = supplied unbound assay-response concentration / supplied human unbound Cmax. It is not a safety margin, safe dose or toxicity probability.",
+    "Matching analyte entries do not independently establish chemical identity. Review the analyte and form in both sources.",
     "Only excerpt-number consistency is checked. Source authenticity, assay validity, calibration/uncertainty and expert approval are not independently verified.",
     "Differences in system, duration, metabolites, tissue exposure and population remain. No risk category, universal cutoff or regulatory acceptance is supplied.",
     "No automatic changes to R0-R5, evidence approval or project inputs. NOAEL/dose units are not converted into concentration units.",
@@ -169,10 +172,10 @@ def compare_exposure_concentrations(payload: Any) -> dict:
     if not isinstance(assay, dict) or not isinstance(human, dict):
         issue("two_contexts_required", "시험 반응과 사람 노출의 두 입력·출처가 필요합니다.", "Assay response and human exposure inputs and sources are required.")
         assay, human = {}, {}
-    if "analyte" in assay or "analyte" in human:
-        if not _provided(assay.get("analyte")) or assay.get("analyte") != human.get("analyte"):
-            issue("analyte_mismatch", "시험 물질과 사람 노출 자료의 분석 대상이 일치해야 합니다.",
-                  "The assay and human exposure must refer to the same analyte.")
+    if (not _provided(assay.get("analyte")) or not _provided(human.get("analyte"))
+            or assay.get("analyte") != human.get("analyte")):
+        issue("analyte_mismatch", "시험과 사람 노출의 분석 대상을 각각 입력하고 일치 여부를 확인해야 합니다.",
+              "Enter matching analytes for the assay and human exposure and verify both sources.")
     for label, row in [("assay", assay),("human", human)]:
         required = ["source_reference","source_location","source_excerpt"] + (["readout","system","duration","unbound_basis_reference"] if label=="assay" else ["population","regimen","unbound_basis_reference"])
         for field in required:
@@ -218,7 +221,8 @@ def compare_exposure_concentrations(payload: Any) -> dict:
                     normalized={n:{"value":str(norm[n]),"unit":UNITS[units[n]][2]} for n in norm}
             except (ArithmeticError, OverflowError, ValueError):
                 issue("unrepresentable_ratio", "이 숫자 범위의 비율을 안전하게 표현할 수 없어 계산을 보류했습니다.", "The numeric range cannot be represented reliably; calculation deferred.")
-    return {"schema_version":SCHEMA,"status":"blocked" if issues else "calculated_conditional",
+    return {"schema_version":SCHEMA,"calculation_policy_version":CALCULATION_POLICY,
+            "status":"blocked" if issues else "calculated_conditional",
             "ratio":ratio if not issues else None,"ratio_label_ko":"조건부 농도비","ratio_label_en":"Conditional concentration ratio",
             "normalized":normalized if not issues else {},"issues":issues,"input_context":deepcopy(context),
             "input_sha256":sha256(json.dumps(context,ensure_ascii=False,sort_keys=True,allow_nan=False).encode()).hexdigest(),
@@ -231,3 +235,5 @@ def exposure_comparison_json(report: dict) -> bytes:
     if not isinstance(report,dict) or report.get("schema_version") != SCHEMA:
         raise ValueError("Invalid exposure comparison report.")
     return json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False).encode('utf-8')
+
+

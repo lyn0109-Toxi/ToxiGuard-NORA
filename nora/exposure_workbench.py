@@ -8,7 +8,7 @@ import streamlit as st
 
 from .translated_widgets import translated_choice
 from .endpoint_profiles import profile_for_endpoint
-from .exposure_comparison import (READOUTS, READOUT_LABELS, METRICS, UNITS,
+from .exposure_comparison import (CALCULATION_POLICY, READOUTS, READOUT_LABELS, METRICS, UNITS,
     compare_exposure_concentrations, exposure_comparison_json)
 
 
@@ -29,6 +29,8 @@ def render_exposure_comparison_workbench(project, language="ko", *, key="exposur
     endpoint=profile.key;scope=_scope(project,endpoint,key)
     st.caption(l("조건부 농도비입니다. 안전역·안전용량·환자 독성확률이 아니며 R0-R5를 변경하지 않습니다. 입력은 세션과 다운로드에만 보관합니다.",
                  "Conditional concentration ratio, not a safety margin, safe dose or patient toxicity probability. No R0-R5 changes; session and download only."))
+    st.caption(l("두 출처의 분석 대상과 물질 형태를 각각 확인하고 같은 대상을 입력하세요. 입력 문구 일치만으로 동일성이 검증되지는 않습니다.",
+                 "Check the analyte and chemical form in each source and enter the same analyte. Matching text alone does not verify identity."))
     with st.form(scope+"_form"):
         st.write(l("현재 영역: ","Active endpoint: ")+(profile.en if language=="en" else profile.ko))
         payload=concentration_fields(scope, endpoint, language)
@@ -44,6 +46,23 @@ def render_exposure_comparison_workbench(project, language="ko", *, key="exposur
         context=report.get('input_context',{})
         if context.get('project_id')!=project.project_id or context.get('endpoint_key')!=endpoint:
             return None
+        if report.get("calculation_policy_version") != CALCULATION_POLICY:
+            st.warning(l("이전 결과의 계산 정책이 확인되지 않거나 현재 정책과 다릅니다. 이전 비율은 표시하지 않습니다. 두 출처를 확인하고 다시 제출하세요.",
+                         "The previous result has an unknown or different calculation policy. Its ratio is withheld; verify both sources and resubmit."))
+            with st.expander(l("이전 제출 입력 확인", "Review previous submitted input")):
+                st.json(context)
+            try:
+                original_json = exposure_comparison_json(report)
+            except (ValueError, TypeError, OverflowError):
+                st.caption(l("이전 기록을 JSON으로 내보낼 수 없습니다.", "The previous record could not be exported as JSON."))
+            else:
+                st.caption(l("원본 JSON에는 이전 정책의 비율이 들어 있을 수 있습니다. 현재 정책으로 검증된 결과가 아닙니다.",
+                             "The original JSON may contain a ratio from a previous policy. It is not validated under the current policy."))
+                st.download_button(l("이전 결과 원본 JSON", "Original previous-result JSON"), original_json,
+                                   file_name=f"previous_concentration_comparison_{endpoint}.json",
+                                   mime="application/json", key=scope+"_previous_download")
+            return None
+        st.caption(l("계산 정책: ", "Calculation policy: ") + CALCULATION_POLICY)
         st.caption(l("아래는 최근 제출한 입력의 결과입니다. 폼을 바꿨다면 다시 계산하세요.",
                      "Below is the last submitted input result. Recalculate after changing the form."))
         if report.get('status')=='calculated_conditional':
@@ -79,6 +98,8 @@ def concentration_fields(scope, endpoint, language, *, analytes=()):
         st.markdown(l("**시험 반응 농도**","**Assay response concentration**"))
         if analytes:
             assay_id=choose_analyte(l("시험 분석물","Assay analyte"),"assay_analyte")
+        else:
+            assay_id=t("시험 원문의 분석 대상 명칭","Assay source analyte name","assay_analyte")
         av=t("확인된 반응 농도값","Reported response concentration","assay_value")
         au=choice("시험 농도 단위","Assay concentration unit",list(UNITS),"assay_unit")
         am=choice("원문의 반응 지표","Source response metric",list(METRICS),"assay_metric")
@@ -97,6 +118,8 @@ def concentration_fields(scope, endpoint, language, *, analytes=()):
         st.markdown(l("**사람 유리 Cmax**","**Human unbound Cmax**"))
         if analytes:
             human_id=choose_analyte(l("사람 노출 분석물","Human PK analyte"),"human_analyte")
+        else:
+            human_id=t("사람 노출 원문의 분석 대상 명칭","Human exposure source analyte name","human_analyte")
         hv=t("확인된 사람 유리 Cmax값","Reported human unbound Cmax","human_value")
         hu=choice("사람 농도 단위","Human concentration unit",list(UNITS),"human_unit")
         population=t("대상집단·노출 시나리오","Population / exposure scenario","population")
@@ -116,7 +139,7 @@ def concentration_fields(scope, endpoint, language, *, analytes=()):
              "human":{"value":hv,"unit":hu,"metric":"Cmax","species":"human","qualifier":"exact_point",
                       "population":population,"regimen":regimen,"concentration_basis":hb,"unbound_basis_reference":hbref,
                       "source_reference":hsrc,"source_location":hloc,"source_excerpt":hexcerpt}}
-    if analytes:
-        payload["assay"]["analyte"]=assay_id
-        payload["human"]["analyte"]=human_id
+    payload["assay"]["analyte"]=assay_id
+    payload["human"]["analyte"]=human_id
     return payload
+

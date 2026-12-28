@@ -9,6 +9,7 @@ from .linked_visuals import challenge_png, review_png
 from .nme_visuals import NAMES, pct
 from .nme_validation import export_cases
 from .exposure_workbench import concentration_fields
+from .exposure_comparison import CALCULATION_POLICY
 
 
 def _lang(language):
@@ -71,6 +72,15 @@ def render_external(language):
 
 def _show_review(data, language, key):
     t=_lang(language)
+    comparison=data.get("comparison")
+    if comparison and comparison.get("calculation_policy_version") != CALCULATION_POLICY:
+        st.warning(t("이전 통합 결과의 농도 비교 정책이 미확인 또는 현재와 다릅니다. 이전 결과 그림과 비율을 표시하지 않습니다. 입력과 출처를 확인하고 다시 실행하세요.",
+                     "The previous linked comparison has an unknown or different calculation policy. The old chart and ratio are withheld. Verify inputs and sources and rerun."))
+        st.caption(t("원본 JSON에는 이전 정책의 비율이 들어 있을 수 있습니다. 현재 정책으로 검증된 결과가 아닙니다.",
+                     "The original JSON may contain a ratio from a previous policy. It is not validated under the current policy."))
+        st.download_button(t("이전 통합 결과 원본 JSON","Original previous linked-result JSON"),encode(data),
+                           "previous_linked_review.json","application/json",key=key+"_previous_json")
+        return
     chart=review_png(data,language)
     st.image(chart,width="stretch")
     observations=data.get("public_observations")
@@ -172,3 +182,4 @@ def render_linked_run(run, language, key):
             st.caption(t("마지막으로 제출한 값입니다. 편집한 후 다시 실행하세요.",
                          "Showing the last submission. Re-run after edits."))
             _show_review(data,language,scope)
+
