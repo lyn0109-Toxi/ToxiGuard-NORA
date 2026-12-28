@@ -6,6 +6,8 @@
 ![Ontology](https://img.shields.io/badge/Ontology-TG--PTO--ET-138A82)
 ![License](https://img.shields.io/badge/License-Proprietary-10243F)
 
+**Held-out drug validation → Renal external checks** compares equal review workloads on 31 OMOP controls. Inspect 72-hour cell viability values separately. Baseline alerts and R0–R5 are unchanged. [Results and limitations in Korean](docs/AKI_KR.md)
+
 Switch languages while keeping case filters and review selections. Under **Held-out drug validation → Renal analogues**, inspect three public structures and paired errors. The graph model missed more positives and leaves alerts unchanged. [Methods and results in Korean](docs/ANALOGUES_KR.md)
 
 **NTR** stands for **Nonclinical Toxicity Review**.

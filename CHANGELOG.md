@@ -2,6 +2,12 @@
 
 All notable changes to ToxiGuard NORA are documented here.
 
+## [0.36.0] - 2026-12-28
+
+- Screened 98 acute renal failure controls, retained 31 for comparison and separated six with no cross-organ overlap.
+- Compared review ranking at equal workloads. Added a source notice for exact positive controls that lacked a baseline alert.
+- Added 216 cell viability table entries with ceiling flags and eight verified exact structure links. No automatic decision changes.
+
 ## [0.35.0] - 2026-12-27
 
 - Completed English rule translations and localized assessment presets. Retain searches, saved project selection and case filters across languages.

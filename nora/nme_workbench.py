@@ -107,6 +107,7 @@ def render_nme_validation(language="ko"):
     t = _local(language)
     st.markdown("### "+t("기존 약물을 신약처럼 검증", "Held-out drug validation"))
     modes={"cv":t("내부 교차검증","Internal validation"),
+           "aki":t("신장 외부 검증","Renal external checks"),
            "analogues":t("신장 유사물질 비교","Renal analogues"),
            "renal":t("신장 미탐 분석","Renal misses"),
            "margin":t("노출·오탐 검증","Exposure and false alarms"),
@@ -122,6 +123,10 @@ def render_nme_validation(language="ko"):
            "sources":t("대사체·NAMs 사례","Metabolite and NAM cases")}
     page=translated_choice(st.radio, t("검토 자료","Review data"),list(modes),format_func=modes.get,
                   horizontal=True,key="nme_section")
+    if page=="aki":
+        from .aki_workbench import render_validation
+        render_validation(language)
+        return
     if page=="analogues":
         from .analogue_workbench import render_validation
         render_validation(language)
