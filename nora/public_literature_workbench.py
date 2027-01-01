@@ -36,12 +36,15 @@ def _details(row, tr):
         for tag in span["process"]:
             lines.append([number, tr(*_LABELS[tag]), "—", "—"])
     if lines:
-        headers = [tr("문장", "Sentence"), tr("원문 표현", "Wording"), tr("명시 등급", "Stated grade"),
+        st.caption(tr("문장 번호는 제공된 대목을 자동으로 나눈 순서입니다. 원본 문서의 위치와 일치는 이 화면에서 확인되지 않습니다. 아래 대목 전체와 주변 문맥을 대조하세요.",
+                      "Sentence numbers are the automatic split order within the supplied passage. Their position in the original document is not verified here. Review the full passage and surrounding context."))
+        headers = [tr("제공 대목 내 문장 번호", "Sentence number within supplied passage"), tr("자동 분류", "Rule-based classification"), tr("명시 등급", "Stated grade"),
                    tr("이전 보고 표현", "Prior wording")]
         st.dataframe([dict(zip(headers, line, strict=True)) for line in lines], hide_index=True, width="stretch")
     else:
         st.caption(tr("검토 표현을 찾지 못했습니다. 미발생으로 해석할 수 없습니다.",
                       "No matching wording. Absence cannot be inferred."))
+    st.caption(tr("제공된 대목 전체 · 원본 문서 위치 미확인", "Full supplied passage · original document location unverified"))
     st.text(row["text"])
 
 
@@ -97,3 +100,4 @@ def render_public_literature(language, project_id):
                       "Requires source review. Do not infer individual risk, causality or regulatory decisions.") + " · " + RULE_VERSION)
         st.download_button(tr("전체 검토 JSON", "Full review JSON") + f" · {len(rows)}",
                            export_json(result), "tg.ntr.v1.json", "application/json", on_click="ignore", key=key+"_export")
+
